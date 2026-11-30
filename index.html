@@ -11895,8 +11895,8 @@
         // ====================================================
         // ☁️ SUPABASE CLOUD DATABASE & REALTIME SYNC ENGINE
         // ====================================================
-        const DEFAULT_SUPABASE_URL = '';
-        const DEFAULT_SUPABASE_KEY = '';
+        const DEFAULT_SUPABASE_URL = 'https://tblvnfpwwxuolyckkzub.supabase.co';
+        const DEFAULT_SUPABASE_KEY = 'sb_publishable_TvL3f6YwQypUOOL9I-DjBA_TEyqzxZH';
         const CLOUD_STATE_KEY = 'travel_erp_main_state';
         const clientSessionId = 'sess_' + Math.random().toString(36).slice(2, 10);
 
@@ -12135,6 +12135,8 @@
     updated_by TEXT DEFAULT 'system'
 );
 ALTER TABLE public.erp_store ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.erp_store TO anon, authenticated;
 DROP POLICY IF EXISTS "Allow Travel ERP Read/Write" ON public.erp_store;
 CREATE POLICY "Allow Travel ERP Read/Write" ON public.erp_store FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
 ALTER PUBLICATION supabase_realtime ADD TABLE public.erp_store;`;

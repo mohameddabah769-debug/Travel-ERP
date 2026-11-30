@@ -12,8 +12,10 @@ CREATE TABLE IF NOT EXISTS public.erp_store (
     updated_by TEXT DEFAULT 'system'
 );
 
--- Enable Row Level Security
+-- Enable Row Level Security & API Role Privileges
 ALTER TABLE public.erp_store ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT ALL ON TABLE public.erp_store TO anon, authenticated;
 
 -- Allow the Travel ERP web app to read and write shared state
 DROP POLICY IF EXISTS "Allow Travel ERP Read/Write" ON public.erp_store;
