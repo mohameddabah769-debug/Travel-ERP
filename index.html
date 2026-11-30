@@ -1184,7 +1184,7 @@
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300">نظام الحرمين ERP v2.4</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام الحرمين ERP v2.5</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -2385,7 +2385,7 @@
                         <div class="bg-white rounded-3xl p-6 shadow-xs border border-slate-200">
                             <h4 class="font-extrabold text-base text-slate-900 mb-4 flex items-center gap-2">
                                 <i class="fa-solid fa-bolt-lightning text-amber-500"></i>
-                                مصفوفة مؤشرات الذروة التشغيلية لشركة الحرمين (Operational Peak Matrix)
+                                <span id="peakMatrixTitle">مصفوفة مؤشرات الذروة التشغيلية لشركة الحرمين (Operational Peak Matrix)</span>
                             </h4>
                             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                                 <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
@@ -7748,10 +7748,12 @@
                 </tr>
             `).join('');
 
+            const _cpName = (state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة والسفر';
+            const _cpBrand = (state.companyProfile && state.companyProfile.brand) || 'الحرمين للسياحة';
             printWindow.document.write(`
                 <html dir="rtl" lang="ar">
                 <head>
-                    <title>كشف حساب جاري - شركة الحرمين للسياحة</title>
+                    <title>كشف حساب جاري - ${_cpBrand}</title>
                     <style>
                         body { font-family: sans-serif; padding: 20px; color: #1e293b; }
                         table { width: 100%; border-collapse: collapse; margin-top: 15px; }
@@ -7762,7 +7764,7 @@
                 <body>
                     <div class="header-box">
                         <div>
-                            <h2 style="margin: 0; color: #b45309;">شركة الحرمين للسياحة والسفر</h2>
+                            <h2 style="margin: 0; color: #b45309;">${_cpName}</h2>
                             <p style="margin: 5px 0 0; font-size: 12px; color: #64748b;">كشف الحساب الجاري المعتمد والتبادل التجاري</p>
                         </div>
                         <div style="text-align: left; font-size: 12px;">
@@ -7808,7 +7810,7 @@
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
                             <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.5</span>
                         </h3>
-                        <p class="text-xs text-slate-300">شركة الحرمين للسياحة والسفر | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
+                        <p class="text-xs text-slate-300" id="vouchModalSub">شركة الحرمين للسياحة والسفر | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
                 </div>
                 <button onclick="closeBookingVoucher()" class="text-slate-400 hover:text-white transition w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 cursor-pointer">
@@ -9115,7 +9117,7 @@
                             <td class="p-3.5">
                                 <div class="font-mono font-bold text-slate-700 dark:text-slate-300">${comp.phone || '—'}</div>
                                 ${cleanPhone ? `
-                                    <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('السلام عليكم، نود تذكيركم بمستحقات شركة الحرمين للسياحة وقدرها ' + comp.currentDue.toLocaleString() + ' ج.م على حساب شركتكم الموقرة. شاكرين ومقدرين حسن تعاونكم.')}" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-bold hover:underline mt-0.5" title="مراسلة واتساب">
+                                    <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('السلام عليكم، نود تذكيركم بمستحقات ' + ((state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة') + ' وقدرها ' + comp.currentDue.toLocaleString() + ' ج.م على حساب شركتكم الموقرة. شاكرين ومقدرين حسن تعاونكم.')}" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-bold hover:underline mt-0.5" title="مراسلة واتساب">
                                         <i class="fa-brands fa-whatsapp text-emerald-500"></i> تذكير واتساب
                                     </a>
                                 ` : ''}
@@ -9215,7 +9217,7 @@
                             <td class="p-3.5">
                                 <div class="font-mono font-bold text-slate-700 dark:text-slate-300">${c.phone || '—'}</div>
                                 ${cleanPhone ? `
-                                    <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('السلام عليكم أ/ ' + c.name + '، نود تذكيركم بمستحقات شركة الحرمين للسياحة وقدرها ' + c.due + '. شاكرين ومقدرين حسن تعاونكم.')}" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-bold hover:underline mt-0.5" title="مراسلة واتساب">
+                                    <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('السلام عليكم أ/ ' + c.name + '، نود تذكيركم بمستحقات ' + ((state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة') + ' وقدرها ' + c.due + '. شاكرين ومقدرين حسن تعاونكم.')}" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-bold hover:underline mt-0.5" title="مراسلة واتساب">
                                         <i class="fa-brands fa-whatsapp text-emerald-500"></i> تذكير واتساب
                                     </a>
                                 ` : ''}
@@ -9909,10 +9911,21 @@
             // 1. Sidebar Brand
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
+            const sbSub = document.getElementById('sidebarBrandSub');
+            if (sbSub) sbSub.textContent = brandText + ' ERP v2.5';
 
-            // 2. TopBar & Dashboard Welcome Banner
+            // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
+
+            const bkSysTag = document.getElementById('bookingsSystemTag');
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.5';
+
+            const peakTitle = document.getElementById('peakMatrixTitle');
+            if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
+
+            const vouchSub = document.getElementById('vouchModalSub');
+            if (vouchSub) vouchSub.textContent = nameText + ' | تفاصيل وبيانات الحجز الـ 11 كاملة';
 
             const wDesc = document.getElementById('welcomeDescText');
             if (wDesc) {
@@ -10376,8 +10389,10 @@
                 return;
             }
 
+            const _cpName = (state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة والسفر';
+            const _cpBrand = (state.companyProfile && state.companyProfile.brand) || 'شركة_الحرمين';
             const rows = [];
-            rows.push(['شركة الحرمين للسياحة والسفر - سجل المصروفات العمومية والتشغيلية للمكتب']);
+            rows.push([_cpName + ' - سجل المصروفات العمومية والتشغيلية للمكتب']);
             rows.push(['تاريخ الاستخراج:', new Date().toLocaleDateString('ar-EG'), 'العملة:', 'الجنيه المصري (ج.م)']);
             rows.push([]);
             rows.push(['#', 'التاريخ', 'بند المصروف', 'التفاصيل والبيان', 'طريقة الدفع والخصم', 'المبلغ المنصرف (ج.م)', 'الموظف المسئول', 'رقم الإيصال']);
@@ -11111,8 +11126,9 @@
         // 2. Export Bookings Table to Clean Excel
         function exportBookingsToExcel() {
             const isEn = document.documentElement.lang === 'en';
+            const _cpName = (state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة والسفر';
             let csv = '\uFEFF';
-            csv += `"شركة الحرمين للسياحة والسفر - سجل حجوزات الطيران والبرامج السياحية الشامل"\n`;
+            csv += `"${_cpName} - سجل حجوزات الطيران والبرامج السياحية الشامل"\n`;
             csv += `"تاريخ التصدير:","${new Date().toLocaleString(isEn ? 'en-US' : 'ar-EG')}"\n\n`;
             csv += isEn ? `"#","PNR / Booking No","Client Name","Client Phone","Route (From - To)","Travel Date","Supplier / Airline","Trip Status","Selling Price","Purchase Price","Paid Amount","Remaining Due","Net Profit","Currency","ETA Invoice"\n`
                         : `"م","رقم الحجز / PNR","اسم العميل","رقم العميل","خط السير (من وإلى)","تاريخ السفر","اسم المورد","حالة الرحلة","سعر البيع","سعر الشراء","المسدد","المتبقي","صافي الربح","العملة","الفاتورة ETA"\n`;
@@ -11141,8 +11157,9 @@
 
         function exportTicketInventoryToExcel() {
             const isEn = document.documentElement.lang === 'en';
+            const _cpName = (state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة';
             let csv = '\uFEFF';
-            csv += `"شركة الحرمين للسياحة - حركة مبيعات مكتب الطيران وتذاكر المخزون والعهدة"\n`;
+            csv += `"${_cpName} - حركة مبيعات مكتب الطيران وتذاكر المخزون والعهدة"\n`;
             csv += `"تاريخ التصدير:","${new Date().toLocaleString(isEn ? 'en-US' : 'ar-EG')}"\n\n`;
             csv += isEn ? `"#","Ticket Number","PNR","Routing","Airline","Passenger","Sell Price","Net Cost","Profit","Currency","Status","Date"\n`
                         : `"م","رقم التذكرة الإلكترونية","PNR","خط السير","شركة الطيران","اسم الراكب","سعر البيع","سعر الشراء","الربح","العملة","حالة التذكرة","التاريخ"\n`;
@@ -11168,8 +11185,9 @@
         // 4. Export B2B Companies to Clean Excel
         function exportCompaniesToExcel() {
             const isEn = document.documentElement.lang === 'en';
+            const _cpName = (state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة';
             let csv = '\uFEFF';
-            csv += `"شركة الحرمين للسياحة - كشف حساب وأرصدة ومديونيات الشركات السياحية B2B"\n`;
+            csv += `"${_cpName} - كشف حساب وأرصدة ومديونيات الشركات السياحية B2B"\n`;
             csv += `"تاريخ التصدير:","${new Date().toLocaleString(isEn ? 'en-US' : 'ar-EG')}"\n\n`;
             csv += isEn ? `"#","Company Code","Company Name","Type","Phone","Credit Limit","Total Sales","Paid","Current Due","Currency"\n`
                         : `"م","كود الشركة","اسم الشركة / الوكيل","نوع الحساب","رقم الهاتف","سقف الائتمان","إجمالي المبيعات","المسدد","الرصيد المستحق (المديونية)","العملة"\n`;
@@ -11197,8 +11215,9 @@
         // 5. Export Retail Customers & Installments to Clean Excel
         function exportRetailCustomersToExcel() {
             const isEn = document.documentElement.lang === 'en';
+            const _cpName = (state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة';
             let csv = '\uFEFF';
-            csv += `"شركة الحرمين للسياحة - كشف حساب عملاء الأفراد والأقساط المستحقة B2C"\n`;
+            csv += `"${_cpName} - كشف حساب عملاء الأفراد والأقساط المستحقة B2C"\n`;
             csv += `"تاريخ التصدير:","${new Date().toLocaleString(isEn ? 'en-US' : 'ar-EG')}"\n\n`;
             csv += isEn ? `"#","Customer Code","Name","Phone","Passport / ID","Package / Trip","Contract Total","Paid","Installment Due","Due Date"\n`
                         : `"م","كود العميل","اسم العميل","رقم الهاتف","رقم الجواز / القومي","تفاصيل الرحلة / الباقة","إجمالي العقد","المسدد نقداً","القسط المتبقي","تاريخ الاستحقاق"\n`;
@@ -11225,8 +11244,9 @@
         // 6. Export Suppliers to Clean Excel
         function exportSuppliersToExcel() {
             const isEn = document.documentElement.lang === 'en';
+            const _cpName = (state.companyProfile && state.companyProfile.name) || 'شركة الحرمين للسياحة';
             let csv = '\uFEFF';
-            csv += `"شركة الحرمين للسياحة - كشف أرصدة ومستحقات الموردين وخطوط الطيران"\n`;
+            csv += `"${_cpName} - كشف أرصدة ومستحقات الموردين وخطوط الطيران"\n`;
             csv += `"تاريخ التصدير:","${new Date().toLocaleString(isEn ? 'en-US' : 'ar-EG')}"\n\n`;
             csv += isEn ? `"#","Supplier Code","Supplier Name","Category / Service","Phone","Payable Balance","Currency"\n`
                         : `"م","كود المورد","اسم المورد / الخطوط","التصنيف والخدمة","الهاتف","الرصيد المستحق (دائن)","العملة"\n`;
