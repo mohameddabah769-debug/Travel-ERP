@@ -676,14 +676,14 @@
                     </div>
                 </div>
                 <h2 class="text-2xl font-black tracking-tight text-white flex items-center justify-center gap-2">
-                    <span>شركة الحرمين للسياحة والسفر</span>
+                    <span id="gatewayCompanyTitle">شركة الحرمين للسياحة والسفر</span>
                 </h2>
-                <p class="text-xs text-gold-400 font-bold mt-1">Al-Haramain Travel & Tourism | بوابة الدخول الموحدة</p>
+                <p class="text-xs text-gold-400 font-bold mt-1" id="gatewayCompanySub">Al-Haramain Travel & Tourism | بوابة الدخول الموحدة</p>
                 <p class="text-[11px] text-slate-300 mt-0.5">إدارة برامج العمرة والحج، تذاكر الطيران، الفنادق، والمنظومة المالية</p>
                 
                 <div class="mt-3.5 inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-inner">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>ترخيص سياحة فئة (أ) | متصل بمنظومة الفاتورة ETA</span>
+                    <span id="gatewayCompanyLicense">ترخيص سياحة فئة (أ) | متصل بمنظومة الفاتورة ETA</span>
                 </div>
             </div>
 
@@ -777,7 +777,7 @@
                 </div>
 
                 <div class="mt-5 text-center">
-                    <p class="text-[10px] text-slate-400">شركة الحرمين للسياحة والسفر © 2026 | تطوير Sanad Digital</p>
+                    <p class="text-[10px] text-slate-400" id="gatewayFooterCopyright">شركة الحرمين للسياحة والسفر © 2026 | تطوير Sanad Digital</p>
                 </div>
             </div>
         </div>
@@ -796,7 +796,7 @@
                     <i class="fa-solid fa-kaaba"></i>
                 </div>
                 <div>
-                    <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle" data-i18n="brand_title">الحرمين للسياحة</h1>
+                    <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">الحرمين للسياحة</h1>
                     <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">Al-Haramain ERP v2.5</p>
                 </div>
             </div>
@@ -989,10 +989,10 @@
                 <div class="welcome-banner rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full cursor-pointer hover:opacity-80 transition" id="topbarCompanyWelcome" onclick="openCompanyProfileModal()" title="انقر لتعديل بيانات وهوية الشركة فورياً" data-i18n="welcome_tag">شركة الحرمين للسياحة والسفر</span>
+                            <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full cursor-pointer hover:opacity-80 transition" id="topbarCompanyWelcome" onclick="openCompanyProfileModal()" title="انقر لتعديل بيانات وهوية الشركة فورياً">شركة الحرمين للسياحة والسفر</span>
                             <h2 class="text-xl font-black"><span id="welcomeTitlePrefix" data-i18n="welcome_title_prefix">مرحباً بك في المنظومة المركزية،</span> <span id="welcomeUserName" class="text-gold-600 dark:text-gold-400">حسن يوسف الناضر</span></h2>
                         </div>
-                        <p class="text-xs mt-1" data-i18n="welcome_desc">
+                        <p class="text-xs mt-1" id="welcomeDescText">
                             نظام الحرمين السحابي لإدارة برامج العمرة والحج، تذاكر الطيران، الفنادق، والربط المباشر مع مصلحة الضرائب المصرية ETA.
                         </p>
                     </div>
@@ -1083,7 +1083,7 @@
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h3 class="font-black text-base" data-i18n="bank_banner_title">أرصدة الحسابات البنكية المعتمدة لشركة الحرمين</h3>
+                                    <h3 class="font-black text-base" id="bankBannerTitle">أرصدة الحسابات البنكية المعتمدة لشركة الحرمين</h3>
                                     <span class="bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                         <span data-i18n="bank_banner_live">تحديث لحظي (Live Ledger)</span>
@@ -9038,9 +9038,8 @@
                 searchInput.placeholder = translations[lang].search_placeholder;
             }
 
-            const dateBadge = document.getElementById('currentDateBadge');
-            if (dateBadge) {
-                dateBadge.innerText = lang === 'en' ? 'Sunday, Nov 22, 2026' : 'الأحد، 22 نوفمبر 2026';
+            if (typeof updateCurrentLiveDate === 'function') {
+                updateCurrentLiveDate();
             }
 
             const userRoleEl = document.getElementById('userPillRole');
@@ -9072,6 +9071,8 @@
             if (typeof renderCurrencyTicker === 'function') renderCurrencyTicker();
             if (typeof renderDefinitionsTables === 'function') renderDefinitionsTables();
             if (typeof renderDailyReport === 'function') renderDailyReport();
+            if (typeof applyCompanyProfileToUI === 'function') applyCompanyProfileToUI();
+            if (typeof renderExpensesTable === 'function') renderExpensesTable();
         }
 
         // 📋 CLIENT DEBTS DRILL-DOWN HANDLERS
@@ -9909,14 +9910,38 @@
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
 
-            // 2. TopBar Welcome Banner
+            // 2. TopBar & Dashboard Welcome Banner
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
-            // 3. Document Title
-            document.title = brandText + ' | Al-Haramain Travel ERP';
+            const wDesc = document.getElementById('welcomeDescText');
+            if (wDesc) {
+                wDesc.textContent = isEn
+                    ? brandText + ' Cloud ERP for Umrah & Hajj, GDS flights, hotels, and live ETA tax integration.'
+                    : 'نظام ' + brandText + ' السحابي لإدارة برامج العمرة والحج، تذاكر الطيران، الفنادق، والربط المباشر مع مصلحة الضرائب المصرية ETA.';
+            }
 
-            // 4. Voucher Modal Company Info
+            // 3. Bank Banner & Login Gateway
+            const bankTitle = document.getElementById('bankBannerTitle');
+            if (bankTitle) {
+                bankTitle.textContent = isEn
+                    ? 'Approved Bank Accounts for ' + brandText
+                    : 'أرصدة الحسابات البنكية المعتمدة لـ ' + brandText;
+            }
+
+            const gwTitle = document.getElementById('gatewayCompanyTitle');
+            if (gwTitle) gwTitle.textContent = nameText;
+            const gwSub = document.getElementById('gatewayCompanySub');
+            if (gwSub) gwSub.textContent = brandText + ' | ' + (isEn ? 'Unified Access Gateway' : 'بوابة الدخول الموحدة');
+            const gwLic = document.getElementById('gatewayCompanyLicense');
+            if (gwLic) gwLic.textContent = (cp.license || 'ترخيص سياحة فئة (أ)') + ' | ' + (isEn ? 'Connected to ETA E-Invoicing' : 'متصل بمنظومة الفاتورة ETA');
+            const gwFooter = document.getElementById('gatewayFooterCopyright');
+            if (gwFooter) gwFooter.textContent = nameText + ' © 2026 | تطوير Sanad Digital';
+
+            // 4. Document Title
+            document.title = brandText + ' | Travel ERP';
+
+            // 5. Voucher Modal Company Info
             const vName = document.getElementById('vouchCompanyName');
             if (vName) vName.textContent = nameText;
             const vCr = document.getElementById('vouchCompanyCrLicense');
