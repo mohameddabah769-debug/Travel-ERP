@@ -41,7 +41,16 @@
         }
     </script>
     <style>
+        html, body { overflow-x: hidden; max-width: 100vw; }
         body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; color: #1e293b; transition: background-color 0.25s ease, color 0.25s ease; }
+
+        /* Responsive Mobile Sidebar Drawer */
+        .sidebar { overflow-y: auto; transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease; }
+        @media (max-width: 1023px) {
+            html[dir="rtl"] .sidebar { right: 0; left: auto; transform: translateX(100%); }
+            html[dir="ltr"] .sidebar { left: 0; right: auto; transform: translateX(-100%); }
+            .sidebar.mobile-open { transform: translateX(0) !important; }
+        }
         
         /* Custom luxury scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -789,18 +798,26 @@
          MAIN APPLICATION LAYOUT (SIDEBAR + CONTENT)
          ======================================================== -->
     
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="mobileSidebarBackdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
     <!-- Right Sidebar (Enterprise Theme Adaptive & Gold) -->
-    <aside class="sidebar w-64 fixed top-0 right-0 bottom-0 z-40 flex flex-col justify-between shadow-md select-none transition-colors duration-200">
+    <aside id="mainSidebar" class="sidebar w-64 fixed top-0 right-0 bottom-0 z-40 flex flex-col justify-between shadow-md select-none transition-colors duration-200">
         <div>
             <!-- Brand Crest Header -->
-            <div onclick="openCompanyProfileModal()" class="sidebar-brand-header p-5 flex items-center gap-3 cursor-pointer hover:bg-white/5 transition rounded-2xl mx-1" title="انقر لتعديل بيانات وهوية الشركة وتحديثها في كل النظام">
-                <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-gold-600 to-amber-500 text-white flex items-center justify-center font-black text-xl shadow-md shadow-gold-600/20">
-                    <i class="fa-solid fa-kaaba"></i>
+            <div class="sidebar-brand-header p-5 flex items-center justify-between gap-2">
+                <div onclick="openCompanyProfileModal()" class="flex items-center gap-3 cursor-pointer hover:opacity-85 transition" title="انقر لتعديل بيانات وهوية الشركة وتحديثها في كل النظام">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-gold-600 to-amber-500 text-white flex items-center justify-center font-black text-xl shadow-md shadow-gold-600/20 shrink-0">
+                        <i class="fa-solid fa-kaaba"></i>
+                    </div>
+                    <div>
+                        <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">الحرمين للسياحة</h1>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">Al-Haramain ERP v2.5</p>
+                    </div>
                 </div>
-                <div>
-                    <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">الحرمين للسياحة</h1>
-                    <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">Al-Haramain ERP v2.5</p>
-                </div>
+                <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
             </div>
 
             <!-- Navigation Links -->
@@ -886,24 +903,27 @@
         </div>
     </aside>
 
-    <!-- Main Content Wrapper (Offset by sidebar width: 256px) -->
-    <div class="main-content flex-1 ms-64 flex flex-col min-h-screen">
+    <!-- Main Content Wrapper (Full width on mobile, offset by 256px on desktop lg+) -->
+    <div class="main-content flex-1 ms-0 lg:ms-64 flex flex-col min-h-screen w-full min-w-0">
         
         <!-- Top Executive Navbar -->
-        <header class="topbar sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-            <!-- Left: Ticker & Status -->
-            <div class="flex items-center gap-2.5 text-xs font-semibold shrink-0">
+        <header class="topbar sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs px-3 sm:px-6 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+            <!-- Left: Mobile Menu Button, Ticker & Status -->
+            <div class="flex items-center gap-2 text-xs font-semibold shrink-0">
+                <button type="button" onclick="toggleMobileSidebar()" id="mobileMenuBtn" class="lg:hidden w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 flex items-center justify-center text-base transition cursor-pointer shadow-xs" title="فتح القائمة الرئيسية">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
                 <div class="hidden 2xl:flex items-center gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-3 py-1.5 rounded-xl font-mono text-[11px] max-w-xs shrink" id="topbarCurrencyTicker">
                     <!-- Populated dynamically by renderCurrencyTicker() -->
                 </div>
-                <div class="flex items-center gap-1.5 text-slate-500 text-xs shrink-0">
+                <div class="hidden md:flex items-center gap-1.5 text-slate-500 text-xs shrink-0">
                     <i class="fa-regular fa-clock"></i>
                     <span id="currentDateBadge" class="font-bold"></span>
                 </div>
             </div>
 
             <!-- Center: Global Live Search Bar & Floating Instant Results -->
-            <div class="flex-1 min-w-[180px] max-w-xl mx-2 relative" id="searchContainer">
+            <div class="order-last w-full md:order-none md:w-auto md:flex-1 min-w-0 max-w-xl md:mx-2 relative" id="searchContainer">
                 <div class="relative w-full">
                     <input type="text" id="globalSearchInput" oninput="handleGlobalSearch(this.value)" onfocus="handleSearchFocus()" onkeydown="if(event.key === 'Enter') handleSearchEnter()" placeholder="بحث شامل وذكي (PNR، عميل، مورد، طيران، بنك، موظف)..." autocomplete="off" class="w-full bg-slate-50/90 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pr-9 pl-14 py-2.5 text-xs font-bold text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-gold-500/50 focus:border-gold-600 focus:bg-white dark:focus:bg-slate-950 transition shadow-inner">
                     <span class="absolute right-3 top-2.5 text-slate-400 text-xs pointer-events-none search-icon-pos">
@@ -926,7 +946,7 @@
             </div>
 
             <!-- Right: Theme, Lang, Quick Actions & User Profile -->
-            <div class="flex items-center gap-2 shrink-0 z-10">
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 z-10 flex-wrap justify-end">
                 <!-- Cloud Sync Status Pill (Supabase Live DB) -->
                 <button type="button" onclick="openCloudSyncModal()" id="cloudStatusPill" class="h-9 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs" title="إعدادات قاعدة البيانات السحابية والمزامنة بين الأجهزة (Supabase Cloud)">
                     <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
@@ -986,7 +1006,7 @@
         </header>
 
         <!-- Dynamic Main Workspace -->
-        <main class="p-6 flex-1 space-y-6">
+        <main class="p-3 sm:p-6 flex-1 space-y-4 sm:space-y-6 w-full min-w-0">
 
             <!-- ============================================== -->
             <!-- 1. DASHBOARD OVERVIEW                          -->
@@ -5767,7 +5787,29 @@
                 renderExpensesTable();
             }
 
+            if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function toggleMobileSidebar() {
+            const sb = document.getElementById('mainSidebar');
+            const bd = document.getElementById('mobileSidebarBackdrop');
+            if (!sb) return;
+            const isOpen = sb.classList.contains('mobile-open');
+            if (isOpen) {
+                sb.classList.remove('mobile-open');
+                if (bd) bd.classList.add('hidden');
+            } else {
+                sb.classList.add('mobile-open');
+                if (bd) bd.classList.remove('hidden');
+            }
+        }
+
+        function closeMobileSidebar() {
+            const sb = document.getElementById('mainSidebar');
+            const bd = document.getElementById('mobileSidebarBackdrop');
+            if (sb) sb.classList.remove('mobile-open');
+            if (bd) bd.classList.add('hidden');
         }
 
         // Profit visibility helper based on staff role & custom permissions
