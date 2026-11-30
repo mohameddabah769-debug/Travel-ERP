@@ -1657,10 +1657,10 @@
                                 <i class="fa-solid fa-list-ol text-rose-600"></i>
                                 <span>جدول قيود وسجل المصروفات العمومية للمكتب</span>
                             </h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">التاريخ، بند المصروف، التفاصيل، طريقة الدفع والخصم، المبلغ، وإمكانية الحذف فورياً</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">التاريخ، بند المصروف، التفاصيل، طريقة الدفع والخصم، المبلغ، مع إمكانية الإضافة والتعديل والحذف فورياً</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <input type="text" id="expenseSearchInput" oninput="filterExpensesTable()" placeholder="بحث في التفاصيل أو البند..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-hidden w-48">
+                            <input type="text" id="expenseSearchInput" oninput="filterExpensesTable()" placeholder="بحث في التفاصيل أو البند..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-hidden w-44">
                             <select id="expenseCategoryFilter" onchange="filterExpensesTable()" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-hidden">
                                 <option value="ALL">كافة بنود المصروف</option>
                                 <option value="إيجارات مقرات وفروع">إيجارات مقرات وفروع</option>
@@ -1672,8 +1672,53 @@
                                 <option value="رسوم حكومية وتراخيص">رسوم حكومية وتراخيص</option>
                                 <option value="أخرى">أخرى</option>
                             </select>
+                            <button type="button" onclick="openNewExpenseModal()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-plus text-[11px]"></i>
+                                <span>إضافة مصروف</span>
+                            </button>
                         </div>
                     </div>
+
+                    <!-- Inline Quick Add Row inside Table Card -->
+                    <form id="quickAddExpenseForm" onsubmit="handleQuickAddExpense(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200/80 dark:border-slate-700 text-xs font-bold items-end">
+                        <div>
+                            <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-1">التاريخ</label>
+                            <input type="date" id="qExpDate" required class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-bold text-slate-900 dark:text-slate-100">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-1">بند المصروف</label>
+                            <select id="qExpCategory" required class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-bold text-slate-900 dark:text-slate-100">
+                                <option value="إيجارات مقرات وفروع">إيجارات مقرات وفروع</option>
+                                <option value="حملات تسويق ودعاية">حملات تسويق ودعاية</option>
+                                <option value="اتصالات وإنترنت ومطبوعات">اتصالات وإنترنت ومطبوعات</option>
+                                <option value="ضيافة وبوفيه ومستلزمات">ضيافة وبوفيه ومستلزمات</option>
+                                <option value="صيانة ونظافة">صيانة ونظافة</option>
+                                <option value="رواتب ومكافآت">رواتب ومكافآت</option>
+                                <option value="رسوم حكومية وتراخيص">رسوم حكومية وتراخيص</option>
+                                <option value="أخرى">أخرى</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-1">التفاصيل والبيان</label>
+                            <input type="text" id="qExpDetails" required placeholder="اكتب تفاصيل المصروف..." class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-medium text-slate-900 dark:text-slate-100">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-1">طريقة الدفع والخصم</label>
+                            <select id="qExpMethod" required class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-bold text-slate-900 dark:text-slate-100">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-1">المبلغ (ج.م)</label>
+                            <input type="number" id="qExpAmount" step="1" min="1" required placeholder="0" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-mono font-black text-rose-600 dark:text-rose-400">
+                        </div>
+                        <div>
+                            <button type="submit" class="w-full bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-extrabold py-2 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-plus text-[11px]"></i>
+                                <span>إضافة للجدول</span>
+                            </button>
+                        </div>
+                    </form>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-right text-xs whitespace-nowrap min-w-[850px]" id="expensesTable">
@@ -1684,7 +1729,7 @@
                                     <th class="p-3.5" data-i18n="th_expense_details">التفاصيل والبيان</th>
                                     <th class="p-3.5" data-i18n="th_expense_method">طريقة الدفع والخصم</th>
                                     <th class="p-3.5 font-mono" data-i18n="th_expense_amount">المبلغ</th>
-                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">حذف</th>
+                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">تعديل / حذف</th>
                                 </tr>
                             </thead>
                             <tbody id="expensesTbody" class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -7941,7 +7986,7 @@
                         <i class="fa-solid fa-receipt"></i>
                     </div>
                     <div>
-                        <h3 class="font-black text-sm text-slate-900 dark:text-slate-100">تسجيل سند صرف ومصروف مكتبي جديد</h3>
+                        <h3 class="font-black text-sm text-slate-900 dark:text-slate-100" id="expModalTitle">تسجيل سند صرف ومصروف مكتبي جديد</h3>
                         <p class="text-[10px] text-slate-500 dark:text-slate-400">خصم لحظي من رصيد الخزينة أو البنك المحدد مع الحفظ التلقائي</p>
                     </div>
                 </div>
@@ -7949,6 +7994,7 @@
             </div>
 
             <form onsubmit="handleSaveNewExpense(event)" class="space-y-3.5 text-xs font-bold">
+                <input type="hidden" id="expEditId" value="">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-slate-700 dark:text-slate-300 mb-1">التاريخ:</label>
@@ -8004,7 +8050,7 @@
                     </button>
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-check"></i>
-                        <span>تأكيد وتسجيل المصروف</span>
+                        <span id="expModalSubmitText">تأكيد وتسجيل المصروف</span>
                     </button>
                 </div>
             </form>
@@ -9931,9 +9977,6 @@
         // 💸 GENERAL OFFICE EXPENSES MODULE (LOGIC & CRUD)
         // ====================================================
         function populateExpensePaymentMethods() {
-            const select = document.getElementById('expInputMethod');
-            if (!select) return;
-
             let html = '<optgroup label="💵 الخزائن النقدية والمحافظ">';
             (state.cashDrawers || []).forEach(cd => {
                 html += '<option value="' + cd.name + '">' + cd.name + ' (رصيد: ' + Number(cd.bal || 0).toLocaleString() + ' ' + cd.cur + ')</option>';
@@ -9943,7 +9986,15 @@
                 html += '<option value="' + b.name + '">' + b.name + ' (رصيد: ' + Number(b.bal || 0).toLocaleString() + ' ' + b.cur + ')</option>';
             });
             html += '</optgroup>';
-            select.innerHTML = html;
+
+            const select = document.getElementById('expInputMethod');
+            if (select) select.innerHTML = html;
+
+            const qSelect = document.getElementById('qExpMethod');
+            if (qSelect) qSelect.innerHTML = html;
+
+            const qDate = document.getElementById('qExpDate');
+            if (qDate && !qDate.value) qDate.value = new Date().toISOString().split('T')[0];
         }
 
         function renderExpensesTable(customList = null) {
@@ -9997,6 +10048,12 @@
             const sideBadge = document.getElementById('sidebarExpensesCount');
             if (sideBadge) sideBadge.innerText = allExpenses.length + (isEn ? ' Records' : ' قيود');
 
+            // Ensure quick-add dropdown is populated
+            const qSelect = document.getElementById('qExpMethod');
+            if (qSelect && !qSelect.innerHTML.trim()) {
+                populateExpensePaymentMethods();
+            }
+
             // 2. Render Table Rows
             if (!tbody) return;
 
@@ -10027,9 +10084,14 @@
                     '</td>' +
                     '<td class="p-3.5 font-mono font-black text-rose-600 dark:text-rose-400 text-sm">-' + Number(exp.amount || 0).toLocaleString() + ' ج.م</td>' +
                     '<td class="p-3.5 text-center">' +
-                        '<button onclick="deleteExpense(\'' + exp.id + '\')" class="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer" title="حذف قيد المصروف">' +
-                            '<i class="fa-solid fa-trash-can text-sm"></i>' +
-                        '</button>' +
+                        '<div class="inline-flex items-center justify-center gap-1">' +
+                            '<button onclick="openEditExpenseModal(\'' + exp.id + '\')" class="text-blue-600 hover:text-blue-800 p-1.5 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/40 transition cursor-pointer" title="تعديل قيد المصروف">' +
+                                '<i class="fa-solid fa-pen-to-square text-sm"></i>' +
+                            '</button>' +
+                            '<button onclick="deleteExpense(\'' + exp.id + '\')" class="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer" title="حذف قيد المصروف">' +
+                                '<i class="fa-solid fa-trash-can text-sm"></i>' +
+                            '</button>' +
+                        '</div>' +
                     '</td>' +
                 '</tr>';
             }).join('');
@@ -10040,8 +10102,48 @@
 
         function openNewExpenseModal() {
             populateExpensePaymentMethods();
+            const editIdEl = document.getElementById('expEditId');
+            if (editIdEl) editIdEl.value = '';
+            const titleEl = document.getElementById('expModalTitle');
+            if (titleEl) titleEl.innerText = 'تسجيل سند صرف ومصروف مكتبي جديد';
+            const btnEl = document.getElementById('expModalSubmitText');
+            if (btnEl) btnEl.innerText = 'تأكيد وتسجيل المصروف';
+
             const dateInput = document.getElementById('expInputDate');
             if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+            const amtEl = document.getElementById('expInputAmount');
+            if (amtEl) amtEl.value = '';
+            const detEl = document.getElementById('expInputDetails');
+            if (detEl) detEl.value = '';
+            const staffEl = document.getElementById('expInputStaff');
+            if (staffEl) staffEl.value = '';
+            const refEl = document.getElementById('expInputRefNo');
+            if (refEl) refEl.value = '';
+
+            const modal = document.getElementById('newExpenseModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function openEditExpenseModal(id) {
+            const exp = (state.expenses || []).find(x => x.id === id);
+            if (!exp) return;
+
+            populateExpensePaymentMethods();
+            const editIdEl = document.getElementById('expEditId');
+            if (editIdEl) editIdEl.value = exp.id;
+            const titleEl = document.getElementById('expModalTitle');
+            if (titleEl) titleEl.innerText = 'تعديل قيد المصروف العمومي';
+            const btnEl = document.getElementById('expModalSubmitText');
+            if (btnEl) btnEl.innerText = 'حفظ التعديلات وتحديث الرصيد';
+
+            document.getElementById('expInputDate').value = exp.date || '';
+            document.getElementById('expInputAmount').value = exp.amount || 0;
+            document.getElementById('expInputCategory').value = exp.category || 'أخرى';
+            document.getElementById('expInputMethod').value = exp.paymentMethod || '';
+            document.getElementById('expInputDetails').value = exp.details || '';
+            document.getElementById('expInputStaff').value = exp.staff || '';
+            document.getElementById('expInputRefNo').value = exp.refNo || '';
+
             const modal = document.getElementById('newExpenseModal');
             if (modal) modal.classList.remove('hidden');
         }
@@ -10051,8 +10153,21 @@
             if (modal) modal.classList.add('hidden');
         }
 
+        function applyExpenseBalanceDelta(methodName, delta) {
+            const drawer = (state.cashDrawers || []).find(d => d.name === methodName);
+            if (drawer) {
+                drawer.bal = Math.max(0, Number(drawer.bal || 0) + delta);
+            } else {
+                const bank = (state.bankAccounts || []).find(b => b.name === methodName);
+                if (bank) {
+                    bank.bal = Math.max(0, Number(bank.bal || 0) + delta);
+                }
+            }
+        }
+
         function handleSaveNewExpense(e) {
             e.preventDefault();
+            const editId = document.getElementById('expEditId') ? document.getElementById('expEditId').value.trim() : '';
             const date = document.getElementById('expInputDate').value;
             const amount = parseFloat(document.getElementById('expInputAmount').value) || 0;
             const category = document.getElementById('expInputCategory').value;
@@ -10066,32 +10181,45 @@
                 return;
             }
 
-            const newExp = {
-                id: 'exp_' + Date.now(),
-                date,
-                category,
-                details,
-                paymentMethod: method,
-                amount,
-                staff,
-                refNo
-            };
-
             if (!state.expenses) state.expenses = [];
-            state.expenses.unshift(newExp);
 
-            // Deduct from matching cash drawer or bank account
-            const drawer = (state.cashDrawers || []).find(d => d.name === method);
-            if (drawer) {
-                drawer.bal = Math.max(0, Number(drawer.bal || 0) - amount);
-            } else {
-                const bank = (state.bankAccounts || []).find(b => b.name === method);
-                if (bank) {
-                    bank.bal = Math.max(0, Number(bank.bal || 0) - amount);
+            if (editId) {
+                const idx = state.expenses.findIndex(x => x.id === editId);
+                if (idx !== -1) {
+                    const oldExp = state.expenses[idx];
+                    // Refund old amount to old payment method
+                    applyExpenseBalanceDelta(oldExp.paymentMethod, Number(oldExp.amount || 0));
+                    // Update record
+                    state.expenses[idx] = {
+                        ...oldExp,
+                        date,
+                        category,
+                        details,
+                        paymentMethod: method,
+                        amount,
+                        staff,
+                        refNo
+                    };
+                    // Deduct new amount from new payment method
+                    applyExpenseBalanceDelta(method, -amount);
                 }
+            } else {
+                const newExp = {
+                    id: 'exp_' + Date.now(),
+                    date,
+                    category,
+                    details,
+                    paymentMethod: method,
+                    amount,
+                    staff,
+                    refNo
+                };
+                state.expenses.unshift(newExp);
+                applyExpenseBalanceDelta(method, -amount);
             }
 
             saveStateToLocalStorage();
+            populateExpensePaymentMethods();
             renderExpensesTable();
             if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
             if (typeof renderBankAccounts === 'function') renderBankAccounts();
@@ -10099,7 +10227,49 @@
 
             closeNewExpenseModal();
             e.target.reset();
-            alert('✓ تم تسجيل المصروف وخصم المبلغ من (' + method + ') بنجاح وتحديث كافة التقارير فورياً.');
+            alert(editId
+                ? '✓ تم تعديل قيد المصروف وتحديث رصيد (' + method + ') بنجاح.'
+                : '✓ تم تسجيل المصروف وخصم المبلغ من (' + method + ') بنجاح وتحديث كافة التقارير فورياً.');
+        }
+
+        function handleQuickAddExpense(e) {
+            e.preventDefault();
+            const date = document.getElementById('qExpDate').value || new Date().toISOString().split('T')[0];
+            const category = document.getElementById('qExpCategory').value;
+            const details = document.getElementById('qExpDetails').value.trim();
+            const method = document.getElementById('qExpMethod').value;
+            const amount = parseFloat(document.getElementById('qExpAmount').value) || 0;
+
+            if (amount <= 0 || !details) {
+                alert('يرجى إدخال التفاصيل والمبلغ بشكل صحيح.');
+                return;
+            }
+
+            const newExp = {
+                id: 'exp_' + Date.now(),
+                date,
+                category,
+                details,
+                paymentMethod: method,
+                amount,
+                staff: state.user ? state.user.name : 'حسن يوسف الناضر',
+                refNo: 'EXP-' + Math.floor(1000 + Math.random() * 9000)
+            };
+
+            if (!state.expenses) state.expenses = [];
+            state.expenses.unshift(newExp);
+            applyExpenseBalanceDelta(method, -amount);
+
+            saveStateToLocalStorage();
+            populateExpensePaymentMethods();
+            renderExpensesTable();
+            if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
+            if (typeof renderBankAccounts === 'function') renderBankAccounts();
+            if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
+
+            document.getElementById('qExpDetails').value = '';
+            document.getElementById('qExpAmount').value = '';
+            alert('✓ تم إضافة المصروف للجدول وخصم المبلغ من (' + method + ') بنجاح.');
         }
 
         function deleteExpense(id) {
