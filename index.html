@@ -5412,6 +5412,11 @@
             const link = document.getElementById('nav-' + viewId);
             if (link) link.classList.add('active');
 
+            if (viewId === 'expenses' && typeof renderExpensesTable === 'function') {
+                populateExpensePaymentMethods();
+                renderExpensesTable();
+            }
+
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
@@ -9979,19 +9984,27 @@
         function populateExpensePaymentMethods() {
             let html = '<optgroup label="💵 الخزائن النقدية والمحافظ">';
             (state.cashDrawers || []).forEach(cd => {
-                html += '<option value="' + cd.name + '">' + cd.name + ' (رصيد: ' + Number(cd.bal || 0).toLocaleString() + ' ' + cd.cur + ')</option>';
+                html += '<option value="' + cd.name + '">' + cd.name + ' (رصيد: ' + Number(cd.bal || 0).toLocaleString() + ' ' + (cd.cur || 'ج.م') + ')</option>';
             });
             html += '</optgroup><optgroup label="🏦 الحسابات البنكية">';
             (state.bankAccounts || []).forEach(b => {
-                html += '<option value="' + b.name + '">' + b.name + ' (رصيد: ' + Number(b.bal || 0).toLocaleString() + ' ' + b.cur + ')</option>';
+                html += '<option value="' + b.name + '">' + b.name + ' (رصيد: ' + Number(b.bal || 0).toLocaleString() + ' ' + (b.cur || 'ج.م') + ')</option>';
             });
             html += '</optgroup>';
 
             const select = document.getElementById('expInputMethod');
-            if (select) select.innerHTML = html;
+            if (select) {
+                const prev = select.value;
+                select.innerHTML = html;
+                if (prev && select.options && Array.from(select.options).some(o => o.value === prev)) select.value = prev;
+            }
 
             const qSelect = document.getElementById('qExpMethod');
-            if (qSelect) qSelect.innerHTML = html;
+            if (qSelect) {
+                const prevQ = qSelect.value;
+                qSelect.innerHTML = html;
+                if (prevQ && qSelect.options && Array.from(qSelect.options).some(o => o.value === prevQ)) qSelect.value = prevQ;
+            }
 
             const qDate = document.getElementById('qExpDate');
             if (qDate && !qDate.value) qDate.value = new Date().toISOString().split('T')[0];
@@ -10048,11 +10061,8 @@
             const sideBadge = document.getElementById('sidebarExpensesCount');
             if (sideBadge) sideBadge.innerText = allExpenses.length + (isEn ? ' Records' : ' قيود');
 
-            // Ensure quick-add dropdown is populated
-            const qSelect = document.getElementById('qExpMethod');
-            if (qSelect && !qSelect.innerHTML.trim()) {
-                populateExpensePaymentMethods();
-            }
+            // Ensure expense payment method dropdowns (cash drawers + banks) are always populated & up-to-date
+            populateExpensePaymentMethods();
 
             // 2. Render Table Rows
             if (!tbody) return;
