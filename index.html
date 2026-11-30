@@ -812,7 +812,7 @@
                         <i class="fa-solid fa-ticket-simple w-5 text-center text-sm"></i>
                         <span data-i18n="bookings">إدارة الحجوزات والتذاكر</span>
                     </div>
-                    <span class="badge-amber text-[10px] font-bold px-2 py-0.5 rounded-full">32</span>
+                    <span class="badge-amber text-[10px] font-bold px-2 py-0.5 rounded-full" id="sidebarBookingsCount">32</span>
                 </button>
                 <button onclick="navTo('desksales')" id="nav-desksales" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
                     <div class="flex items-center gap-3">
@@ -999,7 +999,7 @@
                     <div class="flex items-center gap-3">
                         <div class="stat-box text-right px-4 py-2.5 rounded-xl">
                             <div class="stat-label text-[10px] font-bold" data-i18n="stat_active_files">الحسابات النشطة</div>
-                            <div class="stat-val text-sm font-black text-emerald-600 dark:text-emerald-400" data-i18n="stat_active_count">42 ملف حجز نشط</div>
+                            <div class="stat-val text-sm font-black text-emerald-600 dark:text-emerald-400" id="dashStatActiveCount">42 ملف حجز نشط</div>
                         </div>
                         <div class="stat-box text-right px-4 py-2.5 rounded-xl">
                             <div class="stat-label text-[10px] font-bold" data-i18n="stat_eta_match">مطابقة الفاتورة ETA</div>
@@ -1124,8 +1124,8 @@
                             </h3>
                             <p class="text-xs text-slate-500 mt-0.5" data-i18n="recent_bookings_desc">سجل فوري لكافة تذاكر الطيران، رحلات العمرة، والفنادق مع حالة الفاتورة الإلكترونية</p>
                         </div>
-                        <button onclick="navTo('bookings')" class="text-xs font-bold text-gold-600 hover:text-gold-700 hover:underline flex items-center gap-1">
-                            <span data-i18n="btn_view_all_bookings">عرض كل الحجوزات (32)</span>
+                        <button onclick="navTo('bookings')" class="text-xs font-bold text-gold-600 hover:text-gold-700 hover:underline flex items-center gap-1 cursor-pointer">
+                            <span id="dashViewAllBookingsBtn">عرض كل الحجوزات (32)</span>
                             <i class="fa-solid fa-angle-left"></i>
                         </button>
                     </div>
@@ -1816,7 +1816,7 @@
                                 <span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded-full">اليوم (Live)</span>
                             </div>
                             <div class="text-xs text-slate-500 font-medium">
-                                تم التحديث التلقائي الساعة: <strong class="text-slate-800 font-mono">06:45 PM</strong>
+                                تم التحديث التلقائي الساعة: <strong class="text-slate-800 font-mono" id="dailyReportLastUpdated">--:--</strong>
                             </div>
                         </div>
 
@@ -2529,27 +2529,16 @@
                             <!-- Operating Expenses & Net Result -->
                             <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50">
                                 <h4 class="font-bold text-sm text-slate-900 mb-3 flex items-center justify-between">
-                                    <span>المصروفات التشغيلية المعتمدة (شهر نوفمبر 2026):</span>
-                                    <span class="text-xs text-red-600 font-extrabold">إجمالي: 18,200 ج.م</span>
+                                    <span id="pnlExpensesHeading">المصروفات التشغيلية المعتمدة (من واقع الدفاتر):</span>
+                                    <span class="text-xs text-red-600 font-extrabold" id="pnlExpensesTotalBadge">إجمالي: 0 ج.م</span>
                                 </h4>
-                                <div class="space-y-2 text-xs">
-                                    <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200">
-                                        <span class="font-bold text-slate-800">إيجار مقر الشركة والفرع</span>
-                                        <span class="font-extrabold text-red-600">-8,000 ج.م</span>
-                                    </div>
-                                    <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200">
-                                        <span class="font-bold text-slate-800">حملات التسويق وإعلانات برامج العمرة</span>
-                                        <span class="font-extrabold text-red-600">-4,500 ج.م</span>
-                                    </div>
-                                    <div class="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200">
-                                        <span class="font-bold text-slate-800">فواتير الاتصالات والإنترنت والمطبوعات والتراخيص</span>
-                                        <span class="font-extrabold text-red-600">-5,700 ج.م</span>
-                                    </div>
+                                <div class="space-y-2 text-xs" id="pnlExpensesList">
+                                    <!-- Populated dynamically by renderPnlReport() -->
                                 </div>
 
                                 <div class="mt-4 p-3.5 bg-emerald-50 border border-emerald-300 rounded-xl flex justify-between items-center text-xs">
                                     <span class="font-black text-emerald-900">صافي ربح الشركة النهائي (بعد خصم المصروفات):</span>
-                                    <span class="font-black text-emerald-700 text-base">24,300 ج.م</span>
+                                    <span class="font-black text-emerald-700 text-base" id="pnlNetProfitVal">0 ج.م</span>
                                 </div>
                             </div>
                         </div>
@@ -5586,13 +5575,21 @@
             if (dBody) dBody.innerHTML = fullHtml;
             if (fBody) fBody.innerHTML = fullHtml;
 
-            // Update Bookings KPI counters if elements exist
+            // Update Bookings KPI counters & live badges if elements exist
+            const totalBkLen = (state.bookings || []).length;
+            const sbBkCount = document.getElementById('sidebarBookingsCount');
+            if (sbBkCount) sbBkCount.innerText = totalBkLen;
+            const dashActiveEl = document.getElementById('dashStatActiveCount');
+            if (dashActiveEl) dashActiveEl.innerText = isEn ? `${totalBkLen} Active Bookings` : `${totalBkLen} ملف حجز نشط`;
+            const dashAllBtn = document.getElementById('dashViewAllBookingsBtn');
+            if (dashAllBtn) dashAllBtn.innerText = isEn ? `View All Bookings (${totalBkLen})` : `عرض كل الحجوزات (${totalBkLen})`;
+
             const bkCountElem = document.getElementById('bkTotalCount');
             const bkSalesElem = document.getElementById('bkTotalSales');
             const bkPaidElem = document.getElementById('bkTotalPaid');
             const bkProfitElem = document.getElementById('bkTotalProfit');
 
-            if (bkCountElem) bkCountElem.innerText = (state.bookings || []).length;
+            if (bkCountElem) bkCountElem.innerText = totalBkLen;
             if (bkSalesElem) {
                 let totalS = 0, totalP = 0, totalProf = 0;
                 (state.bookings || []).forEach(b => {
@@ -6502,6 +6499,80 @@
             if (pBadge) pBadge.innerText = (profit >= 0 ? '+' : '') + profit.toLocaleString() + ' ' + cur;
             const rBadge = document.getElementById('ebRemainingBadge');
             if (rBadge) rBadge.innerText = remaining.toLocaleString() + ' ' + cur;
+        }
+
+        // 🧾 DETAILED BOOKING VOUCHER & INVOICE MODAL FUNCTIONS
+        function viewBookingVoucher(id) {
+            const b = (state.bookings || []).find(x => x.id === id);
+            if (!b) return;
+
+            const isEn = document.documentElement.lang === 'en';
+            const isProfitHidden = typeof isCurrentUserProfitHidden === 'function' && isCurrentUserProfitHidden();
+            const cur = b.currency || 'ج.م';
+            const sellNum = Number(b.sell || 0);
+            const costNum = Number(b.cost || 0);
+            const paidNum = Number(b.paid !== undefined ? b.paid : sellNum);
+            const remNum = Math.max(0, sellNum - paidNum);
+            const profitNum = Number(b.profit !== undefined ? b.profit : (sellNum - costNum));
+
+            const cp = state.companyProfile || {};
+            const vcName = document.getElementById('vouchCompanyName');
+            if (vcName) vcName.textContent = cp.name || 'شركة الحرمين للسياحة والسفر';
+            const vcCr = document.getElementById('vouchCompanyCrLicense');
+            if (vcCr) vcCr.textContent = 'سجل تجاري: ' + (cp.cr || '104928') + ' | ' + (cp.license || 'ترخيص وزارة السياحة رقم 1842');
+            const vcContact = document.getElementById('vouchCompanyContact');
+            if (vcContact) vcContact.textContent = (cp.address || 'القاهرة - مصر') + ' | هاتف: ' + (cp.phone || '01012345678');
+
+            const setTxt = (elId, val) => { const el = document.getElementById(elId); if (el) el.textContent = val; };
+            setTxt('vouchPnr', b.pnr || '—');
+            setTxt('vouchPnrCode', b.pnr || '—');
+            setTxt('vouchDateNow', (isEn ? 'Issued: ' : 'تاريخ الإصدار: ') + new Date().toLocaleDateString(isEn ? 'en-US' : 'ar-EG'));
+            setTxt('vouchClient', b.client || '—');
+            setTxt('vouchPhone', b.clientPhone || '—');
+            setTxt('vouchTravelDate', b.travelDate || '—');
+            setTxt('vouchFromTo', b.fromTo || b.service || '—');
+            setTxt('vouchSupplier', b.supplier || '—');
+            setTxt('vouchSell', sellNum.toLocaleString() + ' ' + cur);
+            setTxt('vouchCost', isProfitHidden ? '🔒 محجوب' : (costNum.toLocaleString() + ' ' + cur));
+            setTxt('vouchPaid', paidNum.toLocaleString() + ' ' + cur);
+            setTxt('vouchProfit', isProfitHidden ? '🔒 محجوب' : ('+' + profitNum.toLocaleString() + ' ' + cur));
+            setTxt('vouchEta', b.eta || 'معتمدة برقم رسمي');
+
+            const remEl = document.getElementById('vouchRemaining');
+            if (remEl) {
+                if (remNum <= 0) {
+                    remEl.textContent = '0 ' + cur + ' (خالص المسدد بالكامل ✓)';
+                    remEl.className = 'font-black text-sm text-emerald-400 font-mono';
+                } else {
+                    remEl.textContent = remNum.toLocaleString() + ' ' + cur + ' (مستحق التحصيل)';
+                    remEl.className = 'font-black text-sm text-rose-400 font-mono';
+                }
+            }
+
+            const stEl = document.getElementById('vouchStatusBadge');
+            if (stEl) {
+                const st = b.tripStatus || 'مؤكد';
+                stEl.textContent = st;
+                if (st === 'مؤكد') {
+                    stEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-800 border border-emerald-300';
+                } else if (st === 'قيد الانتظار') {
+                    stEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-800 border border-amber-300';
+                } else {
+                    stEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black bg-blue-100 text-blue-800 border border-blue-300';
+                }
+            }
+
+            const modal = document.getElementById('bookingVoucherModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeBookingVoucher() {
+            const modal = document.getElementById('bookingVoucherModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function printVoucherContent() {
+            window.print();
         }
 
         function openEditBooking(bId) {
@@ -9295,6 +9366,10 @@
         function renderDailyReport() {
             const dateInput = document.getElementById('reportDailyDate');
             const isEn = document.documentElement.lang === 'en';
+            const lastUpdEl = document.getElementById('dailyReportLastUpdated');
+            if (lastUpdEl) {
+                lastUpdEl.innerText = new Date().toLocaleTimeString(isEn ? 'en-US' : 'ar-EG', { hour: '2-digit', minute: '2-digit' });
+            }
             const curSuffix = isEn ? ' EGP' : ' ج.م';
             const bookingsSuffix = isEn ? ' Bookings' : ' حجوزات';
 
@@ -10412,7 +10487,7 @@
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', 'المصروفات_العمومية_شركة_الحرمين_' + new Date().toISOString().slice(0, 10) + '.csv');
+            link.setAttribute('download', 'المصروفات_العمومية_' + _cpBrand.replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -10436,7 +10511,7 @@
 
             const totalOperatingProfit = flightProf + umrahProf + hotelProf;
 
-            // Total expenses
+            // Total expenses & dynamic category grouping
             let totalExpenses = 0;
             const categorySums = {};
             (state.expenses || []).forEach(exp => {
@@ -10456,12 +10531,27 @@
                 pnlHeadlines[2].innerText = hotelProf.toLocaleString() + ' ج.م';
             }
 
-            const expTotalBadge = pnlContainer.querySelector('.text-red-600.font-extrabold');
+            const expTotalBadge = document.getElementById('pnlExpensesTotalBadge');
             if (expTotalBadge) {
                 expTotalBadge.innerText = 'إجمالي: ' + totalExpenses.toLocaleString() + ' ج.م';
             }
 
-            const netProfitSpan = pnlContainer.querySelector('.font-black.text-emerald-700.text-base');
+            const expListEl = document.getElementById('pnlExpensesList');
+            if (expListEl) {
+                const cats = Object.keys(categorySums);
+                if (cats.length === 0) {
+                    expListEl.innerHTML = '<div class="bg-white p-3 rounded-xl border border-slate-200 text-center text-slate-400 font-bold">لا توجد مصروفات مسجلة حتى الآن</div>';
+                } else {
+                    expListEl.innerHTML = cats.map(cat =>
+                        '<div class="flex justify-between items-center bg-white p-3 rounded-xl border border-slate-200">' +
+                            '<span class="font-bold text-slate-800">' + cat + '</span>' +
+                            '<span class="font-extrabold text-red-600 font-mono">-' + Number(categorySums[cat]).toLocaleString() + ' ج.م</span>' +
+                        '</div>'
+                    ).join('');
+                }
+            }
+
+            const netProfitSpan = document.getElementById('pnlNetProfitVal');
             if (netProfitSpan) {
                 netProfitSpan.innerText = netCompanyProfit.toLocaleString() + ' ج.م';
             }
