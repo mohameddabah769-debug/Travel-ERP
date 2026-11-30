@@ -13,6 +13,8 @@
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Supabase Cloud Database SDK v2 -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -925,6 +927,12 @@
 
             <!-- Right: Theme, Lang, Quick Actions & User Profile -->
             <div class="flex items-center gap-2 shrink-0 z-10">
+                <!-- Cloud Sync Status Pill (Supabase Live DB) -->
+                <button type="button" onclick="openCloudSyncModal()" id="cloudStatusPill" class="h-9 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs" title="إعدادات قاعدة البيانات السحابية والمزامنة بين الأجهزة (Supabase Cloud)">
+                    <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span class="hidden sm:inline" id="cloudStatusLabel">وضع محلي (اضغط للربط السحابي)</span>
+                </button>
+
                 <!-- Force Refresh / Cache Reload Button -->
                 <button type="button" onclick="location.reload(true)" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-sky-600 dark:text-sky-400 flex items-center justify-center text-sm transition cursor-pointer shadow-xs" title="تحديث وتفريغ الذاكرة المؤقتة (Force Reload)">
                     <i class="fa-solid fa-arrows-rotate"></i>
@@ -4803,6 +4811,359 @@
         </div>
     </div>
 
+    <!-- ==================================================== -->
+    <!-- DETAILED BOOKING VOUCHER & INVOICE MODAL (11 FIELDS) -->
+    <!-- ==================================================== -->
+    <div id="bookingVoucherModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
+            <!-- Modal Header -->
+            <div class="bg-gradient-to-r from-navy-950 via-slate-900 to-navy-900 text-white p-6 border-b border-gold-500/30 flex justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <div class="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-400/40 flex items-center justify-center text-gold-400 text-xl font-black">
+                        <i class="fa-solid fa-file-invoice"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-lg text-white flex items-center gap-2">
+                            <span>سند حجز وفاتورة إلكترونية معتمدة</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.5</span>
+                        </h3>
+                        <p class="text-xs text-slate-300" id="vouchModalSub">شركة الحرمين للسياحة والسفر | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
+                    </div>
+                </div>
+                <button onclick="closeBookingVoucher()" class="text-slate-400 hover:text-white transition w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Printable Voucher Body -->
+            <div class="p-6 space-y-6" id="printableVoucherArea">
+                <!-- Voucher Company Banner -->
+                <div class="flex justify-between items-start pb-4 border-b border-slate-200 dark:border-slate-800">
+                    <div>
+                        <div class="text-base font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-kaaba text-gold-600"></i>
+                            <span id="vouchCompanyName">شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة</span>
+                        </div>
+                        <div class="text-xs text-slate-500 mt-1" id="vouchCompanyCrLicense">سجل تجاري: 104928 | ترخيص وزارة السياحة فئة (أ) رقم 1842</div>
+                        <div class="text-xs text-slate-500" id="vouchCompanyContact">برج النور - 45 شارع مصطفى النحاس - مدينة نصر | هاتف: 01012345678</div>
+                    </div>
+                    <div class="text-left font-mono">
+                        <div class="text-[11px] text-slate-400 font-bold">رقم الحجز / PNR</div>
+                        <div class="text-lg font-black text-gold-600" id="vouchPnr">MS-9014</div>
+                        <div class="text-[10px] text-slate-400 mt-0.5" id="vouchDateNow">تاريخ الإصدار: 2026-11-24</div>
+                    </div>
+                </div>
+
+                <!-- 11 Fields Grid Display -->
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">1. اسم العميل:</span>
+                        <span class="font-black text-slate-900 dark:text-slate-100 text-sm" id="vouchClient">شركة النور</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">2. رقم العميل (الهاتف):</span>
+                        <span class="font-black text-slate-800 dark:text-slate-200 font-mono text-sm" id="vouchPhone">01012345678</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">3. رقم الحجز (PNR):</span>
+                        <span class="font-black text-gold-600 font-mono text-sm" id="vouchPnrCode">MS-9014</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">4. تاريخ السفر:</span>
+                        <span class="font-black text-slate-800 dark:text-slate-200 font-mono text-sm" id="vouchTravelDate">2026-11-28</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">5. حالة الرحلة:</span>
+                        <span id="vouchStatusBadge" class="font-black">مؤكد</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">6. خط السير (من وإلى):</span>
+                        <span class="font-black text-slate-900 dark:text-slate-100 text-sm" id="vouchFromTo">القاهرة - دبي</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">7. اسم المورد / الناقل:</span>
+                        <span class="font-black text-slate-800 dark:text-slate-200 text-sm" id="vouchSupplier">مصر للطيران</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block font-bold mb-0.5">8. حالة الفاتورة الإلكترونية ETA:</span>
+                        <span class="font-black text-emerald-600" id="vouchEta">معتمدة رقم 8012</span>
+                    </div>
+                </div>
+
+                <!-- Financial Statement Strip (Fields 9, 10, 11 + Balance) -->
+                <div class="bg-gradient-to-br from-slate-900 to-navy-950 text-white rounded-2xl p-5 border border-gold-500/30">
+                    <div class="text-xs font-black text-gold-400 mb-3 flex items-center justify-between">
+                        <span>البيان المالي للحجز والربحية التشغيلية</span>
+                        <span class="text-[10px] text-slate-400 font-mono">العملة: الجنيه المصري (ج.م)</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                            <div class="text-[10px] text-slate-300 font-bold mb-1">سعر البيع (المطلوب)</div>
+                            <div class="text-base font-black text-white font-mono" id="vouchSell">18,500 ج.م</div>
+                        </div>
+                        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                            <div class="text-[10px] text-slate-300 font-bold mb-1">سعر الشراء (التكلفة)</div>
+                            <div class="text-base font-black text-slate-300 font-mono" id="vouchCost">16,000 ج.م</div>
+                        </div>
+                        <div class="bg-emerald-950/40 rounded-xl p-3 border border-emerald-500/30">
+                            <div class="text-[10px] text-emerald-300 font-bold mb-1">المبلغ المسدد</div>
+                            <div class="text-base font-black text-emerald-400 font-mono" id="vouchPaid">18,500 ج.م</div>
+                        </div>
+                        <div class="bg-gold-950/40 rounded-xl p-3 border border-gold-500/30">
+                            <div class="text-[10px] text-gold-300 font-bold mb-1">صافي الربح</div>
+                            <div class="text-base font-black text-gold-400 font-mono" id="vouchProfit">+2,500 ج.م</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-white/10 flex justify-between items-center text-xs">
+                        <span class="text-slate-300 font-bold">المتبقي المطلوب تحصيله من العميل:</span>
+                        <span class="font-black text-sm text-rose-400 font-mono" id="vouchRemaining">0 ج.م (خالص المسدد)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer Controls -->
+            <div class="bg-slate-50 dark:bg-slate-800/80 px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center gap-3">
+                <button onclick="closeBookingVoucher()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
+                    إغلاق النافذة
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="printVoucherContent()" class="bg-navy-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-print"></i>
+                        <span>طباعة السند / الفاتورة</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================================================== -->
+    <!-- 🏢 MODAL: COMPANY PROFILE & OFFICIAL IDENTITY        -->
+    <!-- ==================================================== -->
+    <div id="companyProfileModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 animate-[fadeIn_0.2s_ease-in-out]">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gold-500/20 text-gold-600 flex items-center justify-center text-xl font-black border border-gold-500/30">
+                        <i class="fa-solid fa-kaaba"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                            <span>بيانات وهوية شركة الحرمين الرسمية</span>
+                            <span class="text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full">تحديث فوري شامل</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تنعكس هذه البيانات تلقائياً وفوراً على الفواتير، السندات، الإكسل، والشاشات</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCompanyProfileModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg">✕</button>
+            </div>
+
+            <form onsubmit="handleSaveCompanyProfileModal(event)" class="space-y-4 text-xs font-bold">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">الاسم التجاري الرسمي للشركة:</label>
+                        <input type="text" id="modalCpName" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">الاسم المختصر / العلامة التجارية (Brand):</label>
+                        <input type="text" id="modalCpBrand" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم ترخيص وزارة السياحة:</label>
+                        <input type="text" id="modalCpLicense" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم السجل التجاري:</label>
+                        <input type="text" id="modalCpCr" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم البطاقة الضريبية:</label>
+                        <input type="text" id="modalCpTaxId" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">معرف التسجيل بمنظومة الفاتورة ETA:</label>
+                        <input type="text" id="modalCpEtaId" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">أرقام الهواتف والخط الساخن:</label>
+                        <input type="text" id="modalCpPhone" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">البريد الإلكتروني الرسمي:</label>
+                        <input type="email" id="modalCpEmail" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-700 dark:text-slate-300 mb-1.5">العنوان الرسمي للمقر الرئيسي والفروع:</label>
+                    <input type="text" id="modalCpAddress" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                </div>
+
+                <div class="pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeCompanyProfileModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-600 hover:from-gold-700 hover:to-amber-700 text-white font-extrabold shadow-md transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-check"></i>
+                        <span>حفظ واعتماد الهوية فورياً</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================================================== -->
+    <!-- 💸 MODAL: RECORD NEW GENERAL OFFICE EXPENSE          -->
+    <!-- ==================================================== -->
+    <div id="newExpenseModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 animate-[fadeIn_0.2s_ease-in-out]">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-600 flex items-center justify-center text-lg font-black border border-rose-500/30">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-sm text-slate-900 dark:text-slate-100" id="expModalTitle">تسجيل سند صرف ومصروف مكتبي جديد</h3>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400">خصم لحظي من رصيد الخزينة أو البنك المحدد مع الحفظ التلقائي</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeNewExpenseModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg">✕</button>
+            </div>
+
+            <form onsubmit="handleSaveNewExpense(event)" class="space-y-3.5 text-xs font-bold">
+                <input type="hidden" id="expEditId" value="">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">التاريخ:</label>
+                        <input type="date" id="expInputDate" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">المبلغ (ج.م):</label>
+                        <input type="number" id="expInputAmount" step="1" min="1" required placeholder="0.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono font-black text-rose-600 dark:text-rose-400 text-sm focus:outline-hidden focus:border-rose-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">بند المصروف:</label>
+                        <select id="expInputCategory" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                            <option value="إيجارات مقرات وفروع">إيجارات مقرات وفروع</option>
+                            <option value="حملات تسويق ودعاية">حملات تسويق ودعاية</option>
+                            <option value="اتصالات وإنترنت ومطبوعات">اتصالات وإنترنت ومطبوعات</option>
+                            <option value="ضيافة وبوفيه ومستلزمات">ضيافة وبوفيه ومستلزمات</option>
+                            <option value="صيانة ونظافة">صيانة ونظافة</option>
+                            <option value="رواتب ومكافآت">رواتب ومكافآت</option>
+                            <option value="رسوم حكومية وتراخيص">رسوم حكومية وتراخيص</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">طريقة الدفع (الخصم من):</label>
+                        <select id="expInputMethod" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                            <!-- Populated dynamically by populateExpensePaymentMethods() -->
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-700 dark:text-slate-300 mb-1">تفاصيل وبيان المصروف:</label>
+                    <input type="text" id="expInputDetails" required placeholder="مثال: فاتورة كهرباء المقر الرئيسي عن شهر نوفمبر" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">الموظف القائم بالصرف:</label>
+                        <input type="text" id="expInputStaff" placeholder="اسم الموظف أو العهدة" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">رقم الإيصال / الفاتورة (اختياري):</label>
+                        <input type="text" id="expInputRefNo" placeholder="مثال: REC-992" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                    </div>
+                </div>
+
+                <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeNewExpenseModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-check"></i>
+                        <span id="expModalSubmitText">تأكيد وتسجيل المصروف</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- ==================================================== -->
+    <!-- ☁️ MODAL: SUPABASE CLOUD SYNC & PERMANENT ONLINE DB  -->
+    <!-- ==================================================== -->
+    <div id="cloudSyncModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 animate-[fadeIn_0.2s_ease-in-out]">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 text-emerald-600 flex items-center justify-center text-xl font-black border border-emerald-500/30">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                            <span>الربط السحابي وقاعدة البيانات الدائمة (Supabase)</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">مزامنة لحظية لكل الحجوزات والمصروفات والحسابات بين جميع الأجهزة والموظفين</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCloudSyncModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg">✕</button>
+            </div>
+
+            <!-- Connection Status Banner -->
+            <div id="cloudModalStatusBox" class="p-3.5 rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 text-xs font-bold text-amber-800 dark:text-amber-300 mb-4 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span id="cloudModalStatusText">النظام يعمل حالياً بالوضع المحلي (LocalStorage) — أدخل مفاتيح Supabase للربط السحابي الدائم</span>
+                </div>
+            </div>
+
+            <form onsubmit="handleConnectSupabase(event)" class="space-y-3.5 text-xs font-bold">
+                <div>
+                    <label class="block text-slate-700 dark:text-slate-300 mb-1">رابط مشروع Supabase (Project URL):</label>
+                    <input type="url" id="sbUrlInput" required placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-slate-100 dir-ltr text-left focus:outline-hidden focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-slate-700 dark:text-slate-300 mb-1">مفتاح الربط العام (Anon Public Key):</label>
+                    <input type="text" id="sbKeyInput" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-slate-100 dir-ltr text-left focus:outline-hidden focus:border-emerald-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+                    <button type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-extrabold py-2.5 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-plug-circle-check"></i>
+                        <span>حفظ والاتصال بالسحابة الآن</span>
+                    </button>
+                    <button type="button" onclick="copySupabaseSqlSchema()" class="w-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-database text-gold-600"></i>
+                        <span>نسخ كود SQL لإنشاء الجدول</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="pushAllStateToCloud(true)" class="bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>رفع بيانات جهازي للسحابة</span>
+                    </button>
+                    <button type="button" onclick="pullAllStateFromCloud(true)" class="bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800 font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <span>سحب أحدث بيانات من السحابة</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- ============================================== -->
     <!-- LOGIC SCRIPT                                   -->
     <!-- ============================================== -->
@@ -7865,296 +8226,8 @@
                         <div>اعتماد الإدارة المالية: ..........................</div>
                     </div>
                 
-    <!-- ==================================================== -->
-    <!-- DETAILED BOOKING VOUCHER & INVOICE MODAL (11 FIELDS) -->
-    <!-- ==================================================== -->
-    <div id="bookingVoucherModal" class="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm hidden flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden my-8 animate-in fade-in zoom-in-95 duration-200">
-            <!-- Modal Header -->
-            <div class="bg-gradient-to-r from-navy-950 via-slate-900 to-navy-900 text-white p-6 border-b border-gold-500/30 flex justify-between items-center">
-                <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-gold-500/20 border border-gold-400/40 flex items-center justify-center text-gold-400 text-xl font-black">
-                        <i class="fa-solid fa-file-invoice"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-black text-lg text-white flex items-center gap-2">
-                            <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.5</span>
-                        </h3>
-                        <p class="text-xs text-slate-300" id="vouchModalSub">شركة الحرمين للسياحة والسفر | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
-                    </div>
-                </div>
-                <button onclick="closeBookingVoucher()" class="text-slate-400 hover:text-white transition w-8 h-8 rounded-full flex items-center justify-center hover:bg-white/10 cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
 
-            <!-- Modal Printable Voucher Body -->
-            <div class="p-6 space-y-6" id="printableVoucherArea">
-                <!-- Voucher Company Banner -->
-                <div class="flex justify-between items-start pb-4 border-b border-slate-200 dark:border-slate-800">
-                    <div>
-                        <div class="text-base font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                            <i class="fa-solid fa-kaaba text-gold-600"></i>
-                            <span id="vouchCompanyName">شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة</span>
-                        </div>
-                        <div class="text-xs text-slate-500 mt-1" id="vouchCompanyCrLicense">سجل تجاري: 104928 | ترخيص وزارة السياحة فئة (أ) رقم 1842</div>
-                        <div class="text-xs text-slate-500" id="vouchCompanyContact">برج النور - 45 شارع مصطفى النحاس - مدينة نصر | هاتف: 01012345678</div>
-                    </div>
-                    <div class="text-left font-mono">
-                        <div class="text-[11px] text-slate-400 font-bold">رقم الحجز / PNR</div>
-                        <div class="text-lg font-black text-gold-600" id="vouchPnr">MS-9014</div>
-                        <div class="text-[10px] text-slate-400 mt-0.5" id="vouchDateNow">تاريخ الإصدار: 2026-11-24</div>
-                    </div>
-                </div>
-
-                <!-- 11 Fields Grid Display -->
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">1. اسم العميل:</span>
-                        <span class="font-black text-slate-900 dark:text-slate-100 text-sm" id="vouchClient">شركة النور</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">2. رقم العميل (الهاتف):</span>
-                        <span class="font-black text-slate-800 dark:text-slate-200 font-mono text-sm" id="vouchPhone">01012345678</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">3. رقم الحجز (PNR):</span>
-                        <span class="font-black text-gold-600 font-mono text-sm" id="vouchPnrCode">MS-9014</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">4. تاريخ السفر:</span>
-                        <span class="font-black text-slate-800 dark:text-slate-200 font-mono text-sm" id="vouchTravelDate">2026-11-28</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">5. حالة الرحلة:</span>
-                        <span id="vouchStatusBadge" class="font-black">مؤكد</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">6. خط السير (من وإلى):</span>
-                        <span class="font-black text-slate-900 dark:text-slate-100 text-sm" id="vouchFromTo">القاهرة - دبي</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">7. اسم المورد / الناقل:</span>
-                        <span class="font-black text-slate-800 dark:text-slate-200 text-sm" id="vouchSupplier">مصر للطيران</span>
-                    </div>
-                    <div>
-                        <span class="text-slate-400 block font-bold mb-0.5">8. حالة الفاتورة الإلكترونية ETA:</span>
-                        <span class="font-black text-emerald-600" id="vouchEta">معتمدة رقم 8012</span>
-                    </div>
-                </div>
-
-                <!-- Financial Statement Strip (Fields 9, 10, 11 + Balance) -->
-                <div class="bg-gradient-to-br from-slate-900 to-navy-950 text-white rounded-2xl p-5 border border-gold-500/30">
-                    <div class="text-xs font-black text-gold-400 mb-3 flex items-center justify-between">
-                        <span>البيان المالي للحجز والربحية التشغيلية</span>
-                        <span class="text-[10px] text-slate-400 font-mono">العملة: الجنيه المصري (ج.م)</span>
-                    </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-                            <div class="text-[10px] text-slate-300 font-bold mb-1">سعر البيع (المطلوب)</div>
-                            <div class="text-base font-black text-white font-mono" id="vouchSell">18,500 ج.م</div>
-                        </div>
-                        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
-                            <div class="text-[10px] text-slate-300 font-bold mb-1">سعر الشراء (التكلفة)</div>
-                            <div class="text-base font-black text-slate-300 font-mono" id="vouchCost">16,000 ج.م</div>
-                        </div>
-                        <div class="bg-emerald-950/40 rounded-xl p-3 border border-emerald-500/30">
-                            <div class="text-[10px] text-emerald-300 font-bold mb-1">المبلغ المسدد</div>
-                            <div class="text-base font-black text-emerald-400 font-mono" id="vouchPaid">18,500 ج.م</div>
-                        </div>
-                        <div class="bg-gold-950/40 rounded-xl p-3 border border-gold-500/30">
-                            <div class="text-[10px] text-gold-300 font-bold mb-1">صافي الربح</div>
-                            <div class="text-base font-black text-gold-400 font-mono" id="vouchProfit">+2,500 ج.م</div>
-                        </div>
-                    </div>
-                    <div class="mt-3 pt-3 border-t border-white/10 flex justify-between items-center text-xs">
-                        <span class="text-slate-300 font-bold">المتبقي المطلوب تحصيله من العميل:</span>
-                        <span class="font-black text-sm text-rose-400 font-mono" id="vouchRemaining">0 ج.م (خالص المسدد)</span>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Modal Footer Controls -->
-            <div class="bg-slate-50 dark:bg-slate-800/80 px-6 py-4 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center gap-3">
-                <button onclick="closeBookingVoucher()" class="px-5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer">
-                    إغلاق النافذة
-                </button>
-                <div class="flex items-center gap-2">
-                    <button onclick="printVoucherContent()" class="bg-navy-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-print"></i>
-                        <span>طباعة السند / الفاتورة</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-
-    <!-- ==================================================== -->
-    <!-- 🏢 MODAL: COMPANY PROFILE & OFFICIAL IDENTITY        -->
-    <!-- ==================================================== -->
-    <div id="companyProfileModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
-        <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 animate-[fadeIn_0.2s_ease-in-out]">
-            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-gold-500/20 text-gold-600 flex items-center justify-center text-xl font-black border border-gold-500/30">
-                        <i class="fa-solid fa-kaaba"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-black text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                            <span>بيانات وهوية شركة الحرمين الرسمية</span>
-                            <span class="text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full">تحديث فوري شامل</span>
-                        </h3>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تنعكس هذه البيانات تلقائياً وفوراً على الفواتير، السندات، الإكسل، والشاشات</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeCompanyProfileModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg">✕</button>
-            </div>
-
-            <form onsubmit="handleSaveCompanyProfileModal(event)" class="space-y-4 text-xs font-bold">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">الاسم التجاري الرسمي للشركة:</label>
-                        <input type="text" id="modalCpName" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">الاسم المختصر / العلامة التجارية (Brand):</label>
-                        <input type="text" id="modalCpBrand" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم ترخيص وزارة السياحة:</label>
-                        <input type="text" id="modalCpLicense" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم السجل التجاري:</label>
-                        <input type="text" id="modalCpCr" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم البطاقة الضريبية:</label>
-                        <input type="text" id="modalCpTaxId" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">معرف التسجيل بمنظومة الفاتورة ETA:</label>
-                        <input type="text" id="modalCpEtaId" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">أرقام الهواتف والخط الساخن:</label>
-                        <input type="text" id="modalCpPhone" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">البريد الإلكتروني الرسمي:</label>
-                        <input type="email" id="modalCpEmail" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-slate-700 dark:text-slate-300 mb-1.5">العنوان الرسمي للمقر الرئيسي والفروع:</label>
-                    <input type="text" id="modalCpAddress" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
-                </div>
-
-                <div class="pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
-                    <button type="button" onclick="closeCompanyProfileModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
-                        إلغاء
-                    </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-600 hover:from-gold-700 hover:to-amber-700 text-white font-extrabold shadow-md transition flex items-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-check"></i>
-                        <span>حفظ واعتماد الهوية فورياً</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- ==================================================== -->
-    <!-- 💸 MODAL: RECORD NEW GENERAL OFFICE EXPENSE          -->
-    <!-- ==================================================== -->
-    <div id="newExpenseModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
-        <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 animate-[fadeIn_0.2s_ease-in-out]">
-            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3 mb-5">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-600 flex items-center justify-center text-lg font-black border border-rose-500/30">
-                        <i class="fa-solid fa-receipt"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-black text-sm text-slate-900 dark:text-slate-100" id="expModalTitle">تسجيل سند صرف ومصروف مكتبي جديد</h3>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400">خصم لحظي من رصيد الخزينة أو البنك المحدد مع الحفظ التلقائي</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeNewExpenseModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg">✕</button>
-            </div>
-
-            <form onsubmit="handleSaveNewExpense(event)" class="space-y-3.5 text-xs font-bold">
-                <input type="hidden" id="expEditId" value="">
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1">التاريخ:</label>
-                        <input type="date" id="expInputDate" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1">المبلغ (ج.م):</label>
-                        <input type="number" id="expInputAmount" step="1" min="1" required placeholder="0.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono font-black text-rose-600 dark:text-rose-400 text-sm focus:outline-hidden focus:border-rose-500">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1">بند المصروف:</label>
-                        <select id="expInputCategory" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
-                            <option value="إيجارات مقرات وفروع">إيجارات مقرات وفروع</option>
-                            <option value="حملات تسويق ودعاية">حملات تسويق ودعاية</option>
-                            <option value="اتصالات وإنترنت ومطبوعات">اتصالات وإنترنت ومطبوعات</option>
-                            <option value="ضيافة وبوفيه ومستلزمات">ضيافة وبوفيه ومستلزمات</option>
-                            <option value="صيانة ونظافة">صيانة ونظافة</option>
-                            <option value="رواتب ومكافآت">رواتب ومكافآت</option>
-                            <option value="رسوم حكومية وتراخيص">رسوم حكومية وتراخيص</option>
-                            <option value="أخرى">أخرى</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1">طريقة الدفع (الخصم من):</label>
-                        <select id="expInputMethod" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
-                            <!-- Populated dynamically by populateExpensePaymentMethods() -->
-                        </select>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-slate-700 dark:text-slate-300 mb-1">تفاصيل وبيان المصروف:</label>
-                    <input type="text" id="expInputDetails" required placeholder="مثال: فاتورة كهرباء المقر الرئيسي عن شهر نوفمبر" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1">الموظف القائم بالصرف:</label>
-                        <input type="text" id="expInputStaff" placeholder="اسم الموظف أو العهدة" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
-                    </div>
-                    <div>
-                        <label class="block text-slate-700 dark:text-slate-300 mb-1">رقم الإيصال / الفاتورة (اختياري):</label>
-                        <input type="text" id="expInputRefNo" placeholder="مثال: REC-992" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
-                    </div>
-                </div>
-
-                <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
-                    <button type="button" onclick="closeNewExpenseModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
-                        إلغاء
-                    </button>
-                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-check"></i>
-                        <span id="expModalSubmitText">تأكيد وتسجيل المصروف</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-</body>
+                </body>
                 </html>
             `);
             printWindow.document.close();
@@ -11653,6 +11726,7 @@
                 if (state.systemPassword) localStorage.setItem('alharamain_system_password', state.systemPassword);
                 if (state.staff) localStorage.setItem('alharamain_staff', JSON.stringify(state.staff));
                 if (typeof updateBackupOverviewCounters === 'function') updateBackupOverviewCounters();
+                if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
             } catch(e) {
                 console.warn('LocalStorage save warning:', e);
             }
@@ -11818,6 +11892,264 @@
         }
 
 
+        // ====================================================
+        // ☁️ SUPABASE CLOUD DATABASE & REALTIME SYNC ENGINE
+        // ====================================================
+        const DEFAULT_SUPABASE_URL = '';
+        const DEFAULT_SUPABASE_KEY = '';
+        const CLOUD_STATE_KEY = 'travel_erp_main_state';
+        const clientSessionId = 'sess_' + Math.random().toString(36).slice(2, 10);
+
+        let supabaseClient = null;
+        let cloudRealtimeChannel = null;
+        let cloudPushTimer = null;
+        let isApplyingRemoteState = false;
+
+        function getSupabaseCredentials() {
+            return {
+                url: (localStorage.getItem('alharamain_supabase_url') || DEFAULT_SUPABASE_URL || '').trim(),
+                key: (localStorage.getItem('alharamain_supabase_key') || DEFAULT_SUPABASE_KEY || '').trim()
+            };
+        }
+
+        function updateCloudStatusUI(status, customMsg = '') {
+            const pill = document.getElementById('cloudStatusPill');
+            const dot = document.getElementById('cloudStatusDot');
+            const label = document.getElementById('cloudStatusLabel');
+            const box = document.getElementById('cloudModalStatusBox');
+            const text = document.getElementById('cloudModalStatusText');
+            const isEn = document.documentElement.lang === 'en';
+
+            if (status === 'connected') {
+                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                if (label) label.innerText = isEn ? 'Cloud Live Sync' : 'سحابي متصل (Live)';
+                if (box) box.className = 'p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800/60 text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-4 flex items-center justify-between';
+                if (text) text.innerText = customMsg || 'متصل بقاعدة بيانات Supabase السحابية — المزامنة الفورية مفعلة بين جميع الأجهزة ✓';
+            } else if (status === 'syncing') {
+                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-sky-300 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
+                if (label) label.innerText = isEn ? 'Syncing...' : 'جاري المزامنة...';
+                if (text && customMsg) text.innerText = customMsg;
+            } else if (status === 'error') {
+                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-rose-300 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-800 dark:text-rose-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                if (label) label.innerText = isEn ? 'Cloud Error' : 'تعذر الربط السحابي';
+                if (box) box.className = 'p-3.5 rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800/60 text-xs font-bold text-rose-800 dark:text-rose-300 mb-4 flex items-center justify-between';
+                if (text) text.innerText = customMsg || 'حدث خطأ أثناء الاتصال بـ Supabase — تأكد من الرابط والمفتاح وتشغيل كود SQL.';
+            } else {
+                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                if (label) label.innerText = isEn ? 'Local Mode' : 'وضع محلي (اضغط للربط السحابي)';
+                if (box) box.className = 'p-3.5 rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800/60 text-xs font-bold text-amber-800 dark:text-amber-300 mb-4 flex items-center justify-between';
+                if (text) text.innerText = customMsg || 'النظام يعمل حالياً بالوضع المحلي (LocalStorage) — أدخل مفاتيح Supabase للربط السحابي الدائم';
+            }
+        }
+
+        function openCloudSyncModal() {
+            const creds = getSupabaseCredentials();
+            const urlInp = document.getElementById('sbUrlInput');
+            const keyInp = document.getElementById('sbKeyInput');
+            if (urlInp) urlInp.value = creds.url;
+            if (keyInp) keyInp.value = creds.key;
+            const modal = document.getElementById('cloudSyncModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeCloudSyncModal() {
+            const modal = document.getElementById('cloudSyncModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function buildCloudPayload() {
+            return {
+                bookings: state.bookings || [],
+                expenses: state.expenses || [],
+                suppliers: state.suppliers || [],
+                bankAccounts: state.bankAccounts || [],
+                cashDrawers: state.cashDrawers || [],
+                services: state.services || [],
+                chartOfAccounts: state.chartOfAccounts || [],
+                companies: state.companies || [],
+                retailCustomers: state.retailCustomers || [],
+                ticketInventory: state.ticketInventory || [],
+                currentAccountLedger: state.currentAccountLedger || [],
+                currencies: state.currencies || [],
+                companyProfile: state.companyProfile || {},
+                taxSettings: state.taxSettings || {},
+                staff: state.staff || [],
+                systemPassword: state.systemPassword || '1234'
+            };
+        }
+
+        function applyCloudPayloadToState(payload) {
+            if (!payload || typeof payload !== 'object') return;
+            isApplyingRemoteState = true;
+            try {
+                const keys = [
+                    'bookings', 'expenses', 'suppliers', 'bankAccounts', 'cashDrawers',
+                    'services', 'chartOfAccounts', 'companies', 'retailCustomers',
+                    'ticketInventory', 'currentAccountLedger', 'currencies',
+                    'companyProfile', 'taxSettings', 'staff', 'systemPassword'
+                ];
+                keys.forEach(k => {
+                    if (payload[k] !== undefined) state[k] = payload[k];
+                });
+                saveStateToLocalStorage();
+                if (typeof renderTables === 'function') renderTables();
+                if (typeof syncAllSystemFromDefinitions === 'function') syncAllSystemFromDefinitions();
+            } finally {
+                isApplyingRemoteState = false;
+            }
+        }
+
+        function scheduleCloudPush() {
+            if (isApplyingRemoteState || !supabaseClient) return;
+            clearTimeout(cloudPushTimer);
+            cloudPushTimer = setTimeout(() => {
+                pushAllStateToCloud(false);
+            }, 350);
+        }
+
+        async function pushAllStateToCloud(showAlertMsg = false) {
+            if (!supabaseClient) {
+                if (showAlertMsg) alert('يرجى إدخال مفاتيح Supabase والاتصال أولاً.');
+                return false;
+            }
+            try {
+                updateCloudStatusUI('syncing');
+                const { error } = await supabaseClient
+                    .from('erp_store')
+                    .upsert({
+                        key: CLOUD_STATE_KEY,
+                        payload: buildCloudPayload(),
+                        updated_at: new Date().toISOString(),
+                        updated_by: clientSessionId
+                    }, { onConflict: 'key' });
+
+                if (error) throw error;
+                updateCloudStatusUI('connected');
+                if (showAlertMsg) alert('✓ تم رفع كافة بيانات النظام الحالية إلى قاعدة البيانات السحابية بنجاح!');
+                return true;
+            } catch (err) {
+                console.error('Supabase push error:', err);
+                updateCloudStatusUI('error', 'فشل الرفع السحابي: ' + (err.message || err));
+                if (showAlertMsg) alert('حدث خطأ أثناء رفع البيانات: ' + (err.message || err));
+                return false;
+            }
+        }
+
+        async function pullAllStateFromCloud(showAlertMsg = false) {
+            if (!supabaseClient) {
+                if (showAlertMsg) alert('يرجى إدخال مفاتيح Supabase والاتصال أولاً.');
+                return false;
+            }
+            try {
+                updateCloudStatusUI('syncing');
+                const { data, error } = await supabaseClient
+                    .from('erp_store')
+                    .select('payload, updated_at')
+                    .eq('key', CLOUD_STATE_KEY)
+                    .maybeSingle();
+
+                if (error) throw error;
+                if (data && data.payload) {
+                    applyCloudPayloadToState(data.payload);
+                    updateCloudStatusUI('connected');
+                    if (showAlertMsg) alert('✓ تم سحب وتحديث كافة البيانات من السحابة بنجاح!');
+                    return true;
+                } else {
+                    await pushAllStateToCloud(false);
+                    updateCloudStatusUI('connected');
+                    if (showAlertMsg) alert('السحابة كانت فارغة — تم رفع بياناتك الحالية وتهيئة قاعدة البيانات السحابية بنجاح!');
+                    return true;
+                }
+            } catch (err) {
+                console.error('Supabase pull error:', err);
+                updateCloudStatusUI('error', 'فشل الاتصال بجدول erp_store: ' + (err.message || err));
+                if (showAlertMsg) alert('تعذر السحب من السحابة: ' + (err.message || err));
+                return false;
+            }
+        }
+
+        async function initCloudSync() {
+            const creds = getSupabaseCredentials();
+            if (!creds.url || !creds.key) {
+                updateCloudStatusUI('local');
+                return;
+            }
+            if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
+                updateCloudStatusUI('error', 'مكتبة Supabase لم تكتمل تحميلها — تحقق من الإنترنت.');
+                return;
+            }
+
+            try {
+                updateCloudStatusUI('syncing');
+                supabaseClient = window.supabase.createClient(creds.url, creds.key);
+
+                const ok = await pullAllStateFromCloud(false);
+                if (!ok) return;
+
+                if (cloudRealtimeChannel) {
+                    supabaseClient.removeChannel(cloudRealtimeChannel);
+                }
+                cloudRealtimeChannel = supabaseClient
+                    .channel('erp_store_live')
+                    .on('postgres_changes', {
+                        event: '*',
+                        schema: 'public',
+                        table: 'erp_store',
+                        filter: 'key=eq.' + CLOUD_STATE_KEY
+                    }, (change) => {
+                        if (change.new && change.new.updated_by !== clientSessionId && change.new.payload) {
+                            applyCloudPayloadToState(change.new.payload);
+                        }
+                    })
+                    .subscribe();
+            } catch (err) {
+                console.error('initCloudSync error:', err);
+                updateCloudStatusUI('error', err.message || 'خطأ في التهيئة السحابية');
+            }
+        }
+
+        async function handleConnectSupabase(e) {
+            e.preventDefault();
+            const url = document.getElementById('sbUrlInput').value.trim();
+            const key = document.getElementById('sbKeyInput').value.trim();
+            if (!url || !key) return;
+
+            localStorage.setItem('alharamain_supabase_url', url);
+            localStorage.setItem('alharamain_supabase_key', key);
+            await initCloudSync();
+            if (supabaseClient) {
+                alert('✓ تم الربط بنجاح مع قاعدة بيانات Supabase السحابية وتفعيل المزامنة الحية!');
+                closeCloudSyncModal();
+            }
+        }
+
+        function copySupabaseSqlSchema() {
+            const sql = `CREATE TABLE IF NOT EXISTS public.erp_store (
+    key TEXT PRIMARY KEY,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_by TEXT DEFAULT 'system'
+);
+ALTER TABLE public.erp_store ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Allow Travel ERP Read/Write" ON public.erp_store;
+CREATE POLICY "Allow Travel ERP Read/Write" ON public.erp_store FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
+ALTER PUBLICATION supabase_realtime ADD TABLE public.erp_store;`;
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(sql).then(() => {
+                    alert('✓ تم نسخ كود SQL بنجاح! الصقه الآن في Supabase -> SQL Editor واضغط RUN.');
+                }).catch(() => {
+                    prompt('انسخ كود SQL التالي:', sql);
+                });
+            } else {
+                prompt('انسخ كود SQL التالي:', sql);
+            }
+        }
+
 // Initialize on DOM Ready
         window.addEventListener('DOMContentLoaded', () => {
             initTheme();
@@ -11829,6 +12161,7 @@
                 renderGatewayRoles();
                 if (typeof updateCurrentLiveDate === 'function') updateCurrentLiveDate();
                 if (typeof syncAllSystemFromDefinitions === 'function') syncAllSystemFromDefinitions();
+                if (typeof initCloudSync === 'function') initCloudSync();
             } catch (err) {
                 console.error('Error rendering tables:', err);
             }
