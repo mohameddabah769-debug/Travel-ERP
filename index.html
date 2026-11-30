@@ -1532,8 +1532,8 @@
                             </div>
                             <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultSar">14,500 ر.س</h4>
                             <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
-                                <span>سعر الصرف: 13.20</span>
-                                <span class="text-emerald-700">191,400 ج.م</span>
+                                <span id="vaultSarRate">سعر الصرف: 13.20</span>
+                                <span class="text-emerald-700" id="vaultSarEgp">191,400 ج.م</span>
                             </div>
                         </div>
                         <div class="p-5 rounded-2xl border border-blue-200 bg-blue-50/40">
@@ -1543,8 +1543,8 @@
                             </div>
                             <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultUsd">3,200 $</h4>
                             <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
-                                <span>سعر الصرف: 49.50</span>
-                                <span class="text-emerald-700">158,400 ج.م</span>
+                                <span id="vaultUsdRate">سعر الصرف: 49.50</span>
+                                <span class="text-emerald-700" id="vaultUsdEgp">158,400 ج.م</span>
                             </div>
                         </div>
                     </div>
@@ -6258,10 +6258,25 @@
             const dashUsd = document.getElementById('dashUsdVal');
             if (dashUsd) dashUsd.innerText = totalUsd.toLocaleString() + ' $';
 
+            const sarCur = (state.currencies || []).find(c => c.code === 'SAR');
+            const usdCur = (state.currencies || []).find(c => c.code === 'USD');
+            const sarRate = sarCur ? Number(sarCur.rate || 13.20) : 13.20;
+            const usdRate = usdCur ? Number(usdCur.rate || 49.50) : 49.50;
+
             const vSar = document.getElementById('vaultSar');
             if (vSar) vSar.innerText = totalSar.toLocaleString() + ' ر.س';
+            const vSarRate = document.getElementById('vaultSarRate');
+            if (vSarRate) vSarRate.innerText = 'سعر الصرف: ' + sarRate.toFixed(2);
+            const vSarEgp = document.getElementById('vaultSarEgp');
+            if (vSarEgp) vSarEgp.innerText = Math.round(totalSar * sarRate).toLocaleString() + ' ج.م';
+
             const vUsd = document.getElementById('vaultUsd');
             if (vUsd) vUsd.innerText = totalUsd.toLocaleString() + ' $';
+            const vUsdRate = document.getElementById('vaultUsdRate');
+            if (vUsdRate) vUsdRate.innerText = 'سعر الصرف: ' + usdRate.toFixed(2);
+            const vUsdEgp = document.getElementById('vaultUsdEgp');
+            if (vUsdEgp) vUsdEgp.innerText = Math.round(totalUsd * usdRate).toLocaleString() + ' ج.م';
+
             const vEgp = document.getElementById('vaultEgp');
             if (vEgp) vEgp.innerText = totalEgp.toLocaleString() + ' ج.م';
         }
@@ -6702,9 +6717,13 @@
                 state.currencies = state.currencies.filter(c => c.code !== code);
                 saveStateToLocalStorage();
                 renderCurrenciesModal();
-                renderCurrencyTicker();
-                populateCurrencyDropdowns();
-                recalculateTotals();
+                if (typeof syncAllSystemFromDefinitions === 'function') {
+                    syncAllSystemFromDefinitions();
+                } else {
+                    renderCurrencyTicker();
+                    populateCurrencyDropdowns();
+                    recalculateTotals();
+                }
             }
         }
 
@@ -9704,12 +9723,9 @@
             }
 
             saveStateToLocalStorage();
-            renderDefinitionsTables();
-            renderCurrencyTicker();
-            populateCurrencyDropdowns();
-            recalculateTotals();
+            syncAllSystemFromDefinitions();
             closeManageCurrencyDefModal();
-            alert(`✓ تم بنجاح حفظ واعتماد تعريفات العملة (${name} - ${code}) في النظام.`);
+            alert(`✓ تم بنجاح حفظ واعتماد تعريفات العملة (${name} - ${code}) وتحديث كافة شاشات وحاسبات النظام.`);
         }
 
         // ✈️ SERVICES CRUD
@@ -9754,9 +9770,9 @@
                 state.services.push(srvObj);
             }
             saveStateToLocalStorage();
-            renderDefinitionsTables();
+            syncAllSystemFromDefinitions();
             closeManageServiceModal();
-            alert(`✓ تم حفظ الخدمة (${name}) بنجاح وإتاحتها في قوائم الحجز.`);
+            alert(`✓ تم حفظ الخدمة (${name}) بنجاح وإتاحتها في قوائم الحجز فورياً.`);
         }
         function deleteService(idx) {
             const s = state.services[idx];
@@ -9764,7 +9780,7 @@
             if (confirm(`هل أنت متأكد من حذف الخدمة (${s.name}) من الكتالوج؟`)) {
                 state.services.splice(idx, 1);
                 saveStateToLocalStorage();
-                renderDefinitionsTables();
+                syncAllSystemFromDefinitions();
             }
         }
 
@@ -9807,9 +9823,9 @@
                 state.chartOfAccounts.push(accObj);
             }
             saveStateToLocalStorage();
-            renderDefinitionsTables();
+            syncAllSystemFromDefinitions();
             closeManageAccountItemModal();
-            alert(`✓ تم حفظ البند المحاسبي (${name}) في دليل الحسابات بنجاح.`);
+            alert(`✓ تم حفظ البند المحاسبي (${name}) وتحديث دليل الحسابات وبنود المصروفات فورياً.`);
         }
         function deleteAccountItem(idx) {
             const a = state.chartOfAccounts[idx];
@@ -9817,7 +9833,7 @@
             if (confirm(`هل أنت متأكد من حذف البند المحاسبي (${a.name})؟`)) {
                 state.chartOfAccounts.splice(idx, 1);
                 saveStateToLocalStorage();
-                renderDefinitionsTables();
+                syncAllSystemFromDefinitions();
             }
         }
 
@@ -9854,16 +9870,17 @@
             const limit = parseFloat(document.getElementById('drwLimit').value) || 0;
             const bal = parseFloat(document.getElementById('drwBal').value) || 0;
 
-            const drwObj = { id: 'cd_' + Date.now(), name, type, cur, custodian, limit, bal };
+            const existingId = (idx !== '' && state.cashDrawers[parseInt(idx)]) ? state.cashDrawers[parseInt(idx)].id : ('cd_' + Date.now());
+            const drwObj = { id: existingId, name, type, cur, custodian, limit, bal };
             if (idx !== '') {
                 state.cashDrawers[parseInt(idx)] = drwObj;
             } else {
                 state.cashDrawers.push(drwObj);
             }
             saveStateToLocalStorage();
-            renderDefinitionsTables();
+            syncAllSystemFromDefinitions();
             closeManageCashDrawerModal();
-            alert(`✓ تم حفظ الخزينة / طريقة التحصيل (${name}) بنجاح.`);
+            alert(`✓ تم حفظ الخزينة / طريقة التحصيل (${name}) وتحديث كافة الأرصدة والقوائم فورياً.`);
         }
         function deleteCashDrawer(idx) {
             const d = state.cashDrawers[idx];
@@ -9871,7 +9888,7 @@
             if (confirm(`هل أنت متأكد من حذف (${d.name})؟`)) {
                 state.cashDrawers.splice(idx, 1);
                 saveStateToLocalStorage();
-                renderDefinitionsTables();
+                syncAllSystemFromDefinitions();
             }
         }
 
@@ -9955,7 +9972,7 @@
                 address: document.getElementById('modalCpAddress').value.trim()
             };
             saveStateToLocalStorage();
-            applyCompanyProfileToUI();
+            syncAllSystemFromDefinitions();
             closeCompanyProfileModal();
             alert('✓ تم حفظ واعتماد بيانات وهوية شركة الحرمين بنجاح وتحديثها لحظياً في كل شاشات ووثائق وسندات النظام.');
         }
@@ -10424,7 +10441,7 @@
                 address: document.getElementById('cpAddress').value.trim()
             };
             saveStateToLocalStorage();
-            applyCompanyProfileToUI();
+            syncAllSystemFromDefinitions();
             alert('✓ تم حفظ واعتماد بيانات وهوية شركة الحرمين بنجاح وتحديثها في كل وثائق وسندات النظام.');
         }
 
@@ -10437,7 +10454,82 @@
                 activityCode: document.getElementById('taxActivityCode').value.trim()
             };
             saveStateToLocalStorage();
-            alert('✓ تم حفظ واعتماد نسب الضرائب وإعدادات الفاتورة الإلكترونية ETA بنجاح.');
+            syncAllSystemFromDefinitions();
+            alert('✓ تم حفظ واعتماد نسب الضرائب وإعدادات الفاتورة الإلكترونية ETA وتحديثها في النظام بنجاح.');
+        }
+
+        // 🔄 MASTER SYSTEM-WIDE DEFINITIONS SYNCHRONIZER
+        function populateFxCurrencies() {
+            const fxSelect = document.getElementById('fxCurrency');
+            if (!fxSelect || !state.currencies) return;
+            const prev = fxSelect.value;
+            const nonBase = state.currencies.filter(c => !c.isBase && c.code !== 'EGP');
+            if (nonBase.length > 0) {
+                fxSelect.innerHTML = nonBase.map(c =>
+                    '<option value="' + c.rate + '">' + c.name + ' (السعر الحالي: ' + Number(c.rate || 1).toFixed(2) + ')</option>'
+                ).join('');
+                if (prev && fxSelect.options && Array.from(fxSelect.options).some(o => o.value === prev)) {
+                    fxSelect.value = prev;
+                }
+                if (typeof runFxCalc === 'function') runFxCalc();
+            }
+        }
+
+        function populateExpenseCategories() {
+            const baseCategories = [
+                'إيجارات مقرات وفروع',
+                'حملات تسويق ودعاية',
+                'اتصالات وإنترنت ومطبوعات',
+                'ضيافة وبوفيه ومستلزمات',
+                'صيانة ونظافة',
+                'رواتب ومكافآت',
+                'رسوم حكومية وتراخيص',
+                'أخرى'
+            ];
+            const accountCategories = (state.chartOfAccounts || [])
+                .filter(a => a.type && a.type.includes('مصروف'))
+                .map(a => a.name);
+
+            const merged = Array.from(new Set([...baseCategories, ...accountCategories]));
+
+            ['qExpCategory', 'expInputCategory'].forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                const prev = el.value;
+                el.innerHTML = merged.map(cat => '<option value="' + cat + '">' + cat + '</option>').join('');
+                if (prev && merged.includes(prev)) el.value = prev;
+            });
+
+            const filterEl = document.getElementById('expenseCategoryFilter');
+            if (filterEl) {
+                const prevF = filterEl.value;
+                filterEl.innerHTML = '<option value="ALL">كافة بنود المصروف</option>' +
+                    merged.map(cat => '<option value="' + cat + '">' + cat + '</option>').join('');
+                if (prevF && (prevF === 'ALL' || merged.includes(prevF))) filterEl.value = prevF;
+            }
+        }
+
+        function applyTaxSettingsToUI() {
+            const ts = state.taxSettings;
+            if (!ts) return;
+            if (document.getElementById('taxVat')) document.getElementById('taxVat').value = ts.vat ?? 14.0;
+            if (document.getElementById('taxWht')) document.getElementById('taxWht').value = ts.wht ?? 1.0;
+            if (document.getElementById('taxActivityCode')) document.getElementById('taxActivityCode').value = ts.activityCode || '7911';
+        }
+
+        function syncAllSystemFromDefinitions() {
+            if (typeof renderDefinitionsTables === 'function') renderDefinitionsTables();
+            if (typeof applyCompanyProfileToUI === 'function') applyCompanyProfileToUI();
+            if (typeof applyTaxSettingsToUI === 'function') applyTaxSettingsToUI();
+            if (typeof renderCurrencyTicker === 'function') renderCurrencyTicker();
+            if (typeof populateCurrencyDropdowns === 'function') populateCurrencyDropdowns();
+            if (typeof populateFxCurrencies === 'function') populateFxCurrencies();
+            if (typeof populateExpenseCategories === 'function') populateExpenseCategories();
+            if (typeof populateExpensePaymentMethods === 'function') populateExpensePaymentMethods();
+            if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
+            if (typeof renderExpensesTable === 'function') renderExpensesTable();
+            if (typeof renderBookingsTables === 'function') renderBookingsTables();
+            if (typeof recalculateTotals === 'function') recalculateTotals();
         }
 
         // 👥 STAFF & PERMISSIONS (CRUD & RBAC)
@@ -11600,6 +11692,8 @@
             try {
                 renderTables();
                 renderGatewayRoles();
+                if (typeof updateCurrentLiveDate === 'function') updateCurrentLiveDate();
+                if (typeof syncAllSystemFromDefinitions === 'function') syncAllSystemFromDefinitions();
             } catch (err) {
                 console.error('Error rendering tables:', err);
             }
