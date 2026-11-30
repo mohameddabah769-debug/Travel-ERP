@@ -791,13 +791,13 @@
     <aside class="sidebar w-64 fixed top-0 right-0 bottom-0 z-40 flex flex-col justify-between shadow-md select-none transition-colors duration-200">
         <div>
             <!-- Brand Crest Header -->
-            <div class="sidebar-brand-header p-5 flex items-center gap-3">
+            <div onclick="openCompanyProfileModal()" class="sidebar-brand-header p-5 flex items-center gap-3 cursor-pointer hover:bg-white/5 transition rounded-2xl mx-1" title="انقر لتعديل بيانات وهوية الشركة وتحديثها في كل النظام">
                 <div class="w-11 h-11 rounded-xl bg-gradient-to-tr from-gold-600 to-amber-500 text-white flex items-center justify-center font-black text-xl shadow-md shadow-gold-600/20">
                     <i class="fa-solid fa-kaaba"></i>
                 </div>
                 <div>
-                    <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" data-i18n="brand_title">الحرمين للسياحة</h1>
-                    <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider">Al-Haramain ERP v2.4</p>
+                    <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle" data-i18n="brand_title">الحرمين للسياحة</h1>
+                    <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">Al-Haramain ERP v2.5</p>
                 </div>
             </div>
 
@@ -839,6 +839,13 @@
                 <button onclick="navTo('treasury')" id="nav-treasury" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
                     <i class="fa-solid fa-vault w-5 text-center text-sm"></i>
                     <span data-i18n="treasury">الخزائن وفروق العملات</span>
+                </button>
+                <button onclick="navTo('expenses')" id="nav-expenses" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-receipt w-5 text-center text-sm text-rose-500"></i>
+                        <span data-i18n="expenses">المصروفات العمومية للمكتب</span>
+                    </div>
+                    <span class="badge-amber text-[10px] font-bold px-2 py-0.5 rounded-full" id="sidebarExpensesCount">5 قيود</span>
                 </button>
                 <button onclick="navTo('reports')" id="nav-reports" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
                     <div class="flex items-center gap-3">
@@ -889,7 +896,7 @@
                 </div>
                 <div class="flex items-center gap-1.5 text-slate-500 text-xs shrink-0">
                     <i class="fa-regular fa-clock"></i>
-                    <span id="currentDateBadge">الأحد، 22 نوفمبر 2026</span>
+                    <span id="currentDateBadge" class="font-bold"></span>
                 </div>
             </div>
 
@@ -982,7 +989,7 @@
                 <div class="welcome-banner rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="welcome_tag">شركة الحرمين للسياحة والسفر</span>
+                            <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full cursor-pointer hover:opacity-80 transition" id="topbarCompanyWelcome" onclick="openCompanyProfileModal()" title="انقر لتعديل بيانات وهوية الشركة فورياً" data-i18n="welcome_tag">شركة الحرمين للسياحة والسفر</span>
                             <h2 class="text-xl font-black"><span id="welcomeTitlePrefix" data-i18n="welcome_title_prefix">مرحباً بك في المنظومة المركزية،</span> <span id="welcomeUserName" class="text-gold-600 dark:text-gold-400">حسن يوسف الناضر</span></h2>
                         </div>
                         <p class="text-xs mt-1" data-i18n="welcome_desc">
@@ -1515,7 +1522,7 @@
                                 <span>خزينة الجنيه المصري (الأساسية)</span>
                                 <span class="text-lg">🇪🇬</span>
                             </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2">128,450 ج.م</h4>
+                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgp">128,450 ج.م</h4>
                             <p class="text-[11px] text-slate-500 mt-1">تستخدم للتشغيل والفواتير والتحصيلات المحلية</p>
                         </div>
                         <div class="p-5 rounded-2xl border border-amber-200 bg-amber-50/40">
@@ -1571,6 +1578,119 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- 5.5. GENERAL OFFICE EXPENSES (المصروفات العمومية) -->
+            <!-- ============================================== -->
+            <div id="view-expenses" class="section-view space-y-6">
+                <!-- Expenses Banner -->
+                <div class="welcome-banner rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition shadow-xs">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">الإدارة المالية والمصروفات</span>
+                            <span class="text-xs text-slate-400">|</span>
+                            <span class="text-xs font-bold text-slate-300">الرقابة على بنود الصرف الداخلي والتشغيلي</span>
+                        </div>
+                        <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
+                            <i class="fa-solid fa-receipt text-rose-400"></i>
+                            <span data-i18n="expenses_view_title">المصروفات العمومية والتشغيلية للمكتب</span>
+                        </h2>
+                        <p class="text-xs text-slate-300 mt-1">تسجيل ومتابعة كافة المصروفات (إيجارات، فواتير، بوفيه، اتصالات، رواتب، وصيانة) مع الخصم التلقائي من الخزائن والبنوك والتأثير اللحظي على قائمة الدخل P&L</p>
+                    </div>
+
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <button onclick="openNewExpenseModal()" class="bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                            <span data-i18n="btn_new_expense">+ تسجيل مصروف جديد</span>
+                        </button>
+                        <button onclick="exportExpensesToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-file-excel text-xs"></i>
+                            <span data-i18n="btn_export_expenses_excel">تصدير إكسل المصروفات</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Expenses Metric Strip (4 Dynamic KPIs) -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>إجمالي المصروفات الكلية</span>
+                            <i class="fa-solid fa-wallet text-rose-500 text-sm"></i>
+                        </div>
+                        <div class="text-2xl font-black text-rose-600 mt-1 font-mono" id="expKpiTotal">0 ج.م</div>
+                        <div class="text-[10px] text-slate-400 font-bold mt-0.5">مسحوبات نقدية وبنكية معتمدة</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>مصروفات الشهر الحالي</span>
+                            <i class="fa-solid fa-calendar-days text-amber-500 text-sm"></i>
+                        </div>
+                        <div class="text-2xl font-black text-amber-600 mt-1 font-mono" id="expKpiMonth">0 ج.م</div>
+                        <div class="text-[10px] text-slate-400 font-bold mt-0.5" id="expKpiMonthLabel">الشهر الحالي</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>أكبر بند صرف</span>
+                            <i class="fa-solid fa-chart-pie text-purple-500 text-sm"></i>
+                        </div>
+                        <div class="text-base font-black text-slate-900 dark:text-slate-100 mt-1 truncate" id="expKpiTopCategory">إيجارات مقرات</div>
+                        <div class="text-[10px] text-rose-500 font-bold mt-0.5 font-mono" id="expKpiTopAmount">0 ج.م</div>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 flex items-center justify-between">
+                            <span>عدد القيود والعمليات</span>
+                            <i class="fa-solid fa-file-lines text-sky-500 text-sm"></i>
+                        </div>
+                        <div class="text-2xl font-black text-sky-600 mt-1 font-mono" id="expKpiCount">0 قيد</div>
+                        <div class="text-[10px] text-slate-400 font-bold mt-0.5">عمليات صرف مسجلة بالدفاتر</div>
+                    </div>
+                </div>
+
+                <!-- Expenses Table Card -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 dark:border-slate-800 pb-4 gap-3">
+                        <div>
+                            <h3 class="font-black text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-list-ol text-rose-600"></i>
+                                <span>جدول قيود وسجل المصروفات العمومية للمكتب</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">التاريخ، بند المصروف، التفاصيل، طريقة الدفع والخصم، المبلغ، وإمكانية الحذف فورياً</p>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <input type="text" id="expenseSearchInput" oninput="filterExpensesTable()" placeholder="بحث في التفاصيل أو البند..." class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-800 dark:text-slate-200 focus:outline-hidden w-48">
+                            <select id="expenseCategoryFilter" onchange="filterExpensesTable()" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-hidden">
+                                <option value="ALL">كافة بنود المصروف</option>
+                                <option value="إيجارات مقرات وفروع">إيجارات مقرات وفروع</option>
+                                <option value="حملات تسويق ودعاية">حملات تسويق ودعاية</option>
+                                <option value="اتصالات وإنترنت ومطبوعات">اتصالات وإنترنت ومطبوعات</option>
+                                <option value="ضيافة وبوفيه ومستلزمات">ضيافة وبوفيه ومستلزمات</option>
+                                <option value="صيانة ونظافة">صيانة ونظافة</option>
+                                <option value="رواتب ومكافآت">رواتب ومكافآت</option>
+                                <option value="رسوم حكومية وتراخيص">رسوم حكومية وتراخيص</option>
+                                <option value="أخرى">أخرى</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs whitespace-nowrap min-w-[850px]" id="expensesTable">
+                            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase font-bold text-[11px] border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="p-3.5 rounded-r-xl" data-i18n="th_expense_date">التاريخ</th>
+                                    <th class="p-3.5" data-i18n="th_expense_category">بند المصروف</th>
+                                    <th class="p-3.5" data-i18n="th_expense_details">التفاصيل والبيان</th>
+                                    <th class="p-3.5" data-i18n="th_expense_method">طريقة الدفع والخصم</th>
+                                    <th class="p-3.5 font-mono" data-i18n="th_expense_amount">المبلغ</th>
+                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">حذف</th>
+                                </tr>
+                            </thead>
+                            <tbody id="expensesTbody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                <!-- Populated dynamically by renderExpensesTable() -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
@@ -5035,6 +5155,13 @@
                 { id: 'c4', name: 'حساب إنستاباي السريع (InstaPay Business)', type: 'دفع رقمي', cur: 'ج.م', custodian: 'الإدارة المالية', limit: 500000, bal: 72000 },
                 { id: 'c5', name: 'محافظ فودافون كاش التجارية للتحصيل', type: 'محفظة إلكترونية', cur: 'ج.م', custodian: 'قسم المبيعات', limit: 200000, bal: 34000 }
             ]),
+            expenses: safeJsonParse('alharamain_expenses', [
+                { id: 'exp_1', date: '2026-11-01', category: 'إيجارات مقرات وفروع', details: 'إيجار مقر الشركة الرئيسي - برج النور مدينة نصر', paymentMethod: 'الخزينة النقدية الرئيسية (الكاش)', amount: 8000, staff: 'حسن يوسف الناضر', refNo: 'REC-101' },
+                { id: 'exp_2', date: '2026-11-05', category: 'حملات تسويق ودعاية', details: 'إعلانات ممولة على السوشيال ميديا لبرامج عمرة رجب', paymentMethod: 'محافظ فودافون كاش التجارية للتحصيل', amount: 4500, staff: 'ريهام إبراهيم', refNo: 'ADV-402' },
+                { id: 'exp_3', date: '2026-11-10', category: 'اتصالات وإنترنت ومطبوعات', details: 'فاتورة الألياف الضوئية وفايبر وي وخطوط التليفون الأرضي', paymentMethod: 'حساب إنستاباي السريع (InstaPay Business)', amount: 2300, staff: 'أ. طارق ممدوح', refNo: 'NET-891' },
+                { id: 'exp_4', date: '2026-11-15', category: 'ضيافة وبوفيه ومستلزمات', details: 'مستلزمات الضيافة والشاي والقهوة والمياه المعدنية للعملاء', paymentMethod: 'الخزينة النقدية الرئيسية (الكاش)', amount: 1850, staff: 'أ. طارق ممدوح', refNo: 'HOS-302' },
+                { id: 'exp_5', date: '2026-11-20', category: 'صيانة ونظافة', details: 'صيانة دورية لأجهزة التكييف والشبكات بالمكتب', paymentMethod: 'الخزينة النقدية الرئيسية (الكاش)', amount: 1550, staff: 'محمود الجوهري', refNo: 'MNT-114' }
+            ]),
             companyProfile: safeJsonParse('alharamain_company_profile', {
                 name: 'شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة',
                 brand: 'الحرمين للسياحة',
@@ -6065,6 +6192,28 @@
             if (debtsEl) debtsEl.innerText = debts.toLocaleString() + curSuffix;
             const countEl = document.getElementById('dashDebtsCountText');
             if (countEl) countEl.innerText = isEn ? `${debtsCount} corporate & retail accounts with dues` : `${debtsCount} جهات وعملاء بأرصدة مدينة وأقساط`;
+
+            // Calculate live currency vaults dynamically from state.cashDrawers
+            let totalSar = 0, totalUsd = 0, totalEgp = 0;
+            (state.cashDrawers || []).forEach(cd => {
+                const cur = (cd.cur || '').toLowerCase();
+                const bal = Number(cd.bal || 0);
+                if (cur.includes('ريال') || cur.includes('sar')) totalSar += bal;
+                else if (cur.includes('دولار') || cur.includes('usd')) totalUsd += bal;
+                else totalEgp += bal;
+            });
+
+            const dashSar = document.getElementById('dashSarVal');
+            if (dashSar) dashSar.innerText = totalSar.toLocaleString() + ' ر.س';
+            const dashUsd = document.getElementById('dashUsdVal');
+            if (dashUsd) dashUsd.innerText = totalUsd.toLocaleString() + ' $';
+
+            const vSar = document.getElementById('vaultSar');
+            if (vSar) vSar.innerText = totalSar.toLocaleString() + ' ر.س';
+            const vUsd = document.getElementById('vaultUsd');
+            if (vUsd) vUsd.innerText = totalUsd.toLocaleString() + ' $';
+            const vEgp = document.getElementById('vaultEgp');
+            if (vEgp) vEgp.innerText = totalEgp.toLocaleString() + ' ج.م';
         }
 
         // 🏦 BANK CRUD HANDLERS
@@ -7605,10 +7754,10 @@
                     <div>
                         <div class="text-base font-black text-slate-900 dark:text-slate-100 flex items-center gap-2">
                             <i class="fa-solid fa-kaaba text-gold-600"></i>
-                            <span>شركة الحرمين للسياحة والسفر والرحلات</span>
+                            <span id="vouchCompanyName">شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة</span>
                         </div>
-                        <div class="text-xs text-slate-500 mt-1">سجل تجاري: 1048293 | ترخيص سياحي رقم: 772-A</div>
-                        <div class="text-xs text-slate-500">القاهرة - مصر | هاتف الدعم المالي: 01000000000</div>
+                        <div class="text-xs text-slate-500 mt-1" id="vouchCompanyCrLicense">سجل تجاري: 104928 | ترخيص وزارة السياحة فئة (أ) رقم 1842</div>
+                        <div class="text-xs text-slate-500" id="vouchCompanyContact">برج النور - 45 شارع مصطفى النحاس - مدينة نصر | هاتف: 01012345678</div>
                     </div>
                     <div class="text-left font-mono">
                         <div class="text-[11px] text-slate-400 font-bold">رقم الحجز / PNR</div>
@@ -7696,6 +7845,169 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
+
+
+    <!-- ==================================================== -->
+    <!-- 🏢 MODAL: COMPANY PROFILE & OFFICIAL IDENTITY        -->
+    <!-- ==================================================== -->
+    <div id="companyProfileModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 animate-[fadeIn_0.2s_ease-in-out]">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gold-500/20 text-gold-600 flex items-center justify-center text-xl font-black border border-gold-500/30">
+                        <i class="fa-solid fa-kaaba"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                            <span>بيانات وهوية شركة الحرمين الرسمية</span>
+                            <span class="text-[10px] bg-emerald-100 text-emerald-800 font-black px-2 py-0.5 rounded-full">تحديث فوري شامل</span>
+                        </h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تنعكس هذه البيانات تلقائياً وفوراً على الفواتير، السندات، الإكسل، والشاشات</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCompanyProfileModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg">✕</button>
+            </div>
+
+            <form onsubmit="handleSaveCompanyProfileModal(event)" class="space-y-4 text-xs font-bold">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">الاسم التجاري الرسمي للشركة:</label>
+                        <input type="text" id="modalCpName" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">الاسم المختصر / العلامة التجارية (Brand):</label>
+                        <input type="text" id="modalCpBrand" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم ترخيص وزارة السياحة:</label>
+                        <input type="text" id="modalCpLicense" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم السجل التجاري:</label>
+                        <input type="text" id="modalCpCr" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم البطاقة الضريبية:</label>
+                        <input type="text" id="modalCpTaxId" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">معرف التسجيل بمنظومة الفاتورة ETA:</label>
+                        <input type="text" id="modalCpEtaId" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">أرقام الهواتف والخط الساخن:</label>
+                        <input type="text" id="modalCpPhone" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1.5">البريد الإلكتروني الرسمي:</label>
+                        <input type="email" id="modalCpEmail" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-700 dark:text-slate-300 mb-1.5">العنوان الرسمي للمقر الرئيسي والفروع:</label>
+                    <input type="text" id="modalCpAddress" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                </div>
+
+                <div class="pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeCompanyProfileModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-600 hover:from-gold-700 hover:to-amber-700 text-white font-extrabold shadow-md transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-check"></i>
+                        <span>حفظ واعتماد الهوية فورياً</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================================================== -->
+    <!-- 💸 MODAL: RECORD NEW GENERAL OFFICE EXPENSE          -->
+    <!-- ==================================================== -->
+    <div id="newExpenseModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4 hidden overflow-y-auto">
+        <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 my-8 animate-[fadeIn_0.2s_ease-in-out]">
+            <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-600 flex items-center justify-center text-lg font-black border border-rose-500/30">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-black text-sm text-slate-900 dark:text-slate-100">تسجيل سند صرف ومصروف مكتبي جديد</h3>
+                        <p class="text-[10px] text-slate-500 dark:text-slate-400">خصم لحظي من رصيد الخزينة أو البنك المحدد مع الحفظ التلقائي</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeNewExpenseModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer p-1 rounded-lg">✕</button>
+            </div>
+
+            <form onsubmit="handleSaveNewExpense(event)" class="space-y-3.5 text-xs font-bold">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">التاريخ:</label>
+                        <input type="date" id="expInputDate" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">المبلغ (ج.م):</label>
+                        <input type="number" id="expInputAmount" step="1" min="1" required placeholder="0.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono font-black text-rose-600 dark:text-rose-400 text-sm focus:outline-hidden focus:border-rose-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">بند المصروف:</label>
+                        <select id="expInputCategory" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                            <option value="إيجارات مقرات وفروع">إيجارات مقرات وفروع</option>
+                            <option value="حملات تسويق ودعاية">حملات تسويق ودعاية</option>
+                            <option value="اتصالات وإنترنت ومطبوعات">اتصالات وإنترنت ومطبوعات</option>
+                            <option value="ضيافة وبوفيه ومستلزمات">ضيافة وبوفيه ومستلزمات</option>
+                            <option value="صيانة ونظافة">صيانة ونظافة</option>
+                            <option value="رواتب ومكافآت">رواتب ومكافآت</option>
+                            <option value="رسوم حكومية وتراخيص">رسوم حكومية وتراخيص</option>
+                            <option value="أخرى">أخرى</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">طريقة الدفع (الخصم من):</label>
+                        <select id="expInputMethod" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                            <!-- Populated dynamically by populateExpensePaymentMethods() -->
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-slate-700 dark:text-slate-300 mb-1">تفاصيل وبيان المصروف:</label>
+                    <input type="text" id="expInputDetails" required placeholder="مثال: فاتورة كهرباء المقر الرئيسي عن شهر نوفمبر" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-medium text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">الموظف القائم بالصرف:</label>
+                        <input type="text" id="expInputStaff" placeholder="اسم الموظف أو العهدة" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                    </div>
+                    <div>
+                        <label class="block text-slate-700 dark:text-slate-300 mb-1">رقم الإيصال / الفاتورة (اختياري):</label>
+                        <input type="text" id="expInputRefNo" placeholder="مثال: REC-992" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-rose-500">
+                    </div>
+                </div>
+
+                <div class="pt-3 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+                    <button type="button" onclick="closeNewExpenseModal()" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer">
+                        إلغاء
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-extrabold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-check"></i>
+                        <span>تأكيد وتسجيل المصروف</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -8235,6 +8547,15 @@
         const translations = {
             ar: {
                 brand_title: 'الحرمين للسياحة',
+                expenses: 'المصروفات العمومية للمكتب',
+                expenses_view_title: 'المصروفات العمومية والتشغيلية للمكتب',
+                btn_new_expense: '+ تسجيل مصروف جديد',
+                btn_export_expenses_excel: 'تصدير إكسل المصروفات',
+                th_expense_date: 'التاريخ',
+                th_expense_category: 'بند المصروف',
+                th_expense_details: 'التفاصيل والبيان',
+                th_expense_method: 'طريقة الدفع والخصم',
+                th_expense_amount: 'المبلغ',
                 dashboard: 'لوحة المؤشرات والعمليات',
                 bookings: 'إدارة الحجوزات والتذاكر',
                 desksales: 'مبيعات المكتب وجرد التذاكر',
@@ -8424,6 +8745,15 @@
             },
             en: {
                 brand_title: 'Al-Haramain Travel',
+                expenses: 'General Office Expenses',
+                expenses_view_title: 'Office & Operating Expenses Ledger',
+                btn_new_expense: '+ Record Expense',
+                btn_export_expenses_excel: 'Export Expenses to Excel',
+                th_expense_date: 'Date',
+                th_expense_category: 'Expense Category',
+                th_expense_details: 'Details & Description',
+                th_expense_method: 'Payment & Debit Account',
+                th_expense_amount: 'Amount',
                 dashboard: 'Dashboard & Operations',
                 bookings: 'Bookings & Ticketing',
                 desksales: 'Desk Sales & Ticket Stock',
@@ -9495,6 +9825,411 @@
         }
 
         // 🏢 COMPANY PROFILE SAVE
+        
+        // ====================================================
+        // 🏢 DYNAMIC COMPANY PROFILE & IDENTITY ENGINE
+        // ====================================================
+        function applyCompanyProfileToUI() {
+            const cp = state.companyProfile;
+            if (!cp) return;
+
+            const isEn = document.documentElement.lang === 'en';
+            const brandText = isEn ? (cp.brandEn || cp.brand || 'Al-Haramain Travel') : (cp.brand || 'الحرمين للسياحة');
+            const nameText = isEn ? (cp.nameEn || cp.name || 'Al-Haramain Travel & Tourism') : (cp.name || 'شركة الحرمين للسياحة والسفر');
+
+            // 1. Sidebar Brand
+            const sbTitle = document.getElementById('sidebarBrandTitle');
+            if (sbTitle) sbTitle.textContent = brandText;
+
+            // 2. TopBar Welcome Banner
+            const tbWelcome = document.getElementById('topbarCompanyWelcome');
+            if (tbWelcome) tbWelcome.textContent = nameText;
+
+            // 3. Document Title
+            document.title = brandText + ' | Al-Haramain Travel ERP';
+
+            // 4. Voucher Modal Company Info
+            const vName = document.getElementById('vouchCompanyName');
+            if (vName) vName.textContent = nameText;
+            const vCr = document.getElementById('vouchCompanyCrLicense');
+            if (vCr) vCr.textContent = 'سجل تجاري: ' + (cp.cr || '104928') + ' | ' + (cp.license || 'ترخيص وزارة السياحة فئة (أ) رقم 1842');
+            const vContact = document.getElementById('vouchCompanyContact');
+            if (vContact) vContact.textContent = (cp.address || 'برج النور - مدينة نصر') + ' | هاتف: ' + (cp.phone || '01012345678');
+
+            // 5. Definition Tab Inputs
+            if (document.getElementById('cpName')) document.getElementById('cpName').value = cp.name || '';
+            if (document.getElementById('cpBrand')) document.getElementById('cpBrand').value = cp.brand || '';
+            if (document.getElementById('cpLicense')) document.getElementById('cpLicense').value = cp.license || '';
+            if (document.getElementById('cpCr')) document.getElementById('cpCr').value = cp.cr || '';
+            if (document.getElementById('cpTaxId')) document.getElementById('cpTaxId').value = cp.taxId || '';
+            if (document.getElementById('cpEtaId')) document.getElementById('cpEtaId').value = cp.etaId || '';
+            if (document.getElementById('cpPhone')) document.getElementById('cpPhone').value = cp.phone || '';
+            if (document.getElementById('cpEmail')) document.getElementById('cpEmail').value = cp.email || '';
+            if (document.getElementById('cpAddress')) document.getElementById('cpAddress').value = cp.address || '';
+
+            // 6. Modal Inputs
+            if (document.getElementById('modalCpName')) document.getElementById('modalCpName').value = cp.name || '';
+            if (document.getElementById('modalCpBrand')) document.getElementById('modalCpBrand').value = cp.brand || '';
+            if (document.getElementById('modalCpLicense')) document.getElementById('modalCpLicense').value = cp.license || '';
+            if (document.getElementById('modalCpCr')) document.getElementById('modalCpCr').value = cp.cr || '';
+            if (document.getElementById('modalCpTaxId')) document.getElementById('modalCpTaxId').value = cp.taxId || '';
+            if (document.getElementById('modalCpEtaId')) document.getElementById('modalCpEtaId').value = cp.etaId || '';
+            if (document.getElementById('modalCpPhone')) document.getElementById('modalCpPhone').value = cp.phone || '';
+            if (document.getElementById('modalCpEmail')) document.getElementById('modalCpEmail').value = cp.email || '';
+            if (document.getElementById('modalCpAddress')) document.getElementById('modalCpAddress').value = cp.address || '';
+        }
+
+        function openCompanyProfileModal() {
+            applyCompanyProfileToUI();
+            const modal = document.getElementById('companyProfileModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeCompanyProfileModal() {
+            const modal = document.getElementById('companyProfileModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function handleSaveCompanyProfileModal(e) {
+            e.preventDefault();
+            state.companyProfile = {
+                name: document.getElementById('modalCpName').value.trim(),
+                brand: document.getElementById('modalCpBrand').value.trim(),
+                license: document.getElementById('modalCpLicense').value.trim(),
+                cr: document.getElementById('modalCpCr').value.trim(),
+                taxId: document.getElementById('modalCpTaxId').value.trim(),
+                etaId: document.getElementById('modalCpEtaId').value.trim(),
+                phone: document.getElementById('modalCpPhone').value.trim(),
+                email: document.getElementById('modalCpEmail').value.trim(),
+                address: document.getElementById('modalCpAddress').value.trim()
+            };
+            saveStateToLocalStorage();
+            applyCompanyProfileToUI();
+            closeCompanyProfileModal();
+            alert('✓ تم حفظ واعتماد بيانات وهوية شركة الحرمين بنجاح وتحديثها لحظياً في كل شاشات ووثائق وسندات النظام.');
+        }
+
+        // ====================================================
+        // 📅 DYNAMIC CURRENT LIVE DATE ENGINE
+        // ====================================================
+        function updateCurrentLiveDate() {
+            const dateBadge = document.getElementById('currentDateBadge');
+            if (!dateBadge) return;
+            const isEn = document.documentElement.lang === 'en';
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            dateBadge.innerText = now.toLocaleDateString(isEn ? 'en-US' : 'ar-EG', options);
+
+            // Also default report daily date to today if present
+            const rDate = document.getElementById('reportDailyDate');
+            if (rDate && !rDate.value) {
+                rDate.value = now.toISOString().split('T')[0];
+            }
+        }
+
+        // ====================================================
+        // 💸 GENERAL OFFICE EXPENSES MODULE (LOGIC & CRUD)
+        // ====================================================
+        function populateExpensePaymentMethods() {
+            const select = document.getElementById('expInputMethod');
+            if (!select) return;
+
+            let html = '<optgroup label="💵 الخزائن النقدية والمحافظ">';
+            (state.cashDrawers || []).forEach(cd => {
+                html += '<option value="' + cd.name + '">' + cd.name + ' (رصيد: ' + Number(cd.bal || 0).toLocaleString() + ' ' + cd.cur + ')</option>';
+            });
+            html += '</optgroup><optgroup label="🏦 الحسابات البنكية">';
+            (state.bankAccounts || []).forEach(b => {
+                html += '<option value="' + b.name + '">' + b.name + ' (رصيد: ' + Number(b.bal || 0).toLocaleString() + ' ' + b.cur + ')</option>';
+            });
+            html += '</optgroup>';
+            select.innerHTML = html;
+        }
+
+        function renderExpensesTable(customList = null) {
+            const list = customList !== null ? customList : (state.expenses || []);
+            const tbody = document.getElementById('expensesTbody');
+            const isEn = document.documentElement.lang === 'en';
+
+            // 1. Calculate Expenses KPIs
+            const allExpenses = state.expenses || [];
+            let total = 0;
+            let currentMonthTotal = 0;
+            const now = new Date();
+            const currentYearMonth = now.toISOString().slice(0, 7); // e.g. "2026-11"
+            const categorySums = {};
+
+            allExpenses.forEach(exp => {
+                const amt = Number(exp.amount || 0);
+                total += amt;
+                if (exp.date && exp.date.startsWith(currentYearMonth)) {
+                    currentMonthTotal += amt;
+                }
+                const cat = exp.category || 'أخرى';
+                categorySums[cat] = (categorySums[cat] || 0) + amt;
+            });
+
+            // Find top category
+            let topCat = isEn ? 'Office Rent' : 'إيجارات مقرات وفروع';
+            let topCatAmt = 0;
+            for (const cat in categorySums) {
+                if (categorySums[cat] > topCatAmt) {
+                    topCatAmt = categorySums[cat];
+                    topCat = cat;
+                }
+            }
+
+            const kpiTotalEl = document.getElementById('expKpiTotal');
+            if (kpiTotalEl) kpiTotalEl.innerText = total.toLocaleString() + ' ج.م';
+
+            const kpiMonthEl = document.getElementById('expKpiMonth');
+            if (kpiMonthEl) kpiMonthEl.innerText = currentMonthTotal.toLocaleString() + ' ج.م';
+
+            const kpiTopCatEl = document.getElementById('expKpiTopCategory');
+            if (kpiTopCatEl) kpiTopCatEl.innerText = topCat;
+
+            const kpiTopAmtEl = document.getElementById('expKpiTopAmount');
+            if (kpiTopAmtEl) kpiTopAmtEl.innerText = topCatAmt.toLocaleString() + ' ج.م';
+
+            const kpiCountEl = document.getElementById('expKpiCount');
+            if (kpiCountEl) kpiCountEl.innerText = allExpenses.length + (isEn ? ' Records' : ' قيود');
+
+            const sideBadge = document.getElementById('sidebarExpensesCount');
+            if (sideBadge) sideBadge.innerText = allExpenses.length + (isEn ? ' Records' : ' قيود');
+
+            // 2. Render Table Rows
+            if (!tbody) return;
+
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold bg-slate-50/50"><i class="fa-solid fa-receipt text-rose-500 text-lg mb-2 block"></i><span>' + (isEn ? 'No general expenses recorded yet.' : 'لا توجد أي قيود مصروفات مسجلة مطابقة للبحث.') + '</span></td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = list.map(exp => {
+                let badgeClass = 'bg-slate-100 text-slate-800 border border-slate-300';
+                if (exp.category && exp.category.includes('إيجار')) badgeClass = 'bg-rose-100 text-rose-800 border border-rose-300';
+                else if (exp.category && exp.category.includes('تسويق')) badgeClass = 'bg-purple-100 text-purple-800 border border-purple-300';
+                else if (exp.category && exp.category.includes('اتصالات')) badgeClass = 'bg-blue-100 text-blue-800 border border-blue-300';
+                else if (exp.category && exp.category.includes('ضيافة')) badgeClass = 'bg-amber-100 text-amber-800 border border-amber-300';
+                else if (exp.category && exp.category.includes('صيانة')) badgeClass = 'bg-cyan-100 text-cyan-800 border border-cyan-300';
+                else if (exp.category && exp.category.includes('رواتب')) badgeClass = 'bg-emerald-100 text-emerald-800 border border-emerald-300';
+
+                return '<tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition">' +
+                    '<td class="p-3.5 font-mono text-slate-700 dark:text-slate-300 font-bold dir-ltr text-right">' +
+                        '<i class="fa-regular fa-calendar-days text-slate-400 text-[11px] ml-1"></i>' + exp.date +
+                    '</td>' +
+                    '<td class="p-3.5"><span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black ' + badgeClass + '">' + exp.category + '</span></td>' +
+                    '<td class="p-3.5 text-slate-900 dark:text-slate-100 font-medium"><div>' + exp.details + '</div>' +
+                        (exp.refNo ? '<span class="text-[10px] text-slate-400 font-mono"><i class="fa-solid fa-hashtag text-[9px]"></i> ' + exp.refNo + '</span>' : '') +
+                    '</td>' +
+                    '<td class="p-3.5 font-bold text-slate-700 dark:text-slate-300">' +
+                        '<span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-wallet text-amber-500 text-xs"></i> ' + exp.paymentMethod + '</span>' +
+                    '</td>' +
+                    '<td class="p-3.5 font-mono font-black text-rose-600 dark:text-rose-400 text-sm">-' + Number(exp.amount || 0).toLocaleString() + ' ج.م</td>' +
+                    '<td class="p-3.5 text-center">' +
+                        '<button onclick="deleteExpense(\'' + exp.id + '\')" class="text-rose-500 hover:text-rose-700 p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 transition cursor-pointer" title="حذف قيد المصروف">' +
+                            '<i class="fa-solid fa-trash-can text-sm"></i>' +
+                        '</button>' +
+                    '</td>' +
+                '</tr>';
+            }).join('');
+
+            // Also refresh dynamic P&L report
+            renderPnlReport();
+        }
+
+        function openNewExpenseModal() {
+            populateExpensePaymentMethods();
+            const dateInput = document.getElementById('expInputDate');
+            if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+            const modal = document.getElementById('newExpenseModal');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeNewExpenseModal() {
+            const modal = document.getElementById('newExpenseModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function handleSaveNewExpense(e) {
+            e.preventDefault();
+            const date = document.getElementById('expInputDate').value;
+            const amount = parseFloat(document.getElementById('expInputAmount').value) || 0;
+            const category = document.getElementById('expInputCategory').value;
+            const method = document.getElementById('expInputMethod').value;
+            const details = document.getElementById('expInputDetails').value.trim();
+            const staff = document.getElementById('expInputStaff').value.trim() || (state.user ? state.user.name : 'حسن يوسف الناضر');
+            const refNo = document.getElementById('expInputRefNo').value.trim() || ('EXP-' + Math.floor(1000 + Math.random() * 9000));
+
+            if (amount <= 0) {
+                alert('يرجى إدخال مبلغ صحيح أكبر من الصفر.');
+                return;
+            }
+
+            const newExp = {
+                id: 'exp_' + Date.now(),
+                date,
+                category,
+                details,
+                paymentMethod: method,
+                amount,
+                staff,
+                refNo
+            };
+
+            if (!state.expenses) state.expenses = [];
+            state.expenses.unshift(newExp);
+
+            // Deduct from matching cash drawer or bank account
+            const drawer = (state.cashDrawers || []).find(d => d.name === method);
+            if (drawer) {
+                drawer.bal = Math.max(0, Number(drawer.bal || 0) - amount);
+            } else {
+                const bank = (state.bankAccounts || []).find(b => b.name === method);
+                if (bank) {
+                    bank.bal = Math.max(0, Number(bank.bal || 0) - amount);
+                }
+            }
+
+            saveStateToLocalStorage();
+            renderExpensesTable();
+            if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
+            if (typeof renderBankAccounts === 'function') renderBankAccounts();
+            if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
+
+            closeNewExpenseModal();
+            e.target.reset();
+            alert('✓ تم تسجيل المصروف وخصم المبلغ من (' + method + ') بنجاح وتحديث كافة التقارير فورياً.');
+        }
+
+        function deleteExpense(id) {
+            const exp = (state.expenses || []).find(x => x.id === id);
+            if (!exp) return;
+
+            if (!confirm('هل أنت متأكد من حذف قيد المصروف "' + exp.details + '" بمبلغ ' + Number(exp.amount).toLocaleString() + ' ج.م؟ سيتم استرداد المبلغ إلى رصيد الخزينة/البنك تلقائياً.')) {
+                return;
+            }
+
+            // Refund to cash drawer or bank
+            const drawer = (state.cashDrawers || []).find(d => d.name === exp.paymentMethod);
+            if (drawer) {
+                drawer.bal = Number(drawer.bal || 0) + Number(exp.amount || 0);
+            } else {
+                const bank = (state.bankAccounts || []).find(b => b.name === exp.paymentMethod);
+                if (bank) {
+                    bank.bal = Number(bank.bal || 0) + Number(exp.amount || 0);
+                }
+            }
+
+            state.expenses = state.expenses.filter(x => x.id !== id);
+            saveStateToLocalStorage();
+            renderExpensesTable();
+            if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
+            if (typeof renderBankAccounts === 'function') renderBankAccounts();
+            if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
+            alert('✓ تم حذف قيد المصروف وإعادة المبلغ للرصيد بنجاح.');
+        }
+
+        function filterExpensesTable() {
+            const query = (document.getElementById('expenseSearchInput').value || '').toLowerCase().trim();
+            const cat = document.getElementById('expenseCategoryFilter').value;
+
+            const filtered = (state.expenses || []).filter(exp => {
+                const matchCat = (cat === 'ALL' || exp.category === cat);
+                const matchText = !query || 
+                    (exp.details && exp.details.toLowerCase().includes(query)) ||
+                    (exp.category && exp.category.toLowerCase().includes(query)) ||
+                    (exp.paymentMethod && exp.paymentMethod.toLowerCase().includes(query)) ||
+                    (exp.refNo && exp.refNo.toLowerCase().includes(query));
+                return matchCat && matchText;
+            });
+
+            renderExpensesTable(filtered);
+        }
+
+        function exportExpensesToExcel() {
+            const list = state.expenses || [];
+            if (list.length === 0) {
+                alert('لا توجد أي قيود مصروفات لتصديرها.');
+                return;
+            }
+
+            const rows = [];
+            rows.push(['شركة الحرمين للسياحة والسفر - سجل المصروفات العمومية والتشغيلية للمكتب']);
+            rows.push(['تاريخ الاستخراج:', new Date().toLocaleDateString('ar-EG'), 'العملة:', 'الجنيه المصري (ج.م)']);
+            rows.push([]);
+            rows.push(['#', 'التاريخ', 'بند المصروف', 'التفاصيل والبيان', 'طريقة الدفع والخصم', 'المبلغ المنصرف (ج.م)', 'الموظف المسئول', 'رقم الإيصال']);
+
+            let total = 0;
+            list.forEach((exp, idx) => {
+                const amt = Number(exp.amount || 0);
+                total += amt;
+                rows.push([idx + 1, exp.date || '', exp.category || '', exp.details || '', exp.paymentMethod || '', amt, exp.staff || '', exp.refNo || '']);
+            });
+
+            rows.push([]);
+            rows.push(['', '', '', '', 'إجمالي المصروفات المنصرفة:', total, '', '']);
+
+            let csv = '﻿' + rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.setAttribute('download', 'المصروفات_العمومية_شركة_الحرمين_' + new Date().toISOString().slice(0, 10) + '.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // ====================================================
+        // 📊 DYNAMIC P&L REPORT ENGINE (REPORTS INTEGRATION)
+        // ====================================================
+        function renderPnlReport() {
+            const pnlContainer = document.getElementById('reportpane-pnl');
+            if (!pnlContainer) return;
+
+            let flightProf = 0, umrahProf = 0, hotelProf = 0;
+            (state.bookings || []).forEach(b => {
+                const p = Number(b.profit || (b.sell - b.cost) || 0);
+                const s = (b.service || '').toLowerCase();
+                if (s.includes('طيران') || s.includes('تذكرة')) flightProf += p;
+                else if (s.includes('عمرة') || s.includes('حج')) umrahProf += p;
+                else hotelProf += p;
+            });
+
+            const totalOperatingProfit = flightProf + umrahProf + hotelProf;
+
+            // Total expenses
+            let totalExpenses = 0;
+            const categorySums = {};
+            (state.expenses || []).forEach(exp => {
+                const amt = Number(exp.amount || 0);
+                totalExpenses += amt;
+                const cat = exp.category || 'أخرى';
+                categorySums[cat] = (categorySums[cat] || 0) + amt;
+            });
+
+            const netCompanyProfit = totalOperatingProfit - totalExpenses;
+
+            // Find elements inside pnlContainer
+            const pnlHeadlines = pnlContainer.querySelectorAll('h4.text-xl');
+            if (pnlHeadlines.length >= 3) {
+                pnlHeadlines[0].innerText = flightProf.toLocaleString() + ' ج.م';
+                pnlHeadlines[1].innerText = umrahProf.toLocaleString() + ' ج.م';
+                pnlHeadlines[2].innerText = hotelProf.toLocaleString() + ' ج.م';
+            }
+
+            const expTotalBadge = pnlContainer.querySelector('.text-red-600.font-extrabold');
+            if (expTotalBadge) {
+                expTotalBadge.innerText = 'إجمالي: ' + totalExpenses.toLocaleString() + ' ج.م';
+            }
+
+            const netProfitSpan = pnlContainer.querySelector('.font-black.text-emerald-700.text-base');
+            if (netProfitSpan) {
+                netProfitSpan.innerText = netCompanyProfit.toLocaleString() + ' ج.م';
+            }
+        }
+
         function handleSaveCompanyProfile(e) {
             e.preventDefault();
             state.companyProfile = {
@@ -9509,6 +10244,7 @@
                 address: document.getElementById('cpAddress').value.trim()
             };
             saveStateToLocalStorage();
+            applyCompanyProfileToUI();
             alert('✓ تم حفظ واعتماد بيانات وهوية شركة الحرمين بنجاح وتحديثها في كل وثائق وسندات النظام.');
         }
 
@@ -10504,6 +11240,7 @@
                 if (state.ticketInventory) localStorage.setItem('alharamain_ticket_inventory', JSON.stringify(state.ticketInventory));
                 if (state.currentAccountLedger) localStorage.setItem('alharamain_account_ledger', JSON.stringify(state.currentAccountLedger));
                 if (state.currencies) localStorage.setItem('alharamain_currencies', JSON.stringify(state.currencies));
+                if (state.expenses) localStorage.setItem('alharamain_expenses', JSON.stringify(state.expenses));
                 if (state.companyProfile) localStorage.setItem('alharamain_company_profile', JSON.stringify(state.companyProfile));
                 if (state.taxSettings) localStorage.setItem('alharamain_tax_settings', JSON.stringify(state.taxSettings));
                 if (state.systemPassword) localStorage.setItem('alharamain_system_password', state.systemPassword);
