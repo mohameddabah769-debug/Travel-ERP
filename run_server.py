@@ -7,7 +7,7 @@ from app.routes_api import api_bp
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 app = Flask(__name__, static_folder=BASE_DIR, static_url_path="")
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "al-haramain-travel-erp-secret-key-2026")
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY") or __import__("secrets").token_hex(32)
 
 # Enable CORS for all API endpoints
 @app.after_request

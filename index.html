@@ -5245,6 +5245,12 @@
     <!-- LOGIC SCRIPT                                   -->
     <!-- ============================================== -->
     <script>
+        // البيانات بتتحمّل من السيرفر بعد الدخول. مفيش نسخة محلية تفضل على الجهاز.
+        try {
+            Object.keys(localStorage).forEach(k => {
+                if (k.indexOf('alharamain_') === 0 && ['alharamain_theme','alharamain_lang','alharamain_last_username'].indexOf(k) === -1) localStorage.removeItem(k);
+            });
+        } catch (e) {}
         function safeJsonParse(key, fallback) {
             try {
                 const item = localStorage.getItem(key);
@@ -5644,7 +5650,6 @@
                 wht: 1.0,
                 activityCode: '7911'
             }),
-            systemPassword: '',
             staff: safeJsonParse('alharamain_staff', [
                 {
                     id: 'stf_1',
@@ -6348,21 +6353,6 @@
         // ==========================================
         // EMPLOYEE ACCOUNTS & PASSWORD CHECKS
         // ==========================================
-        // كل موظف له كلمة مرور خاصة بيه. أول مرة بتبقى الافتراضية اللي تحت، وبعدها هو اللي يغيّرها من زرار المفتاح.
-        const DEFAULT_STAFF_PASSWORDS = {
-            admin: 'Hassan@2026',
-            ticketing: 'Rehab@2026',
-            umrah: 'Mahmoud@2026',
-            accountant: 'Tarek@2026',
-            sales: 'Sales@2026'
-        };
-
-        function staffPassword(staffMember) {
-            if (!staffMember) return '';
-            if (staffMember.password) return staffMember.password;
-            return DEFAULT_STAFF_PASSWORDS[staffMember.role] || '';
-        }
-
         function findStaffByLogin(username) {
             const q = (username || '').trim().toLowerCase();
             if (!q) return null;
@@ -6387,40 +6377,53 @@
             const uInput = document.getElementById('loginUser');
             const pInput = document.getElementById('loginPass');
             const u = uInput ? uInput.value.trim() : '';
-            const enteredPass = pInput ? pInput.value.trim() : '';
-
-            const staffMember = findStaffByLogin(u);
-            const expectedPass = staffPassword(staffMember);
-
-            if (!staffMember || !expectedPass || enteredPass !== expectedPass) {
-                alert('❌ اسم المستخدم أو كلمة المرور غير صحيحة. اتأكد من بياناتك أو كلّم مدير النظام.');
-                if (pInput) { pInput.value = ''; pInput.focus(); }
-                return;
-            }
-
+            const enteredPass = pInput ? pInput.value : '';
             const btn = document.getElementById('loginBtn');
-            if (btn) {
-                btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> <span>جاري المصادقة الأمنية...</span>';
-                btn.disabled = true;
-            }
-
-            setTimeout(() => {
-                const remember = document.getElementById('rememberDevice');
-                try {
-                    if (remember && remember.checked) localStorage.setItem('alharamain_last_username', u);
-                    else localStorage.removeItem('alharamain_last_username');
-                } catch (err) {}
-
-                loginAsRole(staffMember.name, staffMember.roleLabel, staffMember.role, staffMember.avatar || '👤');
-
+            const resetBtn = () => {
                 if (btn) {
                     btn.innerHTML = '<i class="fa-solid fa-right-to-bracket text-gold-400"></i> <span>تسجيل الدخول للنظام المالي والإداري</span>';
                     btn.disabled = false;
                 }
-            }, 100);
+            };
+            if (!u || !enteredPass) return;
+            if (!sb) { alert('❌ تعذر الاتصال بالسيرفر. تأكد من الإنترنت وأعد تحميل الصفحة.'); return; }
+            if (btn) {
+                btn.innerHTML = '<i class="fa-solid fa-spinner animate-spin"></i> <span>جاري المصادقة الأمنية...</span>';
+                btn.disabled = true;
+            }
+            const email = u.indexOf('@') > -1 ? u.toLowerCase() : (u.toLowerCase().replace(/[^a-z0-9._-]/g, '') + '@' + LOGIN_DOMAIN);
+            sb.auth.signInWithPassword({ email: email, password: enteredPass }).then(async (res) => {
+                if (res.error || !res.data || !res.data.session) {
+                    alert('❌ اسم المستخدم أو كلمة المرور غير صحيحة. اتأكد من بياناتك أو كلّم مدير النظام.');
+                    if (pInput) { pInput.value = ''; pInput.focus(); }
+                    resetBtn();
+                    return;
+                }
+                try {
+                    const remember = document.getElementById('rememberDevice');
+                    if (remember && remember.checked) localStorage.setItem('alharamain_last_username', u);
+                    else localStorage.removeItem('alharamain_last_username');
+                } catch (err) {}
+                const ok = await startSession(res.data.session);
+                if (pInput) pInput.value = '';
+                if (!ok) {
+                    await sb.auth.signOut();
+                    alert('❌ الحساب ده مش مفعّل على النظام. كلّم مدير النظام.');
+                }
+                resetBtn();
+            }).catch(() => { alert('❌ تعذر الاتصال بالسيرفر.'); resetBtn(); });
         }
 
         function loginAsRole(name, roleLabel, roleType, avatar) {
+            // الدور بييجي من السيرفر بس. مفيش تبديل حسابات من الواجهة.
+            if (!state.user || state.user.role !== roleType) {
+                alert('🔒 تبديل الحساب بيتم بتسجيل الخروج والدخول بحساب الموظف نفسه وكلمة مروره.');
+                return;
+            }
+            applyLoggedInUser(name, roleLabel, roleType, avatar);
+        }
+
+        function applyLoggedInUser(name, roleLabel, roleType, avatar) {
             const adminStaff = (state.staff && state.staff.find(s => s.role === 'admin')) || (state.staff && state.staff[0]);
             if ((name === 'أحمد شريف' || roleType === 'admin') && adminStaff) {
                 name = adminStaff.name;
@@ -6466,16 +6469,17 @@
         }
 
         function triggerLogout() {
-            state.user = null;
-            try { localStorage.removeItem('sanad_enterprise_user'); } catch (e) {}
-            let remembered = '';
-            try { remembered = localStorage.getItem('alharamain_last_username') || ''; } catch (e) {}
-            const uInput = document.getElementById('loginUser');
-            const pInput = document.getElementById('loginPass');
-            if (uInput) uInput.value = remembered;
-            if (pInput) pInput.value = '';
-            try { applyRolePermissions(); } catch (e) {}
-            showLoginGateway();
+            const done = () => {
+                try {
+                    Object.keys(localStorage).forEach(k => {
+                        if (k.indexOf('alharamain_') === 0 && ['alharamain_theme','alharamain_lang','alharamain_last_username'].indexOf(k) === -1) localStorage.removeItem(k);
+                    });
+                    localStorage.removeItem('sanad_enterprise_user');
+                } catch (e) {}
+                location.reload();
+            };
+            try { cloudStop(); } catch (e) {}
+            if (sb) sb.auth.signOut().then(done, done); else done();
         }
 
         // 🔑 CHANGE PASSWORD & PIN LOGIC
@@ -6517,41 +6521,32 @@
             if (modal) modal.classList.add('hidden');
         }
 
-        function handleSavePassword(e) {
+        async function handleSavePassword(e) {
             e.preventDefault();
-            const currentPass = (document.getElementById('cpCurrentPass').value || '').trim();
-            const newPass = (document.getElementById('cpNewPass').value || '').trim();
-            const confirmPass = (document.getElementById('cpConfirmPass').value || '').trim();
-
-            const curUserName = (state.user && state.user.name) ? state.user.name : '';
-            const staffMember = state.staff && state.staff.find(s => s.name === curUserName);
-            const expectedCurrent = staffPassword(staffMember);
-
-            if (!staffMember || !expectedCurrent || currentPass !== expectedCurrent) {
-                alert('❌ كلمة المرور الحالية غير صحيحة! يرجى كتابة كلمة المرور الحالية بدقة.');
-                document.getElementById('cpCurrentPass').focus();
-                return;
-            }
-
-            if (!newPass || newPass.length < 4) {
-                alert('⚠️ يجب أن تتكون كلمة المرور الجديدة من 4 خانات أو أرقام على الأقل لضمان الأمان.');
+            const currentPass = document.getElementById('cpCurrentPass').value || '';
+            const newPass = document.getElementById('cpNewPass').value || '';
+            const confirmPass = document.getElementById('cpConfirmPass').value || '';
+            if (!sb || !authSession) { alert('سجّل الدخول الأول.'); return; }
+            if (newPass.length < 10) {
+                alert('⚠️ كلمة المرور الجديدة لازم تكون 10 خانات على الأقل.');
                 document.getElementById('cpNewPass').focus();
                 return;
             }
-
             if (newPass !== confirmPass) {
                 alert('⚠️ كلمة المرور الجديدة وتأكيدها غير متطابقين! يرجى إعادة التأكد.');
                 document.getElementById('cpConfirmPass').focus();
                 return;
             }
-
-            // Save the new password on this employee only
-            staffMember.password = newPass;
-            try { localStorage.setItem('alharamain_staff', JSON.stringify(state.staff)); } catch (e) {}
-            saveStateToLocalStorage();
-
+            const check = await sb.auth.signInWithPassword({ email: authSession.user.email, password: currentPass });
+            if (check.error) {
+                alert('❌ كلمة المرور الحالية غير صحيحة! يرجى كتابة كلمة المرور الحالية بدقة.');
+                document.getElementById('cpCurrentPass').focus();
+                return;
+            }
+            const up = await sb.auth.updateUser({ password: newPass });
+            if (up.error) { alert('تعذر تغيير كلمة المرور: ' + up.error.message); return; }
             closeChangePasswordModal();
-            alert('✓ تم تغيير كلمة المرور والرمز السري بنجاح وحفظها في المنظومة!');
+            alert('✓ تم تغيير كلمة المرور بنجاح.');
         }
 
         // ==========================================
@@ -10959,7 +10954,7 @@
             const gatewayContainer = document.getElementById('gatewayRolesContainer');
             if (gatewayContainer && state.staff && state.staff.length > 0) {
                 gatewayContainer.innerHTML = state.staff.map(s => `
-                    <button type="button" onclick="loginAsRole('${s.name}', '${s.roleLabel}', '${s.role}', '${s.avatar}')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-gold-50 hover:border-gold-400 transition text-right cursor-pointer group">
+                    <button type="button" onclick="prefillLogin(ROLE_USERNAMES['${s.role}'] || '')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-gold-50 hover:border-gold-400 transition text-right cursor-pointer group">
                         <div class="font-extrabold text-slate-900 flex items-center justify-between">
                             <span>${s.avatar || '👤'} ${s.name}</span>
                             <i class="fa-solid fa-arrow-left text-[10px] text-slate-300 group-hover:text-gold-600"></i>
@@ -11186,7 +11181,7 @@
                            s.role === 'umrah' ? (isEn ? 'Umrah Supervisor' : 'تسكين وفنادق عمرة وحج') :
                            (isEn ? 'Accountant & ETA' : 'محاسب (سندات واعتماد ETA)');
                 return `
-                    <button type="button" onclick="loginAsRole('${s.name}', '${s.roleLabel}', '${s.role}', '${s.avatar || '👤'}')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-gold-50 hover:border-gold-400 transition text-right cursor-pointer group">
+                    <button type="button" onclick="prefillLogin(ROLE_USERNAMES['${s.role}'] || '')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-gold-50 hover:border-gold-400 transition text-right cursor-pointer group">
                         <div class="font-extrabold text-slate-900 flex items-center justify-between">
                             <span>${s.avatar || '👤'} ${s.name}</span>
                             <i class="fa-solid fa-arrow-left text-[10px] text-slate-300 group-hover:text-gold-600"></i>
@@ -11858,27 +11853,9 @@
 
         function saveStateToLocalStorage() {
             try {
-                if (state.bookings) localStorage.setItem('alharamain_bookings', JSON.stringify(state.bookings));
-                if (state.suppliers) localStorage.setItem('alharamain_suppliers', JSON.stringify(state.suppliers));
-                if (state.bankAccounts) localStorage.setItem('alharamain_bank_accounts', JSON.stringify(state.bankAccounts));
-                if (state.cashDrawers) localStorage.setItem('alharamain_cash_drawers', JSON.stringify(state.cashDrawers));
-                if (state.services) localStorage.setItem('alharamain_services', JSON.stringify(state.services));
-                if (state.chartOfAccounts) localStorage.setItem('alharamain_chart_of_accounts', JSON.stringify(state.chartOfAccounts));
-                if (state.companies) localStorage.setItem('alharamain_companies', JSON.stringify(state.companies));
-                if (state.retailCustomers) localStorage.setItem('alharamain_retail_customers', JSON.stringify(state.retailCustomers));
-                if (state.ticketInventory) localStorage.setItem('alharamain_ticket_inventory', JSON.stringify(state.ticketInventory));
-                if (state.currentAccountLedger) localStorage.setItem('alharamain_account_ledger', JSON.stringify(state.currentAccountLedger));
-                if (state.currencies) localStorage.setItem('alharamain_currencies', JSON.stringify(state.currencies));
-                if (state.expenses) localStorage.setItem('alharamain_expenses', JSON.stringify(state.expenses));
-                if (state.companyProfile) localStorage.setItem('alharamain_company_profile', JSON.stringify(state.companyProfile));
-                if (state.taxSettings) localStorage.setItem('alharamain_tax_settings', JSON.stringify(state.taxSettings));
-                if (state.systemPassword) localStorage.setItem('alharamain_system_password', state.systemPassword);
-                if (state.staff) localStorage.setItem('alharamain_staff', JSON.stringify(state.staff));
                 if (typeof updateBackupOverviewCounters === 'function') updateBackupOverviewCounters();
-                if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
-            } catch(e) {
-                console.warn('LocalStorage save warning:', e);
-            }
+            } catch (e) {}
+            if (typeof scheduleCloudPush === 'function') scheduleCloudPush();
         }
 
         // Live Overview Counters in Backup & Reset tab
@@ -12044,22 +12021,31 @@
         // ====================================================
         // ☁️ SUPABASE CLOUD DATABASE & REALTIME SYNC ENGINE
         // ====================================================
-        const DEFAULT_SUPABASE_URL = 'https://tblvnfpwwxuolyckkzub.supabase.co';
-        const DEFAULT_SUPABASE_KEY = 'sb_publishable_TvL3f6YwQypUOOL9I-DjBA_TEyqzxZH';
-        const CLOUD_STATE_KEY = 'travel_erp_main_state';
+        const SUPABASE_URL = 'https://tblvnfpwwxuolyckkzub.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TvL3f6YwQypUOOL9I-DjBA_TEyqzxZH';
+        const LOGIN_DOMAIN = 'erp.alharamain.app';
+        const ROLE_USERNAMES = { admin: 'admin', ticketing: 'ticket', umrah: 'umrah', accountant: 'acc' };
         const clientSessionId = 'sess_' + Math.random().toString(36).slice(2, 10);
 
-        let supabaseClient = null;
+        let sb = null;            // supabase client (real auth, session kept for this tab only)
+        let authSession = null;
+        let myProfile = null;
         let cloudRealtimeChannel = null;
         let cloudPushTimer = null;
         let isApplyingRemoteState = false;
+        const lastSynced = {};
 
-        function getSupabaseCredentials() {
-            return {
-                url: (localStorage.getItem('alharamain_supabase_url') || DEFAULT_SUPABASE_URL || '').trim(),
-                key: (localStorage.getItem('alharamain_supabase_key') || DEFAULT_SUPABASE_KEY || '').trim()
-            };
-        }
+        // مفتاح الحماية الحقيقي في قاعدة البيانات (RLS). المفتاح ده publishable وعلني بطبيعته.
+        const KEY_FIELDS = {
+            core: ['bookings', 'suppliers', 'services', 'companies', 'retailCustomers', 'ticketInventory', 'currentAccountLedger', 'currencies'],
+            settings: ['companyProfile', 'taxSettings'],
+            team: ['staff'],
+            bank: ['bankAccounts', 'cashDrawers'],
+            accounting: ['expenses', 'chartOfAccounts']
+        };
+        const KEY_READ = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin','ticketing','umrah','accountant','sales'], team: ['admin','ticketing','umrah','accountant','sales'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
+        const KEY_WRITE = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin'], team: ['admin'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
+        function myRoleCan(map, key) { return !!(myProfile && map[key] && map[key].indexOf(myProfile.role) !== -1); }
 
         function updateCloudStatusUI(status, customMsg = '') {
             const pill = document.getElementById('cloudStatusPill');
@@ -12096,208 +12082,199 @@
         }
 
         function openCloudSyncModal() {
-            const creds = getSupabaseCredentials();
-            const urlInp = document.getElementById('sbUrlInput');
-            const keyInp = document.getElementById('sbKeyInput');
-            if (urlInp) urlInp.value = creds.url;
-            if (keyInp) keyInp.value = creds.key;
-            const modal = document.getElementById('cloudSyncModal');
-            if (modal) modal.classList.remove('hidden');
+            if (!authSession) return;
+            pushAllStateToCloud(true);
         }
-
         function closeCloudSyncModal() {
             const modal = document.getElementById('cloudSyncModal');
             if (modal) modal.classList.add('hidden');
         }
+        function handleConnectSupabase(e) { if (e && e.preventDefault) e.preventDefault(); }
+        function copySupabaseSqlSchema() {}
 
-        function buildCloudPayload() {
-            return {
-                bookings: state.bookings || [],
-                expenses: state.expenses || [],
-                suppliers: state.suppliers || [],
-                bankAccounts: state.bankAccounts || [],
-                cashDrawers: state.cashDrawers || [],
-                services: state.services || [],
-                chartOfAccounts: state.chartOfAccounts || [],
-                companies: state.companies || [],
-                retailCustomers: state.retailCustomers || [],
-                ticketInventory: state.ticketInventory || [],
-                currentAccountLedger: state.currentAccountLedger || [],
-                currencies: state.currencies || [],
-                companyProfile: state.companyProfile || {},
-                taxSettings: state.taxSettings || {},
-                staff: state.staff || [],
-                systemPassword: state.systemPassword || '1234'
-            };
+        function stripSecrets(list, fields) {
+            return (list || []).map(it => {
+                const c = Object.assign({}, it);
+                fields.forEach(f => { delete c[f]; });
+                return c;
+            });
         }
 
-        function applyCloudPayloadToState(payload) {
+        // الأعمدة الحساسة (التكلفة والربح) بتتخزن في مفتاح منفصل المدير بس يقرأه.
+        function buildKeyPayload(key) {
+            if (key === 'core') {
+                const p = {};
+                KEY_FIELDS.core.forEach(f => { p[f] = state[f] || []; });
+                p.bookings = stripSecrets(state.bookings, ['cost', 'profit']);
+                p.ticketInventory = stripSecrets(state.ticketInventory, ['netCost']);
+                return p;
+            }
+            if (key === 'team') return { staff: (state.staff || []).map(s => { const c = Object.assign({}, s); delete c.password; return c; }) };
+            if (key === 'settings') return { companyProfile: state.companyProfile || {}, taxSettings: state.taxSettings || {} };
+            if (key === 'bank') return { bankAccounts: state.bankAccounts || [], cashDrawers: state.cashDrawers || [] };
+            if (key === 'accounting') return { expenses: state.expenses || [], chartOfAccounts: state.chartOfAccounts || [] };
+            return {};
+        }
+
+        function buildProfitMap() {
+            const m = {};
+            (state.bookings || []).forEach(b => {
+                const c = Number(b.cost), pr = Number(b.profit);
+                if (b.id !== undefined && isFinite(c) && isFinite(pr) && b.cost !== undefined && b.profit !== undefined) m['b:' + b.id] = { cost: c, profit: pr };
+            });
+            (state.ticketInventory || []).forEach(t => {
+                const n = Number(t.netCost);
+                if (t.id !== undefined && t.netCost !== undefined && isFinite(n)) m['t:' + t.id] = { netCost: n };
+            });
+            return m;
+        }
+
+        function applyProfitMap(map) {
+            if (!map) return;
+            (state.bookings || []).forEach(b => { const e = map['b:' + b.id]; if (e) { b.cost = e.cost; b.profit = e.profit; } });
+            (state.ticketInventory || []).forEach(t => { const e = map['t:' + t.id]; if (e && e.netCost !== undefined) t.netCost = e.netCost; });
+        }
+
+        function applyKeyPayload(key, payload) {
             if (!payload || typeof payload !== 'object') return;
             isApplyingRemoteState = true;
             try {
-                const keys = [
-                    'bookings', 'expenses', 'suppliers', 'bankAccounts', 'cashDrawers',
-                    'services', 'chartOfAccounts', 'companies', 'retailCustomers',
-                    'ticketInventory', 'currentAccountLedger', 'currencies',
-                    'companyProfile', 'taxSettings', 'staff', 'systemPassword'
-                ];
-                keys.forEach(k => {
-                    if (payload[k] !== undefined) state[k] = payload[k];
-                });
-                saveStateToLocalStorage();
-                if (typeof renderTables === 'function') renderTables();
-                if (typeof syncAllSystemFromDefinitions === 'function') syncAllSystemFromDefinitions();
-            } finally {
-                isApplyingRemoteState = false;
-            }
+                if (key === 'profit') {
+                    applyProfitMap(payload);
+                } else {
+                    (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = payload[f]; });
+                    if (key === 'core' && myRoleCan(KEY_READ, 'profit') && lastProfitMap) applyProfitMap(lastProfitMap);
+                }
+            } finally { isApplyingRemoteState = false; }
+        }
+        let lastProfitMap = null;
+
+        function refreshAfterRemote() {
+            try { if (typeof renderTables === 'function') renderTables(); } catch (e) { console.error(e); }
+            try { if (typeof syncAllSystemFromDefinitions === 'function') syncAllSystemFromDefinitions(); } catch (e) { console.error(e); }
+            try { if (typeof renderGatewayRoles === 'function') renderGatewayRoles(); } catch (e) {}
         }
 
         function scheduleCloudPush() {
-            if (isApplyingRemoteState || !supabaseClient) return;
+            if (isApplyingRemoteState || !sb || !authSession || !myProfile) return;
             clearTimeout(cloudPushTimer);
-            cloudPushTimer = setTimeout(() => {
-                pushAllStateToCloud(false);
-            }, 350);
+            cloudPushTimer = setTimeout(() => { pushAllStateToCloud(false); }, 350);
         }
 
         async function pushAllStateToCloud(showAlertMsg = false) {
-            if (!supabaseClient) {
-                if (showAlertMsg) alert('يرجى إدخال مفاتيح Supabase والاتصال أولاً.');
-                return false;
-            }
+            if (!sb || !authSession || !myProfile) return false;
             try {
                 updateCloudStatusUI('syncing');
-                const { error } = await supabaseClient
-                    .from('erp_store')
-                    .upsert({
-                        key: CLOUD_STATE_KEY,
-                        payload: buildCloudPayload(),
-                        updated_at: new Date().toISOString(),
-                        updated_by: clientSessionId
-                    }, { onConflict: 'key' });
-
-                if (error) throw error;
+                const keys = ['core', 'settings', 'team', 'bank', 'accounting'];
+                for (const key of keys) {
+                    if (!myRoleCan(KEY_WRITE, key)) continue;
+                    const payload = buildKeyPayload(key);
+                    const str = JSON.stringify(payload);
+                    if (!showAlertMsg && lastSynced[key] === str) continue;
+                    const { error } = await sb.from('erp_data').upsert({
+                        tenant_id: myProfile.tenant_id, key: key, payload: payload,
+                        updated_at: new Date().toISOString(), updated_by: authSession.user.id
+                    }, { onConflict: 'tenant_id,key' });
+                    if (error) throw error;
+                    lastSynced[key] = str;
+                }
+                // التكلفة والربح
+                const pm = buildProfitMap();
+                if (myRoleCan(KEY_WRITE, 'profit')) {
+                    const str = JSON.stringify(pm);
+                    if (showAlertMsg || lastSynced.profit !== str) {
+                        const { error } = await sb.from('erp_data').upsert({
+                            tenant_id: myProfile.tenant_id, key: 'profit', payload: pm,
+                            updated_at: new Date().toISOString(), updated_by: authSession.user.id
+                        }, { onConflict: 'tenant_id,key' });
+                        if (error) throw error;
+                        lastSynced.profit = str;
+                    }
+                } else if (Object.keys(pm).length) {
+                    const str = JSON.stringify(pm);
+                    if (lastSynced.profitPatch !== str) {
+                        const { error } = await sb.rpc('merge_profit', { patch: pm });
+                        if (error) throw error;
+                        lastSynced.profitPatch = str;
+                    }
+                }
                 updateCloudStatusUI('connected');
-                if (showAlertMsg) alert('✓ تم رفع كافة بيانات النظام الحالية إلى قاعدة البيانات السحابية بنجاح!');
+                if (showAlertMsg) alert('✓ تمت المزامنة مع السيرفر.');
                 return true;
             } catch (err) {
-                console.error('Supabase push error:', err);
-                updateCloudStatusUI('error', 'فشل الرفع السحابي: ' + (err.message || err));
-                if (showAlertMsg) alert('حدث خطأ أثناء رفع البيانات: ' + (err.message || err));
+                console.error('push error:', err);
+                updateCloudStatusUI('error', 'فشل الحفظ على السيرفر: ' + (err.message || err));
+                if (showAlertMsg) alert('حدث خطأ أثناء الحفظ: ' + (err.message || err));
                 return false;
             }
         }
 
-        async function pullAllStateFromCloud(showAlertMsg = false) {
-            if (!supabaseClient) {
-                if (showAlertMsg) alert('يرجى إدخال مفاتيح Supabase والاتصال أولاً.');
-                return false;
-            }
-            try {
-                updateCloudStatusUI('syncing');
-                const { data, error } = await supabaseClient
-                    .from('erp_store')
-                    .select('payload, updated_at')
-                    .eq('key', CLOUD_STATE_KEY)
-                    .maybeSingle();
+        async function pullAllStateFromCloud() {
+            const { data, error } = await sb.from('erp_data').select('key, payload').eq('tenant_id', myProfile.tenant_id);
+            if (error) throw error;
+            const got = {};
+            (data || []).forEach(r => { got[r.key] = r.payload; });
+            if (got.profit) lastProfitMap = got.profit;
+            ['core', 'settings', 'team', 'bank', 'accounting'].forEach(k => {
+                if (got[k]) { applyKeyPayload(k, got[k]); lastSynced[k] = JSON.stringify(buildKeyPayload(k)); }
+            });
+            if (got.profit) { applyKeyPayload('profit', got.profit); lastSynced.profit = JSON.stringify(buildProfitMap()); }
+            // الأقسام اللي مش من صلاحية الدور ما تظهرش أي بيانات
+            Object.keys(KEY_FIELDS).forEach(k => {
+                if (!myRoleCan(KEY_READ, k)) (KEY_FIELDS[k] || []).forEach(f => { state[f] = Array.isArray(state[f]) ? [] : {}; });
+            });
+            return got;
+        }
 
-                if (error) throw error;
-                if (data && data.payload) {
-                    applyCloudPayloadToState(data.payload);
-                    updateCloudStatusUI('connected');
-                    if (showAlertMsg) alert('✓ تم سحب وتحديث كافة البيانات من السحابة بنجاح!');
-                    return true;
-                } else {
-                    await pushAllStateToCloud(false);
-                    updateCloudStatusUI('connected');
-                    if (showAlertMsg) alert('السحابة كانت فارغة — تم رفع بياناتك الحالية وتهيئة قاعدة البيانات السحابية بنجاح!');
-                    return true;
-                }
-            } catch (err) {
-                console.error('Supabase pull error:', err);
-                updateCloudStatusUI('error', 'فشل الاتصال بجدول erp_store: ' + (err.message || err));
-                if (showAlertMsg) alert('تعذر السحب من السحابة: ' + (err.message || err));
-                return false;
-            }
+        function cloudStop() {
+            try { if (cloudRealtimeChannel && sb) sb.removeChannel(cloudRealtimeChannel); } catch (e) {}
+            cloudRealtimeChannel = null;
+        }
+
+        async function startSession(session) {
+            authSession = session;
+            const { data: prof, error } = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
+            if (error || !prof || !prof.active) return false;
+            myProfile = prof;
+            let got;
+            try { got = await pullAllStateFromCloud(); }
+            catch (err) { console.error(err); updateCloudStatusUI('error', 'تعذر تحميل البيانات: ' + (err.message || err)); return false; }
+            // أول دخول للمدير على شركة فاضية: تهيئة البيانات الأساسية على السيرفر
+            if (!got.core && prof.role === 'admin') await pushAllStateToCloud(false);
+            else if (!got.core) updateCloudStatusUI('error', 'الشركة لسه متهيأتش، المدير لازم يدخل الأول.');
+            applyLoggedInUser(prof.full_name, prof.role_label || '', prof.role, prof.avatar || '👤');
+            refreshAfterRemote();
+            updateCloudStatusUI('connected');
+            cloudStop();
+            cloudRealtimeChannel = sb.channel('erp_data_' + prof.tenant_id)
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'erp_data', filter: 'tenant_id=eq.' + prof.tenant_id }, (change) => {
+                    const row = change.new;
+                    if (!row || row.updated_by === authSession.user.id || !row.payload) return;
+                    if (!myRoleCan(KEY_READ, row.key)) return;
+                    if (row.key === 'profit') { lastProfitMap = row.payload; applyKeyPayload('profit', row.payload); }
+                    else { applyKeyPayload(row.key, row.payload); lastSynced[row.key] = JSON.stringify(buildKeyPayload(row.key)); }
+                    refreshAfterRemote();
+                }).subscribe();
+            return true;
         }
 
         async function initCloudSync() {
-            const creds = getSupabaseCredentials();
-            if (!creds.url || !creds.key) {
-                updateCloudStatusUI('local');
-                return;
-            }
             if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
                 updateCloudStatusUI('error', 'مكتبة Supabase لم تكتمل تحميلها — تحقق من الإنترنت.');
                 return;
             }
-
-            try {
-                updateCloudStatusUI('syncing');
-                supabaseClient = window.supabase.createClient(creds.url, creds.key);
-
-                const ok = await pullAllStateFromCloud(false);
-                if (!ok) return;
-
-                if (cloudRealtimeChannel) {
-                    supabaseClient.removeChannel(cloudRealtimeChannel);
-                }
-                cloudRealtimeChannel = supabaseClient
-                    .channel('erp_store_live')
-                    .on('postgres_changes', {
-                        event: '*',
-                        schema: 'public',
-                        table: 'erp_store',
-                        filter: 'key=eq.' + CLOUD_STATE_KEY
-                    }, (change) => {
-                        if (change.new && change.new.updated_by !== clientSessionId && change.new.payload) {
-                            applyCloudPayloadToState(change.new.payload);
-                        }
-                    })
-                    .subscribe();
-            } catch (err) {
-                console.error('initCloudSync error:', err);
-                updateCloudStatusUI('error', err.message || 'خطأ في التهيئة السحابية');
-            }
-        }
-
-        async function handleConnectSupabase(e) {
-            e.preventDefault();
-            const url = document.getElementById('sbUrlInput').value.trim();
-            const key = document.getElementById('sbKeyInput').value.trim();
-            if (!url || !key) return;
-
-            localStorage.setItem('alharamain_supabase_url', url);
-            localStorage.setItem('alharamain_supabase_key', key);
-            await initCloudSync();
-            if (supabaseClient) {
-                alert('✓ تم الربط بنجاح مع قاعدة بيانات Supabase السحابية وتفعيل المزامنة الحية!');
-                closeCloudSyncModal();
-            }
-        }
-
-        function copySupabaseSqlSchema() {
-            const sql = `CREATE TABLE IF NOT EXISTS public.erp_store (
-    key TEXT PRIMARY KEY,
-    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_by TEXT DEFAULT 'system'
-);
-ALTER TABLE public.erp_store ENABLE ROW LEVEL SECURITY;
-GRANT USAGE ON SCHEMA public TO anon, authenticated;
-GRANT ALL ON TABLE public.erp_store TO anon, authenticated;
-DROP POLICY IF EXISTS "Allow Travel ERP Read/Write" ON public.erp_store;
-CREATE POLICY "Allow Travel ERP Read/Write" ON public.erp_store FOR ALL TO anon, authenticated USING (true) WITH CHECK (true);
-ALTER PUBLICATION supabase_realtime ADD TABLE public.erp_store;`;
-
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(sql).then(() => {
-                    alert('✓ تم نسخ كود SQL بنجاح! الصقه الآن في Supabase -> SQL Editor واضغط RUN.');
-                }).catch(() => {
-                    prompt('انسخ كود SQL التالي:', sql);
-                });
+            sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+                auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+            });
+            sb.auth.onAuthStateChange((evt) => {
+                if (evt === 'SIGNED_OUT' && authSession) { authSession = null; myProfile = null; location.reload(); }
+            });
+            const { data } = await sb.auth.getSession();
+            if (data && data.session) {
+                const ok = await startSession(data.session);
+                if (!ok) await sb.auth.signOut();
             } else {
-                prompt('انسخ كود SQL التالي:', sql);
+                updateCloudStatusUI('local', 'سجّل الدخول للاتصال بالسيرفر');
             }
         }
 
@@ -12312,7 +12289,6 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.erp_store;`;
                 renderGatewayRoles();
                 if (typeof updateCurrentLiveDate === 'function') updateCurrentLiveDate();
                 if (typeof syncAllSystemFromDefinitions === 'function') syncAllSystemFromDefinitions();
-                if (typeof initCloudSync === 'function') initCloudSync();
             } catch (err) {
                 console.error('Error rendering tables:', err);
             }
@@ -12326,6 +12302,7 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.erp_store;`;
             if (loginPassField) loginPassField.value = '';
             try { applyRolePermissions(); } catch (e) {}
             showLoginGateway();
+            initCloudSync();
         });
     </script>
 
