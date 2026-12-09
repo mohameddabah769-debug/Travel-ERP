@@ -6561,6 +6561,11 @@
             if (srvSelect && srvSelect.value) {
                 onBookingServiceChange(srvSelect.value);
             }
+            const _h = !canSeeProfit();
+            const _mc = document.getElementById('mCost');
+            if (_mc) { _mc.required = !_h; if (_mc.parentElement) _mc.parentElement.style.display = _h ? 'none' : ''; }
+            const _pl = document.getElementById('mProfitLive');
+            if (_pl && _pl.parentElement) _pl.parentElement.style.visibility = _h ? 'hidden' : '';
             document.getElementById('bookingModal').classList.remove('hidden');
         }
         function closeBookingModal() {
@@ -6599,10 +6604,14 @@
             const cost = parseFloat(document.getElementById('mCost').value) || 0;
             const paid = parseFloat(document.getElementById('mPaid').value) !== undefined ? (parseFloat(document.getElementById('mPaid').value) || 0) : sell;
             const cur = document.getElementById('mCurrency').value;
-            const profit = sell - cost;
+            const _hide = !canSeeProfit();
+            const _bid = Date.now();
+            const costFinal = _hide ? 0 : cost;
+            const profit = _hide ? 0 : sell - cost;
+            if (_hide) pendingCalc.push({ id: _bid, service: service, ticket: '', sell: sell });
 
             state.bookings.unshift({
-                id: Date.now(),
+                id: _bid,
                 pnr: pnr,
                 client: client,
                 clientPhone: clientPhone,
@@ -6612,7 +6621,7 @@
                 tripStatus: tripStatus,
                 supplier: supplier,
                 sell: sell,
-                cost: cost,
+                cost: costFinal,
                 paid: paid,
                 currency: cur,
                 profit: profit,
@@ -6632,7 +6641,7 @@
             renderTables();
             closeBookingModal();
             document.getElementById('newBookingForm').reset();
-            alert(`✓ تم تسجيل الحجز ${pnr} بنجاح واحتساب الربح (+${profit.toLocaleString()} ${cur})`);
+            alert(_hide ? `✓ تم تسجيل الحجز ${pnr} بنجاح.` : `✓ تم تسجيل الحجز ${pnr} بنجاح واحتساب الربح (+${profit.toLocaleString()} ${cur})`);
         }
 
         function openVoucherModal(type = 'receipt', party = '') {
@@ -8556,8 +8565,11 @@
             const custName = custOpt ? custOpt.getAttribute('data-name') : 'عميل مكتب';
             const sellPrice = parseFloat(document.getElementById('dsSellPrice').value) || ticket.sellPrice;
             const method = document.querySelector('input[name="dsPaymentMethod"]:checked').value;
-            const netCost = ticket.netCost;
-            const profit = sellPrice - netCost;
+            const _hide2 = ticket.netCost === undefined;
+            const netCost = _hide2 ? 0 : ticket.netCost;
+            const profit = _hide2 ? 0 : sellPrice - netCost;
+            const _did = Date.now();
+            if (_hide2) pendingCalc.push({ id: _did, service: '', ticket: String(ticket.id), sell: sellPrice });
 
             // 1. Mark ticket as Issued & Sold in inventory
             ticket.status = 'Issued_Sold';
@@ -8611,7 +8623,7 @@
 
             // 3. Add to Main Bookings Store
             state.bookings.unshift({
-                id: Date.now(),
+                id: _did,
                 pnr: ticket.pnr,
                 client: custName,
                 service: `تذكرة طيران (${ticket.routing})`,
@@ -9773,8 +9785,8 @@
                         <td class="p-3.5 font-extrabold text-slate-900">${s.name}</td>
                         <td class="p-3.5"><span class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded">${s.category}</span></td>
                         <td class="p-3.5 font-black text-emerald-600">${Number(s.sell||0).toLocaleString()} ${s.cur}</td>
-                        <td class="p-3.5 font-bold text-slate-600">${Number(s.cost||0).toLocaleString()} ${s.cur}</td>
-                        <td class="p-3.5 font-black text-amber-600">${s.margin || Math.round(((s.sell - s.cost) / (s.sell || 1)) * 100) + '%'}</td>
+                        <td class="p-3.5 font-bold text-slate-600">${s.cost === undefined ? '🔒' : Number(s.cost).toLocaleString() + ' ' + s.cur}</td>
+                        <td class="p-3.5 font-black text-amber-600">${s.cost === undefined ? '🔒' : (s.margin || Math.round(((s.sell - s.cost) / (s.sell || 1)) * 100) + '%')}</td>
                         <td class="p-3.5 text-center"><span class="text-emerald-600 font-bold">● ${s.status || 'نشط'}</span></td>
                         <td class="p-3.5 text-center flex items-center justify-center gap-2">
                             <button onclick="openManageServiceModal(${idx})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="تعديل الخدمة">
@@ -9917,7 +9929,7 @@
             const costInp = document.getElementById('mCost');
             const curInp = document.getElementById('mCurrency');
             if (sellInp) sellInp.value = srv.sell;
-            if (costInp) costInp.value = srv.cost;
+            if (costInp) costInp.value = srv.cost !== undefined ? srv.cost : '';
             if (curInp) curInp.value = srv.cur;
 
             // Auto select matching supplier if possible
@@ -12124,6 +12136,7 @@
                 KEY_FIELDS.core.forEach(f => { p[f] = state[f] || []; });
                 p.bookings = stripSecrets(state.bookings, ['cost', 'profit']);
                 p.ticketInventory = stripSecrets(state.ticketInventory, ['netCost']);
+                p.services = stripSecrets(state.services, ['cost', 'margin']);
                 return p;
             }
             if (key === 'team') return { staff: (state.staff || []).map(s => { const c = Object.assign({}, s); delete c.password; return c; }) };
@@ -12137,7 +12150,7 @@
             const m = {};
             const canAll = myRoleCan(KEY_READ, 'profit');
             (state.bookings || []).forEach(b => {
-                if (!canAll && knownIds.b.has(String(b.id))) return;
+                if (!canAll) return;
                 const c = Number(b.cost), pr = Number(b.profit);
                 if (b.id !== undefined && isFinite(c) && isFinite(pr) && b.cost !== undefined && b.profit !== undefined) m['b:' + b.id] = { cost: c, profit: pr };
             });
@@ -12146,12 +12159,17 @@
                 const n = Number(t.netCost);
                 if (t.id !== undefined && t.netCost !== undefined && isFinite(n)) m['t:' + t.id] = { netCost: n };
             });
+            if (canAll) (state.services || []).forEach(sv => {
+                const n = Number(sv.cost);
+                if (sv.name && sv.cost !== undefined && isFinite(n)) m['s:' + sv.name] = { cost: n, margin: sv.margin };
+            });
             return m;
         }
 
         function applyProfitMap(map) {
             if (!map) return;
             (state.bookings || []).forEach(b => { const e = map['b:' + b.id]; if (e) { b.cost = e.cost; b.profit = e.profit; } });
+            (state.services || []).forEach(sv => { const e = map['s:' + sv.name]; if (e) { sv.cost = e.cost; if (e.margin !== undefined) sv.margin = e.margin; } });
             (state.ticketInventory || []).forEach(t => { const e = map['t:' + t.id]; if (e && e.netCost !== undefined) t.netCost = e.netCost; });
         }
 
@@ -12169,6 +12187,8 @@
             } finally { isApplyingRemoteState = false; }
         }
         let lastProfitMap = null;
+        const pendingCalc = [];
+        function canSeeProfit() { return myRoleCan(KEY_READ, 'profit'); }
         const knownIds = { b: new Set(), t: new Set() };
         function rememberIds() {
             (state.bookings || []).forEach(b => knownIds.b.add(String(b.id)));
@@ -12209,10 +12229,7 @@
                 if (myRoleCan(KEY_WRITE, 'profit')) {
                     const str = JSON.stringify(pm);
                     if (showAlertMsg || lastSynced.profit !== str) {
-                        const { error } = await sb.from('erp_data').upsert({
-                            tenant_id: myProfile.tenant_id, key: 'profit', payload: pm,
-                            updated_at: new Date().toISOString(), updated_by: authSession.user.id
-                        }, { onConflict: 'tenant_id,key' });
+                        const { error } = await sb.rpc('merge_profit', { patch: pm });
                         if (error) throw error;
                         lastSynced.profit = str;
                     }
@@ -12223,6 +12240,12 @@
                         if (error) throw error;
                         lastSynced.profitPatch = str;
                     }
+                }
+                while (pendingCalc.length) {
+                    const c = pendingCalc[0];
+                    const { error } = await sb.rpc('calc_profit', { p_booking: String(c.id), p_service: c.service || '', p_ticket: c.ticket || '', p_sell: c.sell });
+                    if (error) throw error;
+                    pendingCalc.shift();
                 }
                 updateCloudStatusUI('connected');
                 if (showAlertMsg) alert('✓ تمت المزامنة مع السيرفر.');
