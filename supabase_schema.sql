@@ -145,3 +145,73 @@ begin
 end $$;
 revoke all on function public.calc_profit(text,text,text,numeric) from public, anon;
 grant execute on function public.calc_profit(text,text,text,numeric) to authenticated;
+create or replace function public.list_cash_accounts() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare t uuid := my_tenant(); b jsonb;
+begin
+  if t is null then raise exception 'not allowed'; end if;
+  select payload into b from erp_data where tenant_id=t and key='bank';
+  return jsonb_build_object(
+    'drawers', coalesce((select jsonb_agg(jsonb_build_object('id',d->>'id','name',d->>'name','cur',d->>'cur')) from jsonb_array_elements(coalesce(b->'cashDrawers','[]'::jsonb)) d),'[]'::jsonb),
+    'banks', coalesce((select jsonb_agg(jsonb_build_object('id',d->>'id','name',d->>'name','cur',d->>'cur')) from jsonb_array_elements(coalesce(b->'bankAccounts','[]'::jsonb)) d),'[]'::jsonb));
+end $$;
+
+create or replace function public.post_cash_movement(p_name text, p_delta numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare t uuid := my_tenant(); b jsonb; arr jsonb; i int; k text; done boolean := false;
+begin
+  if t is null then raise exception 'not allowed'; end if;
+  if p_delta is null or abs(p_delta) > 100000000 then raise exception 'bad amount'; end if;
+  select payload into b from erp_data where tenant_id=t and key='bank' for update;
+  if b is null then raise exception 'no treasury'; end if;
+  foreach k in array array['cashDrawers','bankAccounts'] loop
+    exit when done;
+    arr := coalesce(b->k,'[]'::jsonb);
+    for i in 0..jsonb_array_length(arr)-1 loop
+      if arr->i->>'name' = p_name then
+        arr := jsonb_set(arr, array[i::text,'bal'], to_jsonb(coalesce((arr->i->>'bal')::numeric,0)+p_delta));
+        b := jsonb_set(b, array[k], arr); done := true; exit;
+      end if;
+    end loop;
+  end loop;
+  if not done then raise exception 'account not found'; end if;
+  update erp_data set payload=b, updated_at=now(), updated_by=auth.uid() where tenant_id=t and key='bank';
+end $$;
+
+create or replace function public.admin_create_user(p_username text, p_full_name text, p_role text, p_password text, p_role_label text default null) returns uuid
+language plpgsql security definer set search_path = public, extensions as $$
+declare t uuid := my_tenant(); uid uuid := gen_random_uuid(); em text; u text := lower(trim(p_username));
+begin
+  if t is null or my_role() <> 'admin' then raise exception 'admin only'; end if;
+  if u !~ '^[a-z0-9._-]{3,30}$' then raise exception 'bad username'; end if;
+  if length(coalesce(p_password,'')) < 8 then raise exception 'password too short'; end if;
+  if p_role not in ('admin','ticketing','umrah','accountant','sales') then raise exception 'bad role'; end if;
+  if exists (select 1 from profiles where tenant_id=t and username=u) then raise exception 'username exists'; end if;
+  em := u || '@erp.alharamain.app';
+  if exists (select 1 from auth.users where email=em) then raise exception 'username exists'; end if;
+  insert into auth.users(instance_id,id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at,confirmation_token,recovery_token,email_change,email_change_token_new)
+  values ('00000000-0000-0000-0000-000000000000',uid,'authenticated','authenticated',em,crypt(p_password,gen_salt('bf')),now(),'{"provider":"email","providers":["email"]}','{"email_verified":true}',now(),now(),'','','','');
+  insert into auth.identities(id,user_id,provider,provider_id,identity_data,last_sign_in_at,created_at,updated_at)
+  values (gen_random_uuid(),uid,'email',uid::text,jsonb_build_object('sub',uid::text,'email',em,'email_verified',false,'phone_verified',false),now(),now(),now());
+  insert into profiles(user_id,tenant_id,role,username,full_name,role_label,active) values (uid,t,p_role,u,p_full_name,p_role_label,true);
+  return uid;
+end $$;
+
+create or replace function public.admin_update_user(p_username text, p_active boolean, p_role text default null, p_password text default null) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare t uuid := my_tenant(); pr profiles%rowtype;
+begin
+  if t is null or my_role() <> 'admin' then raise exception 'admin only'; end if;
+  select * into pr from profiles where tenant_id=t and username=lower(p_username);
+  if not found then raise exception 'user not found'; end if;
+  if pr.user_id = auth.uid() and (p_active = false or (p_role is not null and p_role <> 'admin')) then raise exception 'cannot demote yourself'; end if;
+  if p_role is not null and p_role not in ('admin','ticketing','umrah','accountant','sales') then raise exception 'bad role'; end if;
+  update profiles set active=coalesce(p_active,active), role=coalesce(p_role,role) where user_id=pr.user_id;
+  if p_password is not null and p_password <> '' then
+    if length(p_password) < 8 then raise exception 'password too short'; end if;
+    update auth.users set encrypted_password=crypt(p_password,gen_salt('bf')), updated_at=now() where id=pr.user_id;
+  end if;
+end $$;
+
+revoke all on function public.list_cash_accounts(), public.post_cash_movement(text,numeric), public.admin_create_user(text,text,text,text,text), public.admin_update_user(text,boolean,text,text) from public, anon;
+grant execute on function public.list_cash_accounts(), public.post_cash_movement(text,numeric), public.admin_create_user(text,text,text,text,text), public.admin_update_user(text,boolean,text,text) to authenticated;
