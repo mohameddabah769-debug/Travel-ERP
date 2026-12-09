@@ -12500,13 +12500,13 @@ body.printing-voucher{background:#fff !important}
                 while (pendingCash.length) {
                     const m = pendingCash[0];
                     const { error } = await sb.rpc('post_cash_movement', { p_name: m.name, p_delta: m.delta });
-                    if (error) { if (/not found|no treasury/.test(error.message || '')) { pendingCash.shift(); continue; } throw error; }
+                    if (error) { if (/not found|no treasury|not allowed|insufficient/i.test(error.message || '')) { console.warn('cash movement rejected:', error.message); pendingCash.shift(); continue; } throw error; }
                     pendingCash.shift();
                 }
                 while (pendingCalc.length) {
                     const c = pendingCalc[0];
                     const { error } = await sb.rpc('calc_profit', { p_booking: String(c.id), p_service: c.service || '', p_ticket: c.ticket || '', p_sell: c.sell });
-                    if (error) throw error;
+                    if (error) { if (/already set|not allowed/i.test(error.message || '')) { pendingCalc.shift(); continue; } throw error; }
                     pendingCalc.shift();
                 }
                 updateCloudStatusUI('connected');
