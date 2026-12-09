@@ -4562,6 +4562,7 @@ body.printing-voucher{background:#fff !important}
         // الحالة الفعلية: فاضية دايمًا، وبتتحمّل من السيرفر بعد الدخول بس.
         let state = {
             user: null,
+            tombstones: {},
             umrahGroups: [],
             totalSales: 0,
             totalProfit: 0,
@@ -5601,24 +5602,33 @@ body.printing-voucher{background:#fff !important}
                 return;
             }
 
-            // تحصيل من عميل: نقص مديونيته
+            // تحصيل من عميل: نقص مديونيته — ونسجل بالظبط قد إيه نقص عشان الحذف يرجّع نفس الرقم بس
+            let dueApplied = null;
             if (type === 'receipt') {
                 const comp = (state.companies || []).find(c => c.name === party);
                 if (comp) {
+                    const before = Number(comp.due || 0);
+                    const applied = Math.min(before, amountInAccount);
                     comp.paid = Number(comp.paid || 0) + amountInAccount;
-                    comp.due = Math.max(0, Number(comp.due || 0) - amountInAccount);
+                    comp.due = Math.max(0, before - amountInAccount);
+                    if (applied > 0) dueApplied = { partyType: 'company', amount: applied };
                 }
                 const rc = (state.retailCustomers || []).find(r => r.name === party);
                 if (rc) {
+                    const before = Number(rc.due || 0);
+                    const applied = Math.min(before, amountInAccount);
                     rc.paid = Number(rc.paid || 0) + amountInAccount;
-                    rc.due = Math.max(0, Number(rc.due || 0) - amountInAccount);
+                    rc.due = Math.max(0, before - amountInAccount);
+                    if (applied > 0 && !dueApplied) dueApplied = { partyType: 'retail', amount: applied };
                 }
                 const client = (state.clients || []).find(c => c.name === party);
                 if (client) {
                     const currentDue = parseFloat((client.due || '').replace(/[^0-9.-]/g, '')) || 0;
                     const currentPaid = parseFloat((client.paid || '').replace(/[^0-9.-]/g, '')) || 0;
+                    const applied = Math.min(currentDue, amountInAccount);
                     client.due = Math.max(0, currentDue - amountInAccount).toLocaleString() + ' ج.م';
                     client.paid = (currentPaid + amountInAccount).toLocaleString() + ' ج.م';
+                    if (applied > 0 && !dueApplied) dueApplied = { partyType: 'client', amount: applied };
                 }
             }
 
@@ -5626,6 +5636,7 @@ body.printing-voucher{background:#fff !important}
                 type: type, party: party, amount: amountInAccount, currency: accCur, account: acc,
                 notes: desc + (vCur !== accCur ? ' — الأصل ' + amt.toLocaleString() + ' ' + vCur : '')
             });
+            if (dueApplied) v.dueApplied = dueApplied;
             saveStateToLocalStorage();
             closeVoucherModal();
             document.getElementById('voucherForm').reset();
@@ -5706,9 +5717,10 @@ body.printing-voucher{background:#fff !important}
             if (!v) return;
             if (!confirm('حذف السند ' + v.no + ' بمبلغ ' + Number(v.amount || 0).toLocaleString() + ' ' + v.currency + '؟ هيتم عكس أثره على رصيد (' + v.account + ').')) return;
             applyExpenseBalanceDelta(v.account, v.type === 'receipt' ? -Number(v.amount || 0) : Number(v.amount || 0));
-            // سند قبض كان بينقّص مديونية العميل/الشركة — لازم المديونية ترجع زي ما كانت
-            if (v.type === 'receipt' && v.party) {
-                const amt = Number(v.amount || 0);
+            // سند قبض كان بينقّص مديونية العميل/الشركة — بنرجّع بس الجزء اللي نقص فعلًا
+            // (السندات القديمة اللي مش مسجلة فيها dueApplied مش بنلمس بيها مديونية حد)
+            if (v.type === 'receipt' && v.party && v.dueApplied && Number(v.dueApplied.amount) > 0) {
+                const amt = Number(v.dueApplied.amount);
                 const comp = (state.companies || []).find(c => c.name === v.party);
                 if (comp) { comp.paid = Math.max(0, Number(comp.paid || 0) - amt); comp.due = Number(comp.due || 0) + amt; }
                 const rc = (state.retailCustomers || []).find(r => r.name === v.party);
@@ -5731,6 +5743,7 @@ body.printing-voucher{background:#fff !important}
                     if (Array.isArray(pil.payments)) pil.payments = pil.payments.filter(x => x.voucherId !== v.id);
                 }
             }
+            markDeleted('vouchers', id);
             state.vouchers = state.vouchers.filter(x => x.id !== id);
             saveStateToLocalStorage();
             renderTables();
@@ -6442,6 +6455,7 @@ body.printing-voucher{background:#fff !important}
         function umrahDeleteGroup(id) {
             const g = (state.umrahGroups || []).find(x => x.id === id); if (!g) return;
             if (!confirm('حذف المجموعة (' + g.name + ') بكل معتمريها وغرفها؟')) return;
+            markDeleted('umrahGroups', id);
             state.umrahGroups = state.umrahGroups.filter(x => x.id !== id); umrahSel = null; umrahSave();
         }
         function umrahAddRoom() {
@@ -6599,6 +6613,8 @@ body.printing-voucher{background:#fff !important}
                     const amtInAcc = (b.currency && b.currency !== accCur) ? (_paid * fxRateOf(b.currency)) / fxRateOf(accCur) : _paid;
                     applyExpenseBalanceDelta(b.receiptAccount, -amtInAcc);
                 }
+                markDeleted('bookings', bId);
+                if (_v) markDeleted('vouchers', _v.id);
                 state.bookings = state.bookings.filter(x => x.id !== bId);
                 saveStateToLocalStorage();
                 renderTables();
@@ -12022,7 +12038,7 @@ body.printing-voucher{background:#fff !important}
 
         // مفتاح الحماية الحقيقي في قاعدة البيانات (RLS). المفتاح ده publishable وعلني بطبيعته.
         const KEY_FIELDS = {
-            core: ['bookings', 'suppliers', 'services', 'companies', 'retailCustomers', 'ticketInventory', 'currentAccountLedger', 'currencies', 'umrahGroups', 'vouchers'],
+            core: ['bookings', 'suppliers', 'services', 'companies', 'retailCustomers', 'ticketInventory', 'currentAccountLedger', 'currencies', 'umrahGroups', 'vouchers', 'tombstones'],
             settings: ['companyProfile', 'taxSettings'],
             team: ['staff'],
             bank: ['bankAccounts', 'cashDrawers'],
@@ -12137,6 +12153,35 @@ body.printing-voucher{background:#fff !important}
             (state.ticketInventory || []).forEach(t => { const e = map['t:' + t.id]; if (e && e.netCost !== undefined) t.netCost = e.netCost; });
         }
 
+        // أرقام السندات لازم تفضل فريدة بعد الدمج: الأقدم بيحتفظ برقمه، والمكرر بياخد الرقم اللي بعده
+        function ensureUniqueVoucherNos() {
+            const vs = state.vouchers || [];
+            if (vs.length < 2) return 0;
+            let maxR = 0, maxP = 0;
+            vs.forEach(v => {
+                const m = /^(RCV|PAY)-(\d+)$/.exec(String(v.no || ''));
+                if (!m) return;
+                const n = parseInt(m[2], 10) || 0;
+                if (m[1] === 'RCV') maxR = Math.max(maxR, n); else maxP = Math.max(maxP, n);
+            });
+            const seen = {};
+            let fixed = 0;
+            vs.slice().sort((a, b) => new Date(a.at || a.date || 0) - new Date(b.at || b.date || 0)).forEach(v => {
+                const no = String(v.no || '');
+                const m = /^(RCV|PAY)-(\d+)$/.exec(no);
+                if (!m) return;
+                if (!seen[no]) { seen[no] = v.id; return; }
+                let n;
+                if (m[1] === 'RCV') { maxR += 1; n = maxR; state.voucherSeqReceipt = Math.max(Number(state.voucherSeqReceipt || 0), n); }
+                else { maxP += 1; n = maxP; state.voucherSeqPayment = Math.max(Number(state.voucherSeqPayment || 0), n); }
+                v.renumberedFrom = no;
+                v.no = m[1] + '-' + String(n).padStart(4, '0');
+                seen[v.no] = v.id;
+                fixed += 1;
+            });
+            return fixed;
+        }
+
         function applyKeyPayload(key, payload) {
             if (!payload || typeof payload !== 'object') return;
             isApplyingRemoteState = true;
@@ -12144,8 +12189,9 @@ body.printing-voucher{background:#fff !important}
                 if (key === 'profit') {
                     applyProfitMap(payload);
                 } else {
-                    (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = payload[f]; });
-                    if (key === 'core') rememberIds();
+                    if (payload.tombstones && typeof payload.tombstones === 'object') state.tombstones = Object.assign({}, state.tombstones || {}, payload.tombstones);
+                    (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = Array.isArray(payload[f]) ? filterTombstoned(f, payload[f]) : payload[f]; });
+                    if (key === 'core') { rememberIds(); ensureUniqueVoucherNos(); }
                     if (key === 'core' && myRoleCan(KEY_READ, 'profit') && lastProfitMap) applyProfitMap(lastProfitMap);
                 }
             } finally { isApplyingRemoteState = false; }
@@ -12172,8 +12218,25 @@ body.printing-voucher{background:#fff !important}
             cloudPushTimer = setTimeout(() => { pushAllStateToCloud(false); }, 350);
         }
 
+        // 🗑️ شواهد الحذف: السجل المحذوف بيتسجل بشاهدة عشان الدمج ما يرجّعهوش من السيرفر
+        function markDeleted(field, id) {
+            if (id === undefined || id === null) return;
+            if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
+            state.tombstones[field + ':' + id] = Date.now();
+        }
+        function isTombstoned(field, id) {
+            const t = state.tombstones || {};
+            return id !== undefined && id !== null && t[field + ':' + id] !== undefined;
+        }
+        function filterTombstoned(field, list) {
+            if (!Array.isArray(list)) return list;
+            const t = state.tombstones || {};
+            if (!Object.keys(t).length) return list;
+            return list.filter(rec => !(rec && typeof rec === 'object' && rec.id !== undefined && t[field + ':' + rec.id] !== undefined));
+        }
+
         // دمج سجلات الموظفين بدل "آخر واحد يحفظ يكسب": سجلات السيرفر اللي مش عندنا بتفضل، والسجل اللي عندنا يكسب لو نفس الـ id
-        function mergeRecordLists(serverList, localList) {
+        function mergeRecordLists(field, serverList, localList) {
             const out = [];
             const seen = {};
             const push = (rec) => {
@@ -12184,7 +12247,7 @@ body.printing-voucher{background:#fff !important}
             };
             (Array.isArray(serverList) ? serverList : []).forEach(push);
             (Array.isArray(localList) ? localList : []).forEach(push);
-            return out;
+            return filterTombstoned(field, out);
         }
 
         function mergeKeyPayload(key, serverPayload, localPayload) {
@@ -12192,7 +12255,7 @@ body.printing-voucher{background:#fff !important}
             (KEY_FIELDS[key] || []).forEach(f => {
                 const s = serverPayload ? serverPayload[f] : undefined;
                 const l = localPayload ? localPayload[f] : undefined;
-                if (Array.isArray(s) || Array.isArray(l)) merged[f] = mergeRecordLists(s, l);
+                if (Array.isArray(s) || Array.isArray(l)) merged[f] = mergeRecordLists(f, s, l);
                 else if (l !== undefined) merged[f] = l;
                 else if (s !== undefined) merged[f] = s;
             });
@@ -12200,10 +12263,12 @@ body.printing-voucher{background:#fff !important}
         }
 
         function applyMergedPayload(key, payload) {
-            (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = payload[f]; });
+            if (payload.tombstones && typeof payload.tombstones === 'object') state.tombstones = Object.assign({}, state.tombstones || {}, payload.tombstones);
+            (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = Array.isArray(payload[f]) ? filterTombstoned(f, payload[f]) : payload[f]; });
             // الدمج بيرجّع نسخة من غير التكلفة والربح (مفتاح profit منفصل)، فلازم نرجّعهم فورًا
             if (key === 'core') {
                 rememberIds();
+                ensureUniqueVoucherNos();
                 if (myRoleCan(KEY_READ, 'profit') && lastProfitMap) applyProfitMap(lastProfitMap);
             }
         }
@@ -12241,6 +12306,17 @@ body.printing-voucher{background:#fff !important}
                     }, { onConflict: 'tenant_id,key' });
                     if (error) throw error;
                     lastSynced[key] = str;
+                }
+                // أعلى رقم سند مستخدم بيتسجل على السيرفر، فأي جهاز جديد يبدأ بعده
+                if (myRoleCan(KEY_WRITE, 'core')) {
+                    try {
+                        const maxNoOf = (prefix) => (state.vouchers || []).reduce((m, v) => {
+                            const mm = new RegExp('^' + prefix + '-(\\d+)$').exec(String(v.no || ''));
+                            return mm ? Math.max(m, parseInt(mm[1], 10) || 0) : m;
+                        }, 0);
+                        await sb.rpc('bump_voucher_seq', { p_type: 'receipt', p_to: maxNoOf('RCV') });
+                        await sb.rpc('bump_voucher_seq', { p_type: 'payment', p_to: maxNoOf('PAY') });
+                    } catch (e) { console.warn('voucher seq bump:', e && e.message); }
                 }
                 // التكلفة والربح: نحافظ على اللي عندنا + اللي في السيرفر + اللي في الذاكرة
                 const pm = Object.assign({}, lastProfitMap || {}, pmBefore, buildProfitMap());
@@ -12296,6 +12372,13 @@ body.printing-voucher{background:#fff !important}
                 if (got[k]) { applyKeyPayload(k, got[k]); lastSynced[k] = JSON.stringify(buildKeyPayload(k)); }
             });
             if (got.profit) { applyKeyPayload('profit', got.profit); lastSynced.profit = JSON.stringify(buildProfitMap()); }
+            try {
+                const seqRes = await sb.rpc('get_voucher_seq');
+                if (!seqRes.error && seqRes.data) {
+                    state.voucherSeqReceipt = Math.max(Number(state.voucherSeqReceipt || 0), Number(seqRes.data.RCV || 0));
+                    state.voucherSeqPayment = Math.max(Number(state.voucherSeqPayment || 0), Number(seqRes.data.PAY || 0));
+                }
+            } catch (e) { console.warn('voucher seq load:', e && e.message); }
             // الأقسام اللي مش من صلاحية الدور ما تظهرش أي بيانات
             Object.keys(KEY_FIELDS).forEach(k => {
                 if (!myRoleCan(KEY_READ, k)) (KEY_FIELDS[k] || []).forEach(f => { state[f] = Array.isArray(state[f]) ? [] : {}; });
