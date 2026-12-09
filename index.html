@@ -721,6 +721,25 @@ body.printing-voucher{background:#fff !important}
     #view-reports .text-2xl, #view-reports .text-3xl { font-size: 16px !important; }
 }
 </style>
+<script>
+// الوضع الليلي كان بيطبع خلفية غامقة رغم قواعد الطباعة، فبنشيل الكلاس قبل الطباعة ونرجعه بعدها
+(function () {
+    var _printWasDark = false;
+    function _printStart() {
+        _printWasDark = document.documentElement.classList.contains('dark');
+        if (_printWasDark) document.documentElement.classList.remove('dark');
+    }
+    function _printEnd() {
+        if (_printWasDark) { document.documentElement.classList.add('dark'); _printWasDark = false; }
+    }
+    window.addEventListener('beforeprint', _printStart);
+    window.addEventListener('afterprint', _printEnd);
+    try {
+        var _mq = window.matchMedia && window.matchMedia('print');
+        if (_mq && _mq.addEventListener) _mq.addEventListener('change', function (e) { e.matches ? _printStart() : _printEnd(); });
+    } catch (e) {}
+})();
+</script>
 </head>
 <body class="bg-slate-100 min-h-screen flex overflow-x-hidden antialiased">
 
