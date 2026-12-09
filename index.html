@@ -5708,6 +5708,10 @@ body.printing-voucher{background:#fff !important}
             const desc = document.getElementById('btDesc').value;
 
             if (!(amount > 0)) { alert('اكتب مبلغ صحيح أكبر من صفر.'); return; }
+            if (type !== 'deposit' && !staffPermsForRole(myProfile ? myProfile.role : 'admin').withdraw) {
+                alert('السحب من الخزائن والبنوك مش مسموح لدورك. صاحب الحساب يقدر يسمح بيه من شاشة صلاحيات فريق العمل.');
+                return;
+            }
 
             const bank = state.bankAccounts.find(b => b.id === bankId);
             if (bank) {
@@ -6173,8 +6177,12 @@ body.printing-voucher{background:#fff !important}
             const desc = (document.getElementById('vDesc') || {}).value || '';
 
             const myPerms = staffPermsForRole(myProfile ? myProfile.role : 'admin');
-            if (type === 'payment' && !myPerms.voucher) {
-                alert('سند الصرف من صلاحية المدير أو المحاسب فقط. حسابك يقدر يسجل سندات قبض بس.');
+            if (myPerms.voucher === 'none') {
+                alert('السندات المالية مش مسموحة لدورك. صاحب الحساب هو اللي بيحدد ده من شاشة صلاحيات فريق العمل.');
+                return;
+            }
+            if (type === 'payment' && myPerms.voucher !== 'full') {
+                alert('سند الصرف مش مسموح لدورك — تقدر تسجل سندات قبض بس. صاحب الحساب يقدر يسمح بيه من شاشة الصلاحيات.');
                 return;
             }
 
@@ -11078,19 +11086,63 @@ body.printing-voucher{background:#fff !important}
 
         // 👥 STAFF & PERMISSIONS (CRUD & RBAC)
         // الصلاحيات الحقيقية لكل دور — نفس خريطة KEY_READ / KEY_WRITE اللي السيرفر (RLS + RPC) بينفذها
+        // صلاحيات كل دور: صاحب الحساب (admin) هو اللي بيحددها من شاشة صلاحيات فريق العمل،
+        // والسيرفر بينفذها كمان (my_perm) فمش بتتغير من المتصفح.
+        const ROLE_PERM_DEFAULTS = {
+            admin:      { booking: 'full',  profit: true,  voucher: 'full',    collect: true },
+            accountant: { booking: 'full',  profit: false, voucher: 'full',    collect: true },
+            ticketing:  { booking: 'air',   profit: false, voucher: 'deposit', collect: true },
+            umrah:      { booking: 'hotel', profit: false, voucher: 'deposit', collect: true },
+            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true }
+        };
+        function rolePerms(role) {
+            const d = ROLE_PERM_DEFAULTS[role] || ROLE_PERM_DEFAULTS.ticketing;
+            const c = (state.rolePerms && state.rolePerms[role]) || {};
+            return Object.assign({}, d, c);
+        }
+        function isPermsOwner() { return !myProfile || myProfile.role === 'admin'; }
         function staffPermsForRole(role) {
-            const canProfit = role === 'admin';
-            const canAccounting = role === 'admin' || role === 'accountant';
+            const p = rolePerms(role);
+            const bookingText = p.booking === 'air' ? '✓ طيران فقط'
+                : p.booking === 'hotel' ? '✓ فنادق وعمرة فقط'
+                : p.booking === 'view' ? 'عرض الحجوزات فقط'
+                : p.booking === 'none' ? '✕ معطل'
+                : '✓ كامل (جميع الخدمات)';
+            const voucherText = p.voucher === 'full' ? '✓ متاح كامل'
+                : p.voucher === 'deposit' ? '✓ استلام عربون فقط' : '🔒 محجوب';
             return {
-                profit: canProfit,
-                voucher: canAccounting,
-                bank: role === 'admin',
-                bookingText: role === 'ticketing' ? '✓ طيران فقط'
-                    : role === 'umrah' ? '✓ فنادق وعمرة فقط'
-                    : '✓ كامل (جميع الخدمات)',
-                profitText: canProfit ? '✓ متاح كامل' : '🔒 محجوب للموظف',
-                voucherText: canAccounting ? '✓ متاح كامل' : '🔒 محجوب'
+                booking: p.booking,
+                profit: !!p.profit,
+                voucher: p.voucher,
+                withdraw: p.voucher === 'full',
+                collect: p.collect !== false,
+                bookingText: bookingText,
+                profitText: p.profit ? '✓ متاح كامل' : '🔒 محجوب للموظف',
+                voucherText: voucherText
             };
+        }
+        const BOOKING_PERM_CODES = { '✓ كامل (جميع الخدمات)': 'full', '✓ طيران فقط': 'air', '✓ فنادق وعمرة فقط': 'hotel', 'عرض الحجوزات فقط': 'view', '✕ معطل': 'none' };
+        const VOUCHER_PERM_CODES = { '✓ متاح كامل': 'full', '✓ استلام عربون فقط': 'deposit', '🔒 محجوب': 'none' };
+        async function loadRolePerms() {
+            if (!sb || !myProfile) return;
+            try {
+                const { data, error } = await sb.from('role_perms').select('role,perms');
+                if (error) throw error;
+                const m = {};
+                (data || []).forEach(r => { if (r && r.role) m[r.role] = r.perms || {}; });
+                state.rolePerms = m;
+            } catch (e) { console.warn('role perms not loaded:', e.message || e); }
+        }
+        function saveRolePerms(role, patch) {
+            if (!role || !isPermsOwner()) return;
+            const next = Object.assign({}, rolePerms(role), patch);
+            next.withdraw = next.voucher === 'full';
+            state.rolePerms = state.rolePerms || {};
+            state.rolePerms[role] = next;
+            if (sb && myProfile) {
+                sb.from('role_perms').upsert({ tenant_id: myProfile.tenant_id, role: role, perms: next, updated_at: new Date().toISOString() }, { onConflict: 'tenant_id,role' })
+                    .then(r => { if (r.error) console.warn('role perms save failed:', r.error.message); });
+            }
         }
 
         // شاشة الصلاحيات بتعرض اللي الدور مسموح له بيه فعلاً، والحقول بتتظبط من الدور نفسه
@@ -11098,16 +11150,17 @@ body.printing-voucher{background:#fff !important}
             const roleEl = document.getElementById('stfRoleKey');
             const p = staffPermsForRole((roleEl && roleEl.value) || 'ticketing');
             const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfVoucherPerm: p.voucherText };
+            const canEdit = isPermsOwner();
             Object.keys(map).forEach(id => {
                 const el = document.getElementById(id);
                 if (!el) return;
                 if ([...el.options].some(o => o.value === map[id])) el.value = map[id];
-                el.disabled = true;
+                el.disabled = !canEdit;
             });
             const hint = document.getElementById('stfPermHint');
             if (hint) hint.innerText = document.documentElement.lang === 'en'
-                ? 'Permissions follow the role above and are enforced on the server.'
-                : 'الصلاحيات بتتنفذ على السيرفر حسب الدور اللي فوق.';
+                ? (canEdit ? 'These are the permissions of the role above and apply to everyone in it.' : 'Permissions are set by the account owner.')
+                : (canEdit ? 'دي صلاحيات الدور اللي فوق وبتتطبق على كل الموظفين بنفس الدور.' : 'الصلاحيات بيحددها صاحب الحساب.');
         }
 
         function renderStaffTable() {
@@ -11273,6 +11326,14 @@ body.printing-voucher{background:#fff !important}
                 voucherPerm,
                 status
             };
+
+            if (isPermsOwner()) {
+                saveRolePerms(role, {
+                    booking: BOOKING_PERM_CODES[bookingPerm] || 'full',
+                    profit: profitPerm === '✓ متاح كامل',
+                    voucher: VOUCHER_PERM_CODES[voucherPerm] || 'deposit'
+                });
+            }
 
             let isCurrentOrAdmin = false;
             if (idx !== '') {
@@ -12559,6 +12620,7 @@ body.printing-voucher{background:#fff !important}
             const { data: prof, error } = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
             if (error || !prof || !prof.active) return false;
             myProfile = prof;
+            await loadRolePerms();
             state.clients = [];
             let got;
             try { got = await pullAllStateFromCloud(); }
