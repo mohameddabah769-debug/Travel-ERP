@@ -54,7 +54,7 @@ def manage_users():
         data = request.get_json() or {}
         username = data.get("username")
         full_name = data.get("full_name")
-        password = data.get("password", "1234")
+        password = data.get("password", "")
         role = data.get("role", "ticketing")
         email = data.get("email")
 

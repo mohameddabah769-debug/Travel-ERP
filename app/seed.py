@@ -4,7 +4,12 @@ from app.models import (
     User, Client, Supplier, Booking, Installment,
     TreasuryTransaction, OperatingExpense, AuditLog
 )
+import os, secrets
 from app.auth import hash_password
+
+def _seed_password():
+    # no default password: set SEED_PASSWORD or a random one is used
+    return os.getenv("SEED_PASSWORD") or secrets.token_urlsafe(12)
 
 def seed_database():
     """Seed initial realistic data for travel agency ERP."""
@@ -25,7 +30,7 @@ def seed_database():
                 username="admin",
                 full_name="أحمد شريف",
                 email="a.sherif@sanadtravel.com",
-                password_hash=hash_password("1234"),
+                password_hash=hash_password(_seed_password()),
                 role="admin",
                 role_label="مدير النظام (Super Admin)",
                 avatar="👑"
@@ -34,7 +39,7 @@ def seed_database():
                 username="reham",
                 full_name="ريهام إبراهيم",
                 email="reham@sanadtravel.com",
-                password_hash=hash_password("1234"),
+                password_hash=hash_password(_seed_password()),
                 role="ticketing",
                 role_label="موظف حجز طيران",
                 avatar="✈️"
@@ -43,7 +48,7 @@ def seed_database():
                 username="elgohary",
                 full_name="محمود الجوهري",
                 email="elgohary@sanadtravel.com",
-                password_hash=hash_password("1234"),
+                password_hash=hash_password(_seed_password()),
                 role="umrah",
                 role_label="مسؤول برامج عمرة وحج",
                 avatar="🕋"
@@ -52,7 +57,7 @@ def seed_database():
                 username="tareq",
                 full_name="أ. طارق ممدوح",
                 email="tareq@sanadtravel.com",
-                password_hash=hash_password("1234"),
+                password_hash=hash_password(_seed_password()),
                 role="accountant",
                 role_label="رئيس الحسابات والضرائب",
                 avatar="💼"
