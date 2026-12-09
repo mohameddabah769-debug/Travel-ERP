@@ -14,35 +14,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Supabase Cloud Database SDK v2 -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        navy: {
-                            800: '#0f172a',
-                            900: '#091e42',
-                            950: '#020617',
-                        },
-                        gold: {
-                            400: '#fbbf24',
-                            500: '#f59e0b',
-                            600: '#d97706',
-                            700: '#b45309',
-                        }
-                    },
-                    fontFamily: {
-                        cairo: ['Cairo', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind CSS (built locally — no CDN runtime) -->
+    <link rel="stylesheet" href="tailwind.css">
     <style>
         html, body { overflow-x: hidden; max-width: 100vw; }
         body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; color: #1e293b; transition: background-color 0.25s ease, color 0.25s ease; }
@@ -2435,30 +2408,6 @@ body.printing-voucher{background:#fff !important}
                         </div>
                     </div>
 
-                    <!-- بيانات تجريبية (تينانت تجريبي فقط) -->
-                    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xs border border-amber-200 dark:border-amber-900/50 space-y-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-500/20 flex items-center justify-center text-xl shrink-0">
-                                <i class="fa-solid fa-flask"></i>
-                            </div>
-                            <div>
-                                <h4 class="font-black text-base text-slate-900 dark:text-slate-100">بيانات تجريبية للعرض</h4>
-                                <p class="text-xs text-slate-500 mt-0.5">بتحمّل بيانات نموذجية للتجربة والتدريب. متاحة للمدير فقط، وبتشتغل على تينانت تجريبي مخصص مش على تينانت العميل.</p>
-                            </div>
-                        </div>
-                        <div id="demoTenantStatus" class="text-[11px] font-bold text-slate-500">—</div>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="loadDemoData()" class="bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs px-4 py-2.5 rounded-xl transition shadow-sm cursor-pointer flex items-center gap-2">
-                                <i class="fa-solid fa-download"></i>
-                                <span>تحميل بيانات تجريبية</span>
-                            </button>
-                            <button type="button" onclick="clearDemoData()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2.5 rounded-xl transition cursor-pointer flex items-center gap-2">
-                                <i class="fa-solid fa-eraser"></i>
-                                <span>مسح البيانات التجريبية</span>
-                            </button>
-                        </div>
-                    </div>
-
                     <!-- Master Excel Backup Card -->
                     <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200 dark:border-slate-800 space-y-4">
                         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 dark:border-slate-800 pb-5">
@@ -2614,21 +2563,6 @@ body.printing-voucher{background:#fff !important}
                             </div>
                             <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                                 يقوم بتصفير الحجوزات، مبيعات تذاكر المكتب، السندات المالية، وأرصدة الديون والخزائن إلى صفر، مع <strong>الاحتفاظ الكامل</strong> ببيانات الشركات، العملاء، الموردين، باقات الخدمات، ترخيص الشركة، العملات، والموظفين.
-                            </p>
-                        </div>
-                    </div>
-                </label>
-
-                <!-- Option B: Factory Reset to Demo Sample Data -->
-                <label onclick="selectResetOption('demo')" id="resetOptLabel-demo" class="block p-3.5 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 cursor-pointer transition hover:border-slate-300 dark:hover:border-slate-700">
-                    <div class="flex items-start gap-3">
-                        <input type="radio" name="resetMode" id="resetRadio-demo" value="demo" class="mt-1 accent-gold-600 cursor-pointer">
-                        <div class="text-xs">
-                            <div class="font-black text-slate-900 dark:text-slate-100">
-                                استعادة البيانات التجريبية الافتراضية (إعادة ضبط المصنع - Demo Mode)
-                            </div>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                                استرجاع قاعدة البيانات النموذجية الأولية بكافة عينات الحجوزات، التذاكر، كشوف الحسابات، والشركات والموردين التجريبيين.
                             </p>
                         </div>
                     </div>
@@ -4348,6 +4282,33 @@ body.printing-voucher{background:#fff !important}
                         <span class="font-black text-sm text-rose-400 font-mono" id="vouchRemaining">0 ج.م (خالص المسدد)</span>
                     </div>
                 </div>
+
+                <!-- Tax Breakdown: VAT / WHT -->
+                <div id="vouchTaxBox" class="hidden bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-2xl p-4 text-xs">
+                    <div class="font-black text-amber-800 dark:text-amber-300 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-receipt"></i>
+                        <span>البيان الضريبي للفاتورة</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                        <div class="bg-white/70 dark:bg-slate-900/40 rounded-xl p-2 border border-amber-200/60 dark:border-amber-900/40">
+                            <div class="text-[10px] text-slate-500 font-bold">الصافي قبل الضريبة</div>
+                            <div class="font-black font-mono" id="vouchTaxBase">—</div>
+                        </div>
+                        <div class="bg-white/70 dark:bg-slate-900/40 rounded-xl p-2 border border-amber-200/60 dark:border-amber-900/40">
+                            <div class="text-[10px] text-slate-500 font-bold" id="vouchTaxVatLabel">ض.ق.م</div>
+                            <div class="font-black font-mono text-amber-700 dark:text-amber-400" id="vouchTaxVat">—</div>
+                        </div>
+                        <div class="bg-white/70 dark:bg-slate-900/40 rounded-xl p-2 border border-amber-200/60 dark:border-amber-900/40">
+                            <div class="text-[10px] text-slate-500 font-bold" id="vouchTaxWhtLabel">خصم وإضافة</div>
+                            <div class="font-black font-mono text-rose-600" id="vouchTaxWht">—</div>
+                        </div>
+                        <div class="bg-white/70 dark:bg-slate-900/40 rounded-xl p-2 border border-amber-200/60 dark:border-amber-900/40">
+                            <div class="text-[10px] text-slate-500 font-bold">الإجمالي شامل الضريبة</div>
+                            <div class="font-black font-mono" id="vouchTaxTotal">—</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-[10px] text-slate-500 font-bold" id="vouchTaxNote">الأسعار شاملة ض.ق.م — الخصم والإضافة بيتحسم من السداد ويُورَّد لمصلحة الضرائب.</div>
+                </div>
             </div>
 
             <!-- Modal Footer Controls -->
@@ -4596,644 +4557,7 @@ body.printing-voucher{background:#fff !important}
         // أمان: مفيش جلسة محفوظة بتدخل لوحدها. كل زيارة تبدأ من بوابة الدخول بكلمة مرور الموظف.
         try { localStorage.removeItem('sanad_enterprise_user'); } catch (e) {}
         // بيانات العرض التجريبي — مش بتتحمّل في أي شركة تلقائيًا. المدير بس اللي يقدر يحمّلها.
-        const DEMO_DATA = {
-            user: null,
-            umrahGroups: [],
-            totalSales: 245000,
-            totalProfit: 42500,
-            bookings: safeJsonParse('alharamain_bookings', [
-                {
-                    id: 1,
-                    pnr: 'MS-9014',
-                    client: 'شركة النور للتجارة والتوريدات',
-                    clientPhone: '01099887711',
-                    service: 'تذكرة طيران (القاهرة - دبي ذهاب وعودة)',
-                    fromTo: 'القاهرة - دبي ذهاب وعودة',
-                    travelDate: '2026-11-28',
-                    tripStatus: 'مؤكد',
-                    supplier: 'مصر للطيران (EgyptAir)',
-                    sell: 18500,
-                    cost: 16000,
-                    paid: 18500,
-                    currency: 'ج.م',
-                    profit: 2500,
-                },
-                {
-                    id: 2,
-                    pnr: 'UMR-2026',
-                    client: 'الحاج عبد الله السعيد',
-                    clientPhone: '01122334455',
-                    service: 'برنامج عمرة VIP - 14 يوم (المولد النبوي)',
-                    fromTo: 'القاهرة - جدة / مكة المكرمة',
-                    travelDate: '2026-12-05',
-                    tripStatus: 'مؤكد',
-                    supplier: 'شركة دار الإيمان (مكة)',
-                    sell: 4200,
-                    cost: 3550,
-                    paid: 4200,
-                    currency: 'ريال',
-                    profit: 650,
-                },
-                {
-                    id: 3,
-                    pnr: 'HTL-4421',
-                    client: 'د. سارة المنشاوي',
-                    clientPhone: '01244556677',
-                    service: 'حجز فندق ريكسوس شرم الشيخ (4 ليالي All-Inclusive)',
-                    fromTo: 'القاهرة - شرم الشيخ',
-                    travelDate: '2026-12-10',
-                    tripStatus: 'مكتمل',
-                    supplier: 'مجموعة ريكسوس',
-                    sell: 24000,
-                    cost: 20800,
-                    paid: 20000,
-                    currency: 'ج.م',
-                    profit: 3200,
-                },
-                {
-                    id: 4,
-                    pnr: 'DXB-5510',
-                    client: 'شركة الفارس للاستيراد',
-                    clientPhone: '01533221100',
-                    service: 'بكج سياحة دبي (تأشيرة + فندق 4 نجوم)',
-                    fromTo: 'القاهرة - دبي',
-                    travelDate: '2026-12-18',
-                    tripStatus: 'قيد الانتظار',
-                    supplier: 'ترافيل وان (دبي)',
-                    sell: 35000,
-                    cost: 30000,
-                    paid: 25000,
-                    currency: 'ج.م',
-                    profit: 5000,
-                }
-            ]),
-            clients: [
-                { name: 'مجموعة الأهرام تورز', phone: '01187654321', sales: '50,000 ج.م', paid: '35,000 ج.م', due: '15,000 ج.م' },
-                { name: 'الحاج عبد الله السعيد', phone: '01244556677', sales: '28,000 ج.م', paid: '20,000 ج.م', due: '8,000 ج.م' },
-                { name: 'شركة الفارس للاستيراد', phone: '01599887766', sales: '42,000 ج.م', paid: '33,800 ج.م', due: '8,200 ج.م' },
-                { name: 'شركة النور للتجارة', phone: '01012345678', sales: '18,500 ج.م', paid: '18,500 ج.م', due: '0 ج.م' }
-            ],
-            companies: safeJsonParse('alharamain_companies', [
-                {
-                    id: 'comp_1',
-                    code: 'CORP-101',
-                    name: 'مجموعة الأهرام تورز للسياحة',
-                    type: 'وكيل فرعي B2B',
-                    phone: '01187654321',
-                    creditLimit: 100000,
-                    termsDays: 30,
-                    currency: 'ج.م',
-                    sales: 50000,
-                    paid: 35000,
-                    due: 15000
-                },
-                {
-                    id: 'comp_2',
-                    code: 'CORP-102',
-                    name: 'شركة الفارس للاستيراد والتصدير',
-                    type: 'حساب شركة (Corporate)',
-                    phone: '01599887766',
-                    creditLimit: 80000,
-                    termsDays: 45,
-                    currency: 'ج.م',
-                    sales: 42000,
-                    paid: 33800,
-                    due: 8200
-                },
-                {
-                    id: 'comp_3',
-                    code: 'CORP-103',
-                    name: 'شركة النور للتجارة والمقاولات',
-                    type: 'حساب شركة (Corporate)',
-                    phone: '01012345678',
-                    creditLimit: 50000,
-                    termsDays: 15,
-                    currency: 'ج.م',
-                    sales: 18500,
-                    paid: 18500,
-                    due: 0
-                }
-            ]),
-            retailCustomers: safeJsonParse('alharamain_retail_customers', [
-                {
-                    id: 'cust_1',
-                    code: 'CUST-5001',
-                    name: 'الحاج عبد الله السعيد',
-                    phone: '01244556677',
-                    passport: 'A12894562 / 27508120102589',
-                    tripType: 'برنامج عمرة رجب VIP - 14 يوم',
-                    total: 28000,
-                    paid: 20000,
-                    due: 8000,
-                    dueDate: '2026-12-05'
-                },
-                {
-                    id: 'cust_2',
-                    code: 'CUST-5002',
-                    name: 'د. محمود حسن خليل',
-                    phone: '01099884433',
-                    passport: 'A24519873 / 28203150101478',
-                    tripType: 'تذكرة طيران دبي ذهاب وعودة',
-                    total: 18500,
-                    paid: 18500,
-                    due: 0,
-                    dueDate: '-'
-                },
-                {
-                    id: 'cust_3',
-                    code: 'CUST-5003',
-                    name: 'أ. سارة المنشاوي',
-                    phone: '01122334455',
-                    passport: 'A31256987 / 29011220109865',
-                    tripType: 'فندق ريكسوس شرم الشيخ + ليموزين',
-                    total: 24000,
-                    paid: 14000,
-                    due: 10000,
-                    dueDate: '2026-11-30'
-                }
-            ]),
-            currentAccountLedger: safeJsonParse('alharamain_account_ledger', [
-                {
-                    id: 'led_1',
-                    partyType: 'COMPANY',
-                    partyId: 'comp_1',
-                    partyName: 'مجموعة الأهرام تورز للسياحة',
-                    date: '2026-11-18 10:30',
-                    docType: 'فاتورة تذاكر مبيعات B2B',
-                    docRef: 'INV-B2B-1049',
-                    cur: 'ج.م',
-                    fxRate: 1.0,
-                    debitOriginal: 35000,
-                    creditOriginal: 0,
-                    debitBase: 35000,
-                    creditBase: 0,
-                    balanceAfterBase: 35000,
-                    notes: 'حجز 3 تذاكر طيران جدة والمدينة'
-                },
-                {
-                    id: 'led_2',
-                    partyType: 'COMPANY',
-                    partyId: 'comp_1',
-                    partyName: 'مجموعة الأهرام تورز للسياحة',
-                    date: '2026-11-20 14:15',
-                    docType: 'سند تحصيل نقدية وبنك',
-                    docRef: 'REC-2026-088',
-                    cur: 'ج.م',
-                    fxRate: 1.0,
-                    debitOriginal: 0,
-                    creditOriginal: 20000,
-                    debitBase: 0,
-                    creditBase: 20000,
-                    balanceAfterBase: 15000,
-                    notes: 'تحويل بنكي عبر البنك الأهلي المصري'
-                },
-                {
-                    id: 'led_3',
-                    partyType: 'COMPANY',
-                    partyId: 'comp_2',
-                    partyName: 'شركة الفارس للاستيراد والتصدير',
-                    date: '2026-11-15 11:00',
-                    docType: 'فاتورة تذاكر وفنادق دبي',
-                    docRef: 'INV-B2B-1038',
-                    cur: 'دولار',
-                    fxRate: 49.50,
-                    debitOriginal: 848.48,
-                    creditOriginal: 0,
-                    debitBase: 42000,
-                    creditBase: 0,
-                    balanceAfterBase: 42000,
-                    notes: 'بكج مؤتمر دبي التجاري'
-                },
-                {
-                    id: 'led_4',
-                    partyType: 'COMPANY',
-                    partyId: 'comp_2',
-                    partyName: 'شركة الفارس للاستيراد والتصدير',
-                    date: '2026-11-19 16:20',
-                    docType: 'سند سداد دفعة جارية',
-                    docRef: 'REC-2026-079',
-                    cur: 'ج.م',
-                    fxRate: 1.0,
-                    debitOriginal: 0,
-                    creditOriginal: 33800,
-                    debitBase: 0,
-                    creditBase: 33800,
-                    balanceAfterBase: 8200,
-                    notes: 'سداد بشيك بنك CIB معتمد'
-                },
-                {
-                    id: 'led_5',
-                    partyType: 'SUPPLIER',
-                    partyId: 'sup_1',
-                    partyName: 'مصر للطيران (EgyptAir)',
-                    date: '2026-11-21 09:10',
-                    docType: 'مطالبة تذاكر وإصدار GDS',
-                    docRef: 'GDS-MS-8812',
-                    cur: 'ج.م',
-                    fxRate: 1.0,
-                    debitOriginal: 0,
-                    creditOriginal: 18500,
-                    debitBase: 0,
-                    creditBase: 18500,
-                    balanceAfterBase: -18500,
-                    notes: 'تسوية حجز PNR: MS-9014'
-                }
-            ]),
-            ticketInventory: safeJsonParse('alharamain_ticket_inventory', [
-                {
-                    id: 'inv_1',
-                    ticketNumber: '077-2489110021',
-                    pnr: 'MS-9014',
-                    routing: 'القاهرة - دبي - القاهرة (CAI-DXB-CAI)',
-                    airline: 'مصر للطيران (EgyptAir)',
-                    supplier: 'مصر للطيران (EgyptAir)',
-                    netCost: 16000,
-                    sellPrice: 18500,
-                    cur: 'ج.م',
-                    passenger: 'شركة النور للتجارة (م. أحمد)',
-                    status: 'Issued_Sold',
-                    statusLabel: 'مباعة ومصدرة',
-                    date: '2026-11-22'
-                },
-                {
-                    id: 'inv_2',
-                    ticketNumber: '065-9921443311',
-                    pnr: 'SV-4412',
-                    routing: 'القاهرة - جدة - القاهرة (CAI-JED-CAI)',
-                    airline: 'الخطوط السعودية (Saudia)',
-                    supplier: 'الخطوط السعودية (Saudia)',
-                    netCost: 3550,
-                    sellPrice: 4200,
-                    cur: 'ريال',
-                    passenger: 'الحاج عبد الله السعيد',
-                    status: 'Issued_Sold',
-                    statusLabel: 'مباعة ومصدرة',
-                    date: '2026-11-22'
-                },
-                {
-                    id: 'inv_3',
-                    ticketNumber: '077-3311884422',
-                    pnr: 'MS-8850',
-                    routing: 'القاهرة - الرياض (CAI-RUH)',
-                    airline: 'مصر للطيران (EgyptAir)',
-                    supplier: 'مصر للطيران (EgyptAir)',
-                    netCost: 11200,
-                    sellPrice: 13500,
-                    cur: 'ج.م',
-                    passenger: '-',
-                    status: 'In_Stock',
-                    statusLabel: 'متاحة بالعهدة (In Stock)',
-                    date: '2026-11-22'
-                },
-                {
-                    id: 'inv_4',
-                    ticketNumber: '114-8844221100',
-                    pnr: 'FZ-1092',
-                    routing: 'القاهرة - الكويت (CAI-KWI)',
-                    airline: 'فلاي دبي / الجزيرة',
-                    supplier: 'شركة ترافيل وان (دبي)',
-                    netCost: 190,
-                    sellPrice: 240,
-                    cur: 'دينار',
-                    passenger: '-',
-                    status: 'In_Stock',
-                    statusLabel: 'متاحة بالعهدة (In Stock)',
-                    date: '2026-11-22'
-                },
-                {
-                    id: 'inv_5',
-                    ticketNumber: '077-5544332211',
-                    pnr: 'MS-7714',
-                    routing: 'القاهرة - إسطنبول (CAI-IST)',
-                    airline: 'مصر للطيران (EgyptAir)',
-                    supplier: 'مصر للطيران (EgyptAir)',
-                    netCost: 14500,
-                    sellPrice: 17200,
-                    cur: 'ج.م',
-                    passenger: '-',
-                    status: 'In_Stock',
-                    statusLabel: 'متاحة بالعهدة (In Stock)',
-                    date: '2026-11-22'
-                }
-            ]),
-            suppliers: safeJsonParse('alharamain_suppliers', [
-                { name: 'مصر للطيران (EgyptAir)', type: 'خطوط طيران GDS', cur: 'ج.م', total: '142,000 ج.م', due: '18,500 ج.م' },
-                { name: 'شركة دار الإيمان للفنادق (مكة)', type: 'فنادق عمرة وحج', cur: 'ريال', total: '38,000 ريال', due: '4,500 ريال' },
-                { name: 'مجموعة ريكسوس للمنتجعات', type: 'فنادق سياحة داخلية', cur: 'ج.م', total: '65,000 ج.م', due: '7,200 ج.م' },
-                { name: 'شركة ترافيل وان (دبي)', type: 'تأشيرات وجولات', cur: 'دولار', total: '6,800 دولار', due: '950 دولار' }
-            ]),
-            bankAccounts: safeJsonParse('alharamain_bank_accounts', [
-                { id: 'nbe', name: 'البنك الأهلي المصري', type: 'حساب جاري رئيسي للشركة', cur: 'ج.م', num: 'EG21000300000000012345678', bal: 485200, activity: '+38,500 ج.م تحصيلات اليوم', icon: 'fa-building-columns', bg: 'from-emerald-950/80 to-slate-900', border: 'border-emerald-500/40', badge: 'bg-emerald-500/20 text-emerald-400' },
-                { id: 'bm', name: 'بنك مصر', type: 'حساب الشركات وسداد الطيران', cur: 'ج.م', num: 'EG98000200000000098765432', bal: 240000, activity: 'سداد تذاكر مصر للطيران', icon: 'fa-landmark', bg: 'from-amber-950/80 to-slate-900', border: 'border-amber-500/40', badge: 'bg-amber-500/20 text-amber-400' },
-                { id: 'alex', name: 'بنك الإسكندرية', type: 'حساب الفروع والتحصيلات النقدية', cur: 'ج.م', num: 'EG12000800000000065432198', bal: 185000, activity: 'إيداعات نقدية فرع الإسكندرية', icon: 'fa-landmark-dome', bg: 'from-sky-950/80 to-slate-900', border: 'border-sky-500/40', badge: 'bg-sky-500/20 text-sky-400' },
-                { id: 'cib', name: 'البنك التجاري الدولي CIB', type: 'حساب العمليات والمدفوعات الكبرى', cur: 'ج.م', num: 'EG45001000000000078912345', bal: 315000, activity: '+18,200 ج.م تحويلات عملاء VIP', icon: 'fa-money-bill-wave', bg: 'from-blue-950/80 to-slate-900', border: 'border-blue-500/40', badge: 'bg-blue-500/20 text-blue-400' },
-                { id: 'ca', name: 'بنك كريدي أجريكول مصر', type: 'حساب الحجوزات وبطاقات الائتمان', cur: 'ج.م', num: 'EG33003400000000043218765', bal: 142000, activity: 'سداد فنادق ومنتجعات سياحية', icon: 'fa-wheat-awn', bg: 'from-teal-950/80 to-slate-900', border: 'border-teal-500/40', badge: 'bg-teal-500/20 text-teal-400' },
-                { id: 'post', name: 'البريد المصري (Egypt Post)', type: 'حساب الحوالات والتحصيل بالمحافظات', cur: 'ج.م', num: 'POS-EG-7788992211', bal: 92400, activity: '+12,500 ج.م حوالات عمرة صعيد مصر', icon: 'fa-envelope-open-text', bg: 'from-emerald-950/80 to-slate-900', border: 'border-emerald-600/40', badge: 'bg-emerald-600/20 text-emerald-300' },
-                { id: 'vfcash', name: 'فودافون كاش (Vodafone Cash)', type: 'محفظة الدفع الإلكتروني والتحصيل الفوري', cur: 'ج.م', num: '01099887766 - تاجر معتمد', bal: 58600, activity: 'تحصيلات حجز تذاكر فورية كاش', icon: 'fa-mobile-screen-button', bg: 'from-red-950/80 to-slate-900', border: 'border-red-500/40', badge: 'bg-red-500/20 text-red-400' }
-            ]),
-            services: safeJsonParse('alharamain_services', [
-                { code: 'TRV-FL-01', name: 'تذكرة طيران دولي (EgyptAir/Saudia)', category: 'طيران GDS', cur: 'ج.م', sell: 18500, cost: 16000, margin: '13.5%', status: 'نشط' },
-                { code: 'TRV-UM-01', name: 'برنامج عمرة VIP - 14 يوم (المولد النبوي)', category: 'حج وعمرة', cur: 'ريال', sell: 4200, cost: 3550, margin: '15.5%', status: 'نشط' },
-                { code: 'TRV-HT-01', name: 'حجز فندق ريكسوس شرم الشيخ (4 ليالي All-Inclusive)', category: 'فنادق وإعاشة', cur: 'ج.م', sell: 24000, cost: 20800, margin: '13.3%', status: 'نشط' },
-                { code: 'TRV-DX-01', name: 'بكج سياحة دبي (تأشيرة + فندق 4 نجوم)', category: 'سياحة خارجية', cur: 'ج.م', sell: 35000, cost: 30000, margin: '14.3%', status: 'نشط' },
-                { code: 'TRV-DOM-01', name: 'رحلة الأقصر وأسوان نايل كروز 5 نجوم', category: 'سياحة داخلية', cur: 'ج.م', sell: 12500, cost: 10200, margin: '18.4%', status: 'نشط' },
-                { code: 'TRV-VS-01', name: 'إصدار تأشيرة سياحية إلكترونية (eVisa)', category: 'تأشيرات ووثائق', cur: 'ج.م', sell: 3500, cost: 2800, margin: '20.0%', status: 'نشط' },
-                { code: 'TRV-TR-01', name: 'نقل سياحي وليموزين مطار القاهرة/الغردقة', category: 'نقل وباصات', cur: 'ج.م', sell: 1800, cost: 1300, margin: '27.7%', status: 'نشط' }
-            ]),
-            chartOfAccounts: safeJsonParse('alharamain_chart_of_accounts', [
-                { code: 'EXP-101', name: 'إيجارات مقرات وفروع الشركة', type: 'مصروفات تشغيلية', nature: 'مدين', tax: 'معفى ضريبياً' },
-                { code: 'EXP-102', name: 'حملات تسويق ودعاية برامج العمرة', type: 'مصروفات تشغيلية', nature: 'مدين', tax: 'خصم أرباح 1%' },
-                { code: 'EXP-103', name: 'رواتب ومكافآت العاملين والمشرفين', type: 'مصروفات إدارية', nature: 'مدين', tax: 'معفى' },
-                { code: 'EXP-104', name: 'فواتير اتصالات وإنترنت ومطبوعات', type: 'مصروفات إدارية', nature: 'مدين', tax: 'قيمة مضافة 14%' },
-                { code: 'EXP-105', name: 'رسوم تأشيرات وبوابات سفر وموانئ', type: 'مصروفات سياحية', nature: 'مدين', tax: 'معفى' },
-                { code: 'REV-201', name: 'عمولات وأرباح تذاكر طيران GDS', type: 'إيرادات نشاط', nature: 'دائن', tax: 'قيمة مضافة 14%' },
-                { code: 'REV-202', name: 'إيرادات برامج الحج والعمرة والزيارة', type: 'إيرادات نشاط', nature: 'دائن', tax: 'خاضع للضريبة' },
-                { code: 'REV-203', name: 'أرباح فروق العملات الأجنبية', type: 'إيرادات مالية', nature: 'دائن', tax: 'معفى' }
-            ]),
-            cashDrawers: safeJsonParse('alharamain_cash_drawers', [
-                { id: 'c1', name: 'الخزينة النقدية الرئيسية (الكاش)', type: 'خزينة نقدية', cur: 'ج.م', custodian: 'أ. طارق ممدوح (رئيس الحسابات)', limit: 150000, bal: 45000 },
-                { id: 'c2', name: 'خزينة الريال السعودي (مكة والمدينة)', type: 'خزينة عملة', cur: 'ريال', custodian: 'محمود الجوهري', limit: 50000, bal: 18500 },
-                { id: 'c3', name: 'خزينة الدولار الأمريكي (طيران وتأشيرات)', type: 'خزينة عملة', cur: 'دولار', custodian: 'حسن يوسف الناضر (مدير عام)', limit: 20000, bal: 6200 },
-                { id: 'c4', name: 'حساب إنستاباي السريع (InstaPay Business)', type: 'دفع رقمي', cur: 'ج.م', custodian: 'الإدارة المالية', limit: 500000, bal: 72000 },
-                { id: 'c5', name: 'محافظ فودافون كاش التجارية للتحصيل', type: 'محفظة إلكترونية', cur: 'ج.م', custodian: 'قسم المبيعات', limit: 200000, bal: 34000 }
-            ]),
-            expenses: safeJsonParse('alharamain_expenses', [
-                { id: 'exp_1', date: '2026-11-01', category: 'إيجارات مقرات وفروع', details: 'إيجار مقر الشركة الرئيسي - برج النور مدينة نصر', paymentMethod: 'الخزينة النقدية الرئيسية (الكاش)', amount: 8000, staff: 'حسن يوسف الناضر', refNo: 'REC-101' },
-                { id: 'exp_2', date: '2026-11-05', category: 'حملات تسويق ودعاية', details: 'إعلانات ممولة على السوشيال ميديا لبرامج عمرة رجب', paymentMethod: 'محافظ فودافون كاش التجارية للتحصيل', amount: 4500, staff: 'ريهام إبراهيم', refNo: 'ADV-402' },
-                { id: 'exp_3', date: '2026-11-10', category: 'اتصالات وإنترنت ومطبوعات', details: 'فاتورة الألياف الضوئية وفايبر وي وخطوط التليفون الأرضي', paymentMethod: 'حساب إنستاباي السريع (InstaPay Business)', amount: 2300, staff: 'أ. طارق ممدوح', refNo: 'NET-891' },
-                { id: 'exp_4', date: '2026-11-15', category: 'ضيافة وبوفيه ومستلزمات', details: 'مستلزمات الضيافة والشاي والقهوة والمياه المعدنية للعملاء', paymentMethod: 'الخزينة النقدية الرئيسية (الكاش)', amount: 1850, staff: 'أ. طارق ممدوح', refNo: 'HOS-302' },
-                { id: 'exp_5', date: '2026-11-20', category: 'صيانة ونظافة', details: 'صيانة دورية لأجهزة التكييف والشبكات بالمكتب', paymentMethod: 'الخزينة النقدية الرئيسية (الكاش)', amount: 1550, staff: 'محمود الجوهري', refNo: 'MNT-114' }
-            ]),
-            companyProfile: safeJsonParse('alharamain_company_profile', {
-                name: 'اسم الشركة',
-                brand: 'اسم الشركة',
-                license: '',
-                cr: '',
-                taxId: '',
-                etaId: '',
-                address: '',
-                phone: '',
-                email: ''
-            }),
-            taxSettings: safeJsonParse('alharamain_tax_settings', {
-                vat: 14.0,
-                wht: 1.0,
-                activityCode: '7911'
-            }),
-            staff: safeJsonParse('alharamain_staff', [
-                {
-                    id: 'stf_1',
-                    name: 'حسن يوسف الناضر',
-                    role: 'admin',
-                    roleLabel: 'مدير عام وشريك إداري',
-                    avatar: '👑',
-                    bookingPerm: '✓ كامل (جميع الخدمات)',
-                    profitPerm: '✓ متاح كامل',
-                    voucherPerm: '✓ متاح كامل',
-                    status: 'نشط'
-                },
-                {
-                    id: 'stf_2',
-                    name: 'ريهام إبراهيم',
-                    role: 'ticketing',
-                    roleLabel: 'موظف حجز طيران وتذاكر',
-                    avatar: '✈️',
-                    bookingPerm: '✓ طيران فقط',
-                    profitPerm: '🔒 محجوب للموظف',
-                    voucherPerm: '🔒 محجوب',
-                    status: 'نشط'
-                },
-                {
-                    id: 'stf_3',
-                    name: 'محمود الجوهري',
-                    role: 'umrah',
-                    roleLabel: 'مسؤول برامج عمرة وحج',
-                    avatar: '🕋',
-                    bookingPerm: '✓ فنادق وعمرة فقط',
-                    profitPerm: '✓ متاح كامل',
-                    voucherPerm: '✓ استلام عربون فقط',
-                    status: 'نشط'
-                },
-                {
-                    id: 'stf_4',
-                    name: 'أ. طارق ممدوح',
-                    role: 'accountant',
-                    roleLabel: 'رئيس قسم الحسابات والضرائب',
-                    avatar: '💼',
-                    bookingPerm: 'عرض الحجوزات فقط',
-                    profitPerm: '✓ متاح كامل',
-                    voucherPerm: '✓ متاح كامل',
-                    status: 'نشط'
-                }
-            ]),
-            currencies: safeJsonParse('alharamain_currencies', [
-                {
-                    code: 'EGP',
-                    name: 'جنيه مصري',
-                    nameEn: 'Egyptian Pound',
-                    symbol: 'ج.م',
-                    rate: 1.0,
-                    buyRate: 1.0,
-                    sellRate: 1.0,
-                    subunit: '100 قرش',
-                    usage: 'العملة الأساسية لكافة دفاتر الحسابات والضرائب والفوترة الرسمية',
-                    fxAccount: 'حساب النقدية الرئيسي',
-                    isBase: true,
-                    flag: '🇪🇬',
-                    status: 'العملة الأساسية'
-                },
-                {
-                    code: 'SAR',
-                    name: 'ريال سعودي',
-                    nameEn: 'Saudi Riyal',
-                    symbol: 'ريال',
-                    rate: 13.20,
-                    buyRate: 13.15,
-                    sellRate: 13.25,
-                    subunit: '100 هللة',
-                    usage: 'سداد فنادق مكة والمدينة، النقل السياحي، وبرامج الحج والعمرة والتأشيرات',
-                    fxAccount: 'REV-203 أرباح فروق العملات',
-                    isBase: false,
-                    flag: '🇸🇦',
-                    status: 'نشط'
-                },
-                {
-                    code: 'USD',
-                    name: 'دولار أمريكي',
-                    nameEn: 'US Dollar',
-                    symbol: 'دولار',
-                    rate: 49.50,
-                    buyRate: 49.30,
-                    sellRate: 49.70,
-                    subunit: '100 سنت',
-                    usage: 'سداد تذاكر الطيران العالمية GDS، التأشيرات الدولية، وفنادق دبي والخارج',
-                    fxAccount: 'REV-203 أرباح فروق العملات',
-                    isBase: false,
-                    flag: '🇺🇸',
-                    status: 'نشط'
-                },
-                {
-                    code: 'KWD',
-                    name: 'دينار كويتي',
-                    nameEn: 'Kuwaiti Dinar',
-                    symbol: 'دينار كويتي (KWD)',
-                    rate: 161.50,
-                    buyRate: 160.80,
-                    sellRate: 162.00,
-                    subunit: '1000 فلس',
-                    usage: 'تحصيلات عملاء الخليج، مبيعات برامج السياحة الخارجية، وإيداعات الخزينة',
-                    fxAccount: 'REV-203 أرباح فروق العملات',
-                    isBase: false,
-                    flag: '🇰🇼',
-                    status: 'نشط'
-                },
-                {
-                    code: 'JOD',
-                    name: 'دينار أردني',
-                    nameEn: 'Jordanian Dinar',
-                    symbol: 'دينار أردني (JOD)',
-                    rate: 70.10,
-                    buyRate: 69.80,
-                    sellRate: 70.40,
-                    subunit: '1000 فلس',
-                    usage: 'رحلات القدس، برامج طيران ترانزيت الأردنية، ومجموعات السياحة الدينية',
-                    fxAccount: 'REV-203 أرباح فروق العملات',
-                    isBase: false,
-                    flag: '🇯🇴',
-                    status: 'نشط'
-                },
-                {
-                    code: 'BHD',
-                    name: 'دينار بحريني',
-                    nameEn: 'Bahraini Dinar',
-                    symbol: 'دينار بحريني (BHD)',
-                    rate: 131.20,
-                    buyRate: 130.60,
-                    sellRate: 131.80,
-                    subunit: '1000 فلس',
-                    usage: 'تحصيلات برامج طيران الخليج (Gulf Air) والتحويلات السياحية الخارجية',
-                    fxAccount: 'REV-203 أرباح فروق العملات',
-                    isBase: false,
-                    flag: '🇧🇭',
-                    status: 'نشط'
-                },
-                {
-                    code: 'AED',
-                    name: 'درهم إماراتي',
-                    nameEn: 'UAE Dirham',
-                    symbol: 'درهم',
-                    rate: 13.48,
-                    buyRate: 13.40,
-                    sellRate: 13.55,
-                    subunit: '100 فلس',
-                    usage: 'سداد تأشيرات دبي، فنادق الإمارات، وطيران الإمارات وفلاي دبي',
-                    fxAccount: 'REV-203 أرباح فروق العملات',
-                    isBase: false,
-                    flag: '🇦🇪',
-                    status: 'نشط'
-                },
-                {
-                    code: 'EUR',
-                    name: 'يورو أوروبي',
-                    nameEn: 'Euro',
-                    symbol: 'يورو',
-                    rate: 54.10,
-                    buyRate: 53.70,
-                    sellRate: 54.50,
-                    subunit: '100 سنت',
-                    usage: 'سياحة أوروبا، رسوم تأشيرات شنغن، وتذاكر الخطوط الجوية الأوروبية',
-                    fxAccount: 'REV-203 أرباح فروق العملات',
-                    isBase: false,
-                    flag: '🇪🇺',
-                    status: 'نشط'
-                }
-            ])
-        };
 
-        // الحالة الفعلية: فاضية دايمًا، وبتتحمّل من السيرفر بعد الدخول بس.
-        let state = {
-            user: null,
-            umrahGroups: [],
-            totalSales: 0,
-            totalProfit: 0,
-            bookings: [],
-            clients: [],
-            companies: [],
-            retailCustomers: [],
-            currentAccountLedger: [],
-            ticketInventory: [],
-            suppliers: [],
-            bankAccounts: [],
-            services: [],
-            chartOfAccounts: [],
-            cashDrawers: [],
-            expenses: [],
-            vouchers: [],
-            companyProfile: { name: '', nameEn: '', brand: '', brandEn: '', license: '', cr: '', taxId: '', phone: '', email: '', address: '' },
-            taxSettings: { vat: 14, wht: 1, activityCode: '' },
-            staff: [],
-            currencies: [{
-                code: 'EGP', name: 'جنيه مصري', nameEn: 'Egyptian Pound', symbol: 'ج.م',
-                rate: 1.0, buyRate: 1.0, sellRate: 1.0, subunit: '100 قرش',
-                usage: 'العملة الأساسية لكافة دفاتر الحسابات والضرائب والفوترة الرسمية',
-                fxAccount: 'حساب النقدية الرئيسي', isBase: true, flag: '🇪🇬', status: 'العملة الأساسية'
-            }]
-        };
-
-        // نسخة بيانات العرض: بتتحمّل يدويًا بأمر من المدير فقط
-        const INITIAL_DEMO_STATE = JSON.parse(JSON.stringify(DEMO_DATA));
-
-        // تينانتات مسموح لها بالبيانات التجريبية (حط هنا tenant_id بتاع التينانت التجريبي)
-        const DEMO_TENANT_IDS = [];
-        function isDemoTenant() {
-            if (!myProfile || !myProfile.tenant_id) return true; // وضع محلي بدون سيرفر
-            return DEMO_TENANT_IDS.indexOf(myProfile.tenant_id) !== -1;
-        }
-        function refreshDemoTenantStatus() {
-            const el = document.getElementById('demoTenantStatus');
-            if (!el) return;
-            const isAdmin = !!(myProfile && myProfile.role === 'admin');
-            const ok = isDemoTenant();
-            el.textContent = !isAdmin
-                ? 'الزرار متاح للمدير فقط.'
-                : (ok
-                    ? 'التينانت الحالي مسموح له بالبيانات التجريبية.'
-                    : 'التينانت الحالي مش تينانت تجريبي — التحميل مقفول لحماية بيانات العميل.');
-            el.className = 'text-[11px] font-bold ' + (isAdmin && ok ? 'text-emerald-600' : 'text-rose-600');
-        }
-        function loadDemoData() {
-            if (!myProfile || myProfile.role !== 'admin') { alert('تحميل البيانات التجريبية للمدير فقط.'); return; }
-            if (!isDemoTenant()) { alert('التينانت الحالي مش تينانت تجريبي. البيانات التجريبية ممنوعة على تينانت العميل.'); return; }
-            if (!confirm('تحميل البيانات التجريبية؟ هيتم استبدال البيانات الحالية للتينانت التجريبي.')) return;
-            const keepUser = state.user;
-            const fresh = JSON.parse(JSON.stringify(DEMO_DATA));
-            Object.keys(fresh).forEach(k => { state[k] = fresh[k]; });
-            state.user = keepUser;
-            saveStateToLocalStorage();
-            renderTables();
-            if (typeof renderAllReports === 'function') renderAllReports();
-            refreshDemoTenantStatus();
-            alert('✓ تم تحميل البيانات التجريبية على التينانت التجريبي.');
-        }
-        function clearDemoData() {
-            if (!myProfile || myProfile.role !== 'admin') { alert('مسح البيانات التجريبية للمدير فقط.'); return; }
-            if (!isDemoTenant()) { alert('التينانت الحالي مش تينانت تجريبي.'); return; }
-            if (!confirm('مسح البيانات التجريبية وإرجاع النظام فاضي؟')) return;
-            const keepUser = state.user;
-            const empty = {
-                bookings: [], clients: [], companies: [], retailCustomers: [], currentAccountLedger: [],
-                ticketInventory: [], suppliers: [], bankAccounts: [], services: [], chartOfAccounts: [],
-                cashDrawers: [], expenses: [], vouchers: [], staff: [], umrahGroups: [],
-                totalSales: 0, totalProfit: 0
-            };
-            Object.keys(empty).forEach(k => { state[k] = empty[k]; });
-            state.user = keepUser;
-            saveStateToLocalStorage();
-            renderTables();
-            if (typeof renderAllReports === 'function') renderAllReports();
-            refreshDemoTenantStatus();
-            alert('✓ تم مسح البيانات التجريبية.');
-        }
 
         // سعر الصرف الموحد: كل التقارير بتحوّل بنفس الرقم
         // القيود والحجوزات القديمة متخزنة بالاسم العربي العام للعملة (دينار/ريال/دولار/يورو)، مش بكودها
@@ -5244,6 +4568,25 @@ body.printing-voucher{background:#fff !important}
             if (!s) return '—';
             const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
             return m ? (m[3] + '/' + m[2] + '/' + m[1]) : s;
+        }
+        // ض.ق.م والخصم والإضافة: النسب من شاشة الإعدادات، وصفر معناه مفيش ضريبة
+        function taxRates() {
+            const ts = state.taxSettings || {};
+            const vat = Number(ts.vat);
+            const wht = Number(ts.wht);
+            return { vat: isFinite(vat) && vat > 0 ? vat : 0, wht: isFinite(wht) && wht > 0 ? wht : 0 };
+        }
+        // الأسعار شاملة ض.ق.م، فالضريبة بتستخرج من الإجمالي، والخصم بيتحسب على الصافي قبل الضريبة
+        function taxBreakdown(amount, rates) {
+            const r = rates || taxRates();
+            const total = Number(amount) || 0;
+            const base = r.vat > 0 ? total / (1 + r.vat / 100) : total;
+            const vatAmount = total - base;
+            const whtAmount = r.wht > 0 ? base * (r.wht / 100) : 0;
+            return {
+                vatRate: r.vat, whtRate: r.wht, total: total, base: base,
+                vat: vatAmount, wht: whtAmount, net: total - whtAmount
+            };
         }
         // الرمز القديم للدينار كان واحد للكويتي والأردني والبحريني، فبنصلّحه لو لسه مكرر أو فاضي
         function repairCurrencySymbols() {
@@ -6096,6 +5439,7 @@ body.printing-voucher{background:#fff !important}
                 currency: cur,
                 profit: profit,
                 receiptAccount: receiptAccount || '',
+                tax: taxBreakdown(sell),
                 createdBy: (state.user && state.user.name) || ''
             });
 
@@ -6127,7 +5471,10 @@ body.printing-voucher{background:#fff !important}
                     account: receiptAccount,
                     notes: 'تحصيل تلقائي مع الحجز ' + pnr + (accCur !== cur ? ' (الأصل ' + paid.toLocaleString() + ' ' + cur + ')' : ''),
                     bookingId: _bid,
-                    auto: true
+                    auto: true,
+                    tax: taxBreakdown(paid),
+                    saleAmount: paid,
+                    saleCurrency: cur
                 });
                 state.bookings[0].receiptNo = v.no;
                 state.bookings[0].voucherId = v.id;
@@ -6288,6 +5635,11 @@ body.printing-voucher{background:#fff !important}
                 by: (state.user && state.user.name) || '',
                 notes: data.notes || '',
                 bookingId: data.bookingId || null,
+                pilgrimId: data.pilgrimId || null,
+                umrahGroupId: data.umrahGroupId || null,
+                saleAmount: data.saleAmount === undefined ? null : Number(data.saleAmount),
+                saleCurrency: data.saleCurrency || '',
+                tax: data.tax || null,
                 auto: !!data.auto
             };
             state.vouchers.unshift(v);
@@ -6311,7 +5663,7 @@ body.printing-voucher{background:#fff !important}
                     <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${v.type === 'receipt' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${v.type === 'receipt' ? 'قبض' : 'صرف'}</span></td>
                     <td class="p-3 font-bold text-slate-800">${v.party || '—'}</td>
                     <td class="p-3 text-slate-600">${v.account || '—'}</td>
-                    <td class="p-3 font-mono font-black ${v.type === 'receipt' ? 'text-emerald-600' : 'text-rose-600'}">${Number(v.amount || 0).toLocaleString()} ${v.currency || ''}</td>
+                    <td class="p-3 font-mono font-black ${v.type === 'receipt' ? 'text-emerald-600' : 'text-rose-600'}">${Number(v.amount || 0).toLocaleString()} ${v.currency || ''}${v.tax && (Number(v.tax.vatRate) > 0 || Number(v.tax.whtRate) > 0) ? `<div class="text-[10px] font-bold text-amber-600">ض.ق.م ${Number(v.tax.vat || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}${Number(v.tax.whtRate) > 0 ? ' | خصم ' + Number(v.tax.wht || 0).toLocaleString(undefined, { maximumFractionDigits: 2 }) : ''}</div>` : ''}</td>
                     <td class="p-3 text-slate-500 max-w-[220px] truncate">${v.notes || (v.auto ? 'تحصيل تلقائي مع الحجز' : '—')}</td>
                     <td class="p-3 text-slate-500">${v.by || '—'}</td>
                     <td class="p-3 text-center"><button onclick="deleteVoucher('${v.id}')" class="text-red-500 hover:text-red-700 cursor-pointer" title="حذف السند وعكس أثره على الرصيد"><i class="fa-solid fa-trash-can"></i></button></td>
@@ -6337,6 +5689,16 @@ body.printing-voucher{background:#fff !important}
                     const curPaid = parseFloat((cl.paid || '').replace(/[^0-9.-]/g, '')) || 0;
                     cl.due = (curDue + amt).toLocaleString() + ' ج.م';
                     cl.paid = Math.max(0, curPaid - amt).toLocaleString() + ' ج.م';
+                }
+            }
+            // سند تحصيل عمرة — نرجّع المدفوع على المعتمر قبل حذف السند
+            if (v.type === 'receipt' && v.pilgrimId) {
+                const grp = (state.umrahGroups || []).find(x => x.id === v.umrahGroupId) || (state.umrahGroups || []).find(x => (x.pilgrims || []).some(p => p.id === v.pilgrimId));
+                const pil = grp && (grp.pilgrims || []).find(x => x.id === v.pilgrimId);
+                if (pil) {
+                    const back = Number(v.saleAmount || v.amount || 0);
+                    pil.paid = Math.max(0, Number(pil.paid || 0) - back);
+                    if (Array.isArray(pil.payments)) pil.payments = pil.payments.filter(x => x.voucherId !== v.id);
                 }
             }
             state.vouchers = state.vouchers.filter(x => x.id !== id);
@@ -6712,6 +6074,22 @@ body.printing-voucher{background:#fff !important}
                 }
             }
 
+            const txEl = document.getElementById('vouchTaxBox');
+            if (txEl) {
+                const tx = (b.tax && typeof b.tax === 'object') ? b.tax : taxBreakdown(sellNum);
+                const hasTax = (Number(tx.vatRate) > 0) || (Number(tx.whtRate) > 0);
+                txEl.classList.toggle('hidden', !hasTax);
+                if (hasTax) {
+                    const tf = n => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' ' + cur;
+                    setTxt('vouchTaxBase', tf(tx.base));
+                    setTxt('vouchTaxVatLabel', 'ض.ق.م ' + Number(tx.vatRate || 0) + '%');
+                    setTxt('vouchTaxVat', tf(tx.vat));
+                    setTxt('vouchTaxWhtLabel', 'خصم وإضافة ' + Number(tx.whtRate || 0) + '%');
+                    setTxt('vouchTaxWht', tf(tx.wht));
+                    setTxt('vouchTaxTotal', tf(tx.total));
+                }
+            }
+
             const stEl = document.getElementById('vouchStatusBadge');
             if (stEl) {
                 const st = b.tripStatus || 'مؤكد';
@@ -6818,12 +6196,16 @@ body.printing-voucher{background:#fff !important}
                         v.currency = accCur;
                         v.account = accName;
                         v.party = b.client;
+                        v.tax = taxBreakdown(newPaid);
+                        v.saleAmount = newPaid;
+                        v.saleCurrency = b.currency;
                         v.notes = 'تحصيل تلقائي مع الحجز ' + b.pnr + (b.currency !== accCur ? ' (الأصل ' + newPaid.toLocaleString() + ' ' + b.currency + ')' : '');
                     }
                 }
             } else if (v) {
                 v.party = b.client;
             }
+            b.tax = taxBreakdown(Number(b.sell || 0));
 
             saveStateToLocalStorage();
             renderTables();
@@ -6957,6 +6339,10 @@ body.printing-voucher{background:#fff !important}
                 onSubmit(vals); w.remove();
             };
         }
+        function umrahCurrencyOptions() {
+            const list = (state.currencies && state.currencies.length) ? state.currencies : [{ symbol: 'ج.م', name: 'جنيه مصري', code: 'EGP' }];
+            return list.map(c => ({ v: c.symbol || c.code, t: (c.name || c.code) + ' (' + (c.code || '') + ')' }));
+        }
         function umrahSave() { saveStateToLocalStorage(); renderUmrah(); }
         function umrahGroup() { return (state.umrahGroups || []).find(g => g.id === umrahSel) || null; }
         function umrahNewGroup(editId) {
@@ -6968,11 +6354,14 @@ body.printing-voucher{background:#fff !important}
                 { key: 'makkah', label: 'فندق مكة', value: g && g.makkah },
                 { key: 'madinah', label: 'فندق المدينة', value: g && g.madinah },
                 { key: 'capacity', label: 'عدد المقاعد', type: 'number', value: g && g.capacity },
+                { key: 'price', label: 'سعر الباكدج للمعتمر', type: 'number', value: g && g.price },
+                { key: 'currency', label: 'عملة الباكدج', type: 'select', value: (g && g.currency) || 'ج.م', options: umrahCurrencyOptions() },
                 { key: 'notes', label: 'ملاحظات', value: g && g.notes }
             ], v => {
                 if (!state.umrahGroups) state.umrahGroups = [];
-                if (g) Object.assign(g, v);
-                else { const ng = Object.assign({ id: 'ug_' + Date.now(), rooms: [], pilgrims: [] }, v); state.umrahGroups.unshift(ng); umrahSel = ng.id; }
+                const patch = Object.assign({}, v, { price: Number(v.price) || 0 });
+                if (g) Object.assign(g, patch);
+                else { const ng = Object.assign({ id: 'ug_' + Date.now(), rooms: [], pilgrims: [] }, patch); state.umrahGroups.unshift(ng); umrahSel = ng.id; }
                 umrahSave();
             });
         }
@@ -7008,23 +6397,69 @@ body.printing-voucher{background:#fff !important}
                 { key: 'visaNo', label: 'رقم التأشيرة', value: p && p.visaNo },
                 { key: 'visaExpiry', label: 'انتهاء التأشيرة', type: 'date', value: p && p.visaExpiry },
                 { key: 'roomId', label: 'الغرفة', type: 'select', value: p && p.roomId, options: roomOpts },
+                { key: 'price', label: 'سعر الباكدج (' + (g.currency || 'ج.م') + ')', type: 'number', value: p ? p.price : (g.price || '') },
                 { key: 'pnr', label: 'رقم ملف الحجز (PNR)', value: p && p.pnr }
             ], v => {
                 if (v.roomId) { const r = g.rooms.find(x => x.id === v.roomId); if (r && occ(r) >= r.cap) { alert('الغرفة مكتملة.'); return; } }
-                if (p) Object.assign(p, v); else g.pilgrims.push(Object.assign({ id: 'p_' + Date.now() }, v));
+                const patch = Object.assign({}, v, { price: Number(v.price) || 0 });
+                if (p) Object.assign(p, patch); else g.pilgrims.push(Object.assign({ id: 'p_' + Date.now(), paid: 0 }, patch));
                 umrahSave();
             });
         }
         function umrahDeletePilgrim(pid) {
             const g = umrahGroup(); if (!g) return;
-            if (!confirm('حذف المعتمر من المجموعة؟')) return;
+            const p = (g.pilgrims || []).find(x => x.id === pid);
+            const paid = Number(p && p.paid || 0);
+            if (!confirm('حذف المعتمر من المجموعة؟' + (paid > 0 ? '\nعليه مدفوعات ' + paid.toLocaleString() + ' ' + (g.currency || 'ج.م') + ' مسجلة في السندات وهتفضل في سجل السندات.' : ''))) return;
             g.pilgrims = g.pilgrims.filter(x => x.id !== pid); umrahSave();
+        }
+
+        // تحصيل من معتمر: بيدخل الخزينة/البنك ويتسجل سند قبض مربوطة بالمعتمر زي تحصيل الحجز
+        function umrahCollect(pid) {
+            const g = umrahGroup(); if (!g) return;
+            const p = (g.pilgrims || []).find(x => x.id === pid); if (!p) return;
+            const gcur = g.currency || 'ج.م';
+            const price = Number(p.price || g.price || 0);
+            const due = price - Number(p.paid || 0);
+            if (!(due > 0)) { alert('مفيش مبلغ متبقي على ' + p.name + '.'); return; }
+            const accounts = (state.cashDrawers || []).concat(state.bankAccounts || []).filter(a => a && a.name);
+            if (!accounts.length) { alert('مفيش خزائن أو حسابات بنكية معرفة. ابدأ من شاشة التعريفات.'); return; }
+            umrahForm('تحصيل من ' + p.name, [
+                { key: 'amount', label: 'المبلغ المحصل (' + gcur + ') *', type: 'number', value: due, required: true },
+                { key: 'account', label: 'الخزينة / الحساب المستلم *', type: 'select', value: accounts[0].name, options: accounts.map(a => ({ v: a.name, t: a.name + ' (' + (a.cur || 'ج.م') + ')' })) },
+                { key: 'notes', label: 'البيان', value: 'تحصيل عمرة — ' + (g.name || '') }
+            ], v => umrahApplyCollection(g, p, Number(v.amount) || 0, v.account, v.notes));
+        }
+
+        function umrahApplyCollection(g, p, amt, account, notes) {
+            const gcur = g.currency || 'ج.م';
+            const price = Number(p.price || g.price || 0);
+            const due = price - Number(p.paid || 0);
+            if (!(amt > 0)) { alert('اكتب مبلغ صحيح أكبر من صفر.'); return; }
+            if (amt > due) { alert('المبلغ أكبر من المتبقي على المعتمر (' + due.toLocaleString() + ' ' + gcur + ').'); return; }
+            if (!account || !accountByName(account)) { alert('اختار حساب صحيح من الخزائن أو البنوك.'); return; }
+            const accCur = accountCurrency(account) || gcur;
+            const inAcc = gcur === accCur ? amt : (amt * fxRateOf(gcur)) / fxRateOf(accCur);
+            if (!(inAcc > 0)) { alert('تعذر تحويل المبلغ لعملة الحساب (' + accCur + '). راجع أسعار الصرف.'); return; }
+            const res = applyExpenseBalanceDelta(account, inAcc);
+            if (!res.ok) { alert(balanceFailureMessage(res, account)); return; }
+            const v = recordVoucher({
+                type: 'receipt', party: p.name, amount: inAcc, currency: accCur, account: account,
+                notes: (notes || 'تحصيل عمرة') + (accCur !== gcur ? ' (الأصل ' + amt.toLocaleString() + ' ' + gcur + ')' : ''),
+                pilgrimId: p.id, umrahGroupId: g.id, auto: true,
+                tax: taxBreakdown(amt), saleAmount: amt, saleCurrency: gcur
+            });
+            p.paid = Number(p.paid || 0) + amt;
+            if (!Array.isArray(p.payments)) p.payments = [];
+            p.payments.push({ voucherId: v.id, amount: amt, currency: gcur, account: account, date: v.date });
+            umrahSave();
+            alert('✓ تم تحصيل ' + amt.toLocaleString() + ' ' + gcur + ' من ' + p.name + ' بسند رقم ' + v.no + ' على حساب (' + account + '). المتبقي: ' + Math.max(0, due - amt).toLocaleString() + ' ' + gcur);
         }
         function umrahExport() {
             const g = umrahGroup(); if (!g) return;
             const q = x => '"' + String(x === undefined || x === null ? '' : x).replace(/"/g, '""') + '"';
-            let csv = '\uFEFF' + ['الاسم', 'الموبايل', 'رقم الجواز', 'انتهاء الجواز', 'حالة التأشيرة', 'رقم التأشيرة', 'انتهاء التأشيرة', 'الغرفة', 'PNR'].map(q).join(',') + '\n';
-            g.pilgrims.forEach(p => { const r = g.rooms.find(x => x.id === p.roomId); csv += [p.name, p.phone, p.passportNo, p.passportExpiry, p.visaStatus, p.visaNo, p.visaExpiry, r ? r.hotel + ' - ' + r.no : '', p.pnr].map(q).join(',') + '\n'; });
+            let csv = '\uFEFF' + ['الاسم', 'الموبايل', 'رقم الجواز', 'انتهاء الجواز', 'حالة التأشيرة', 'رقم التأشيرة', 'انتهاء التأشيرة', 'الغرفة', 'PNR', 'سعر الباكدج', 'المسدد', 'المتبقي', 'العملة'].map(q).join(',') + '\n';
+            g.pilgrims.forEach(p => { const r = g.rooms.find(x => x.id === p.roomId); const pr = Number(p.price || g.price || 0), pd = Number(p.paid || 0); csv += [p.name, p.phone, p.passportNo, p.passportExpiry, p.visaStatus, p.visaNo, p.visaExpiry, r ? r.hotel + ' - ' + r.no : '', p.pnr, pr, pd, Math.max(0, pr - pd), g.currency || 'ج.م'].map(q).join(',') + '\n'; });
             const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'umrah_' + (g.name || 'group') + '.csv'; a.click();
         }
         function renderUmrah() {
@@ -7040,11 +6475,21 @@ body.printing-voucher{background:#fff !important}
                 const seated = g.pilgrims.filter(p => p.roomId).length;
                 const visaOk = g.pilgrims.filter(p => p.visaStatus === 'صادرة').length;
                 const bad = g.pilgrims.filter(p => { const a = uDaysLeft(p.passportExpiry), b2 = uDaysLeft(p.visaExpiry); return (a !== null && a <= 180) || (b2 !== null && b2 <= 30) || (g.end && p.passportExpiry && p.passportExpiry < g.end); }).length;
+                const gcur = g.currency || 'ج.م';
+                const priceOf = p => Number(p.price || g.price || 0);
+                const totalPrice = g.pilgrims.reduce((s, p) => s + priceOf(p), 0);
+                const totalPaid = g.pilgrims.reduce((s, p) => s + Number(p.paid || 0), 0);
+                const totalDue = Math.max(0, totalPrice - totalPaid);
                 h += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-xs font-bold">' +
                     '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">السفر / العودة</div><div class="font-mono mt-1">' + uEsc(g.start || '-') + ' → ' + uEsc(g.end || '-') + '</div></div>' +
                     '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">فندق مكة / المدينة</div><div class="mt-1">' + uEsc(g.makkah || '-') + ' / ' + uEsc(g.madinah || '-') + '</div></div>' +
                     '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">المعتمرون / المقاعد</div><div class="mt-1">' + g.pilgrims.length + ' / ' + uEsc(g.capacity || '-') + ' (مسكّن ' + seated + ')</div></div>' +
                     '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">تأشيرات صادرة / تنبيهات وثائق</div><div class="mt-1">' + visaOk + ' / <span class="' + (bad ? 'text-rose-600' : 'text-emerald-600') + '">' + bad + '</span></div></div></div>';
+                h += '<div class="grid grid-cols-3 gap-3 mb-4 text-xs font-bold">' +
+                    '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-emerald-700">إجمالي الباكدجات</div><div class="font-mono mt-1 text-sm text-emerald-800">' + totalPrice.toLocaleString() + ' ' + uEsc(gcur) + '</div></div>' +
+                    '<div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><div class="text-sky-700">المحصل</div><div class="font-mono mt-1 text-sm text-sky-800">' + totalPaid.toLocaleString() + ' ' + uEsc(gcur) + '</div></div>' +
+                    '<div class="p-3 rounded-xl ' + (totalDue > 0 ? 'bg-rose-50 border border-rose-200' : 'bg-slate-50 border border-slate-200') + '"><div class="' + (totalDue > 0 ? 'text-rose-700' : 'text-slate-500') + '">المتبقي</div><div class="font-mono mt-1 text-sm ' + (totalDue > 0 ? 'text-rose-800' : 'text-slate-600') + '">' + totalDue.toLocaleString() + ' ' + uEsc(gcur) + '</div></div>' +
+                    '</div>';
                 h += '<div class="flex flex-wrap gap-2 mb-4">' +
                     '<button onclick="umrahPilgrimForm()" class="bg-gold-600 hover:bg-gold-700 ' + btn + '"><i class="fa-solid fa-user-plus"></i> معتمر</button>' +
                     '<button onclick="umrahAddRoom()" class="bg-slate-700 hover:bg-slate-800 ' + btn + '"><i class="fa-solid fa-bed"></i> غرفة</button>' +
@@ -7055,11 +6500,12 @@ body.printing-voucher{background:#fff !important}
                     const names = g.pilgrims.filter(p => p.roomId === r.id);
                     return '<div class="p-3 rounded-xl border bg-slate-50 text-xs"><div class="flex justify-between font-black"><span>' + uEsc(r.hotel) + ' - ' + uEsc(r.no) + '</span><button onclick="umrahDeleteRoom(\'' + r.id + '\')" class="text-rose-500 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button></div><div class="text-slate-500 mt-1">' + names.length + ' / ' + r.cap + '</div><div class="mt-1 text-[11px] text-slate-700">' + names.map(n => uEsc(n.name)).join('<br>') + '</div></div>';
                 }).join('') : '<div class="text-slate-400 text-xs font-bold col-span-full">لا توجد غرف.</div>') + '</div>';
-                h += '<h4 class="font-black text-sm mb-2">المعتمرون (' + g.pilgrims.length + ')</h4><div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="text-slate-500 border-b"><th class="p-2">الاسم</th><th class="p-2">الموبايل</th><th class="p-2">الجواز</th><th class="p-2">انتهاء الجواز</th><th class="p-2">التأشيرة</th><th class="p-2">انتهاء التأشيرة</th><th class="p-2">الغرفة</th><th class="p-2"></th></tr></thead><tbody>' +
+                h += '<h4 class="font-black text-sm mb-2">المعتمرون (' + g.pilgrims.length + ')</h4><div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="text-slate-500 border-b"><th class="p-2">الاسم</th><th class="p-2">الموبايل</th><th class="p-2">الجواز</th><th class="p-2">انتهاء الجواز</th><th class="p-2">التأشيرة</th><th class="p-2">انتهاء التأشيرة</th><th class="p-2">السعر</th><th class="p-2">المسدد</th><th class="p-2">المتبقي</th><th class="p-2">الغرفة</th><th class="p-2"></th></tr></thead><tbody>' +
                     (g.pilgrims.length ? g.pilgrims.map(p => {
                         const r = g.rooms.find(x => x.id === p.roomId);
-                        return '<tr class="border-b hover:bg-slate-50/70"><td class="p-2 font-black">' + uEsc(p.name) + '</td><td class="p-2 font-mono">' + uEsc(p.phone) + '</td><td class="p-2 font-mono">' + uEsc(p.passportNo) + '</td><td class="p-2">' + uExpiryBadge(p.passportExpiry, g.end) + '</td><td class="p-2 font-bold">' + uEsc(p.visaStatus) + (p.visaNo ? ' <span class="font-mono text-slate-500">' + uEsc(p.visaNo) + '</span>' : '') + '</td><td class="p-2">' + uExpiryBadge(p.visaExpiry) + '</td><td class="p-2">' + (r ? uEsc(r.hotel + ' - ' + r.no) : '<span class="text-slate-400">-</span>') + '</td><td class="p-2 whitespace-nowrap"><button onclick="umrahPilgrimForm(\'' + p.id + '\')" class="text-blue-600 p-1 cursor-pointer"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="umrahDeletePilgrim(\'' + p.id + '\')" class="text-red-500 p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button></td></tr>';
-                    }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400 font-bold">لا يوجد معتمرون في المجموعة.</td></tr>') + '</tbody></table></div>';
+                        const pPrice = priceOf(p), pPaid = Number(p.paid || 0), pDue = Math.max(0, pPrice - pPaid);
+                        return '<tr class="border-b hover:bg-slate-50/70"><td class="p-2 font-black">' + uEsc(p.name) + '</td><td class="p-2 font-mono">' + uEsc(p.phone) + '</td><td class="p-2 font-mono">' + uEsc(p.passportNo) + '</td><td class="p-2">' + uExpiryBadge(p.passportExpiry, g.end) + '</td><td class="p-2 font-bold">' + uEsc(p.visaStatus) + (p.visaNo ? ' <span class="font-mono text-slate-500">' + uEsc(p.visaNo) + '</span>' : '') + '</td><td class="p-2">' + uExpiryBadge(p.visaExpiry) + '</td><td class="p-2 font-mono">' + (pPrice ? pPrice.toLocaleString() : '—') + '</td><td class="p-2 font-mono text-emerald-700">' + (pPaid ? pPaid.toLocaleString() : '—') + '</td><td class="p-2 font-mono font-black ' + (pDue > 0 ? 'text-rose-600' : 'text-slate-400') + '">' + (pDue ? pDue.toLocaleString() : '0') + '</td><td class="p-2">' + (r ? uEsc(r.hotel + ' - ' + r.no) : '<span class="text-slate-400">-</span>') + '</td><td class="p-2 whitespace-nowrap">' + (pDue > 0 ? '<button onclick="umrahCollect(\'' + p.id + '\')" class="text-emerald-600 p-1 cursor-pointer" title="تحصيل من المعتمر"><i class="fa-solid fa-hand-holding-dollar"></i></button>' : '') + '<button onclick="umrahPilgrimForm(\'' + p.id + '\')" class="text-blue-600 p-1 cursor-pointer"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="umrahDeletePilgrim(\'' + p.id + '\')" class="text-red-500 p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button></td></tr>';
+                    }).join('') : '<tr><td colspan="11" class="p-6 text-center text-slate-400 font-bold">لا يوجد معتمرون في المجموعة.</td></tr>') + '</tbody></table></div>';
             }
             root.innerHTML = h;
         }
@@ -10019,7 +9465,6 @@ body.printing-voucher{background:#fff !important}
         // Render Definitions Tables & Dropdowns
         function renderDefinitionsTables() {
             populateAccountSelects();
-            refreshDemoTenantStatus();
             const isEn = document.documentElement.lang === 'en';
             // 0. Currencies Master Data Table
             const curBody = document.getElementById('defCurrenciesTbody');
@@ -10158,8 +9603,8 @@ body.printing-voucher{background:#fff !important}
             // 5. Fill Tax Settings Inputs
             if (state.taxSettings) {
                 const ts = state.taxSettings;
-                if (document.getElementById('taxVat')) document.getElementById('taxVat').value = ts.vat || 14.0;
-                if (document.getElementById('taxWht')) document.getElementById('taxWht').value = ts.wht || 1.0;
+                if (document.getElementById('taxVat')) document.getElementById('taxVat').value = ts.vat ?? 14.0;
+                if (document.getElementById('taxWht')) document.getElementById('taxWht').value = ts.wht ?? 1.0;
                 if (document.getElementById('taxActivityCode')) document.getElementById('taxActivityCode').value = ts.activityCode || '7911';
             }
 
@@ -11140,9 +10585,10 @@ body.printing-voucher{background:#fff !important}
         // ⚖️ TAX SETTINGS SAVE
         function handleSaveTaxSettings(e) {
             e.preventDefault();
+            const _rate = (id, dflt) => { const n = parseFloat((document.getElementById(id) || {}).value); return (isFinite(n) && n >= 0) ? n : dflt; };
             state.taxSettings = {
-                vat: parseFloat(document.getElementById('taxVat').value) || 14.0,
-                wht: parseFloat(document.getElementById('taxWht').value) || 1.0,
+                vat: _rate('taxVat', 14),
+                wht: _rate('taxWht', 1),
                 activityCode: document.getElementById('taxActivityCode').value.trim()
             };
             saveStateToLocalStorage();
@@ -12399,7 +11845,7 @@ body.printing-voucher{background:#fff !important}
 
         function selectResetOption(mode) {
             activeResetMode = mode;
-            ['transactions', 'demo', 'wipe'].forEach(m => {
+            ['transactions', 'wipe'].forEach(m => {
                 const label = document.getElementById('resetOptLabel-' + m);
                 const radio = document.getElementById('resetRadio-' + m);
                 if (label && radio) {
@@ -12479,123 +11925,6 @@ body.printing-voucher{background:#fff !important}
                 if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
                 closeSystemResetModal();
                 showNotification(isEn ? 'Transactions & financials zeroed successfully! Ready for new season.' : 'تم تصفير العمليات والحسابات المالية بنجاح! النظام جاهز لبدء الموسم الجديد.', 'success');
-            } else if (activeResetMode === 'demo') {
-                // 2. Factory Reset to Default Initial State
-                if (!isDemoTenant()) {
-                    showNotification(isEn ? 'Demo data is only allowed on a demo tenant.' : 'البيانات التجريبية مسموحة على تينانت تجريبي فقط، مش على تينانت العميل.', 'error');
-                    closeSystemResetModal();
-                    return;
-                }
-                try {
-                    localStorage.removeItem('alharamain_bookings');
-                    localStorage.removeItem('alharamain_suppliers');
-                    localStorage.removeItem('alharamain_bank_accounts');
-                    localStorage.removeItem('alharamain_cash_drawers');
-                    localStorage.removeItem('alharamain_services');
-                    localStorage.removeItem('alharamain_chart_of_accounts');
-                    localStorage.removeItem('alharamain_companies');
-                    localStorage.removeItem('alharamain_retail_customers');
-                    localStorage.removeItem('alharamain_ticket_inventory');
-                    localStorage.removeItem('alharamain_account_ledger');
-                } catch(e){}
-
-                const cloned = JSON.parse(JSON.stringify(INITIAL_DEMO_STATE));
-                state.bookings = cloned.bookings;
-                state.ticketInventory = cloned.ticketInventory;
-                state.companies = cloned.companies;
-                state.retailCustomers = cloned.retailCustomers;
-                state.suppliers = cloned.suppliers;
-                state.currentAccountLedger = cloned.currentAccountLedger;
-                state.cashDrawers = cloned.cashDrawers;
-                state.bankAccounts = cloned.bankAccounts;
-                state.totalSales = cloned.totalSales;
-                state.totalProfit = cloned.totalProfit;
-
-                saveStateToLocalStorage();
-                renderTables();
-                if (typeof renderBankAccounts === 'function') renderBankAccounts();
-                if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
-                if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
-                closeSystemResetModal();
-                showNotification(isEn ? 'Factory demo data restored successfully!' : 'تمت استعادة البيانات التجريبية الافتراضية بنجاح (إعادة ضبط المصنع).', 'success');
-            } else if (activeResetMode === 'wipe') {
-                // 3. Complete White Slate Wipeout
-                state.bookings = [];
-                state.ticketInventory = [];
-                state.currentAccountLedger = [];
-                state.companies = [];
-                state.retailCustomers = [];
-                state.suppliers = [];
-                state.totalSales = 0;
-                state.totalProfit = 0;
-                (state.cashDrawers || []).forEach(d => d.bal = 0);
-                (state.bankAccounts || []).forEach(b => b.bal = 0);
-
-                saveStateToLocalStorage();
-                renderTables();
-                if (typeof renderBankAccounts === 'function') renderBankAccounts();
-                if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
-                if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
-                closeSystemResetModal();
-                showNotification(isEn ? 'System completely wiped to clean white slate.' : 'تم تصفير ومسح قاعدة البيانات بالكامل بنجاح.', 'success');
-            }
-        }
-
-
-        // ====================================================
-        // ☁️ SUPABASE CLOUD DATABASE & REALTIME SYNC ENGINE
-        // ====================================================
-        const SUPABASE_URL = 'https://tblvnfpwwxuolyckkzub.supabase.co';
-        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TvL3f6YwQypUOOL9I-DjBA_TEyqzxZH';
-        const LOGIN_DOMAIN = 'erp.alharamain.app';
-        const ROLE_USERNAMES = { admin: 'admin', ticketing: 'ticket', umrah: 'umrah', accountant: 'acc' };
-        const clientSessionId = 'sess_' + Math.random().toString(36).slice(2, 10);
-
-        let sb = null;            // supabase client (real auth, session kept for this tab only)
-        let authSession = null;
-        let myProfile = null;
-        let cloudRealtimeChannel = null;
-        let cloudPushTimer = null;
-        let isApplyingRemoteState = false;
-        const lastSynced = {};
-
-        // مفتاح الحماية الحقيقي في قاعدة البيانات (RLS). المفتاح ده publishable وعلني بطبيعته.
-        const KEY_FIELDS = {
-            core: ['bookings', 'suppliers', 'services', 'companies', 'retailCustomers', 'ticketInventory', 'currentAccountLedger', 'currencies', 'umrahGroups', 'vouchers'],
-            settings: ['companyProfile', 'taxSettings'],
-            team: ['staff'],
-            bank: ['bankAccounts', 'cashDrawers'],
-            accounting: ['expenses', 'chartOfAccounts']
-        };
-        const KEY_READ = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin','ticketing','umrah','accountant','sales'], team: ['admin','ticketing','umrah','accountant','sales'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
-        const KEY_WRITE = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin'], team: ['admin'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
-        function myRoleCan(map, key) { return !!(myProfile && map[key] && map[key].indexOf(myProfile.role) !== -1); }
-
-        function updateCloudStatusUI(status, customMsg = '') {
-            const pill = document.getElementById('cloudStatusPill');
-            const dot = document.getElementById('cloudStatusDot');
-            const label = document.getElementById('cloudStatusLabel');
-            const box = document.getElementById('cloudModalStatusBox');
-            const text = document.getElementById('cloudModalStatusText');
-            const isEn = document.documentElement.lang === 'en';
-
-            if (status === 'connected') {
-                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-                if (label) label.innerText = isEn ? 'Cloud Live Sync' : 'سحابي متصل (Live)';
-                if (box) box.className = 'p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800/60 text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-4 flex items-center justify-between';
-                if (text) text.innerText = customMsg || 'متصل بقاعدة بيانات Supabase السحابية — المزامنة الفورية مفعلة بين جميع الأجهزة ✓';
-            } else if (status === 'syncing') {
-                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-sky-300 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
-                if (label) label.innerText = isEn ? 'Syncing...' : 'جاري المزامنة...';
-                if (text && customMsg) text.innerText = customMsg;
-            } else if (status === 'error') {
-                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-rose-300 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-800 dark:text-rose-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
-                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
-                if (label) label.innerText = isEn ? 'Cloud Error' : 'تعذر الربط السحابي';
-                if (box) box.className = 'p-3.5 rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800/60 text-xs font-bold text-rose-800 dark:text-rose-300 mb-4 flex items-center justify-between';
-                if (text) text.innerText = customMsg || 'حدث خطأ أثناء الاتصال بـ Supabase — تأكد من الرابط والمفتاح وتشغيل كود SQL.';
             } else {
                 if (pill) pill.className = 'h-9 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
@@ -12711,6 +12040,37 @@ body.printing-voucher{background:#fff !important}
             cloudPushTimer = setTimeout(() => { pushAllStateToCloud(false); }, 350);
         }
 
+        // دمج سجلات الموظفين بدل "آخر واحد يحفظ يكسب": سجلات السيرفر اللي مش عندنا بتفضل، والسجل اللي عندنا يكسب لو نفس الـ id
+        function mergeRecordLists(serverList, localList) {
+            const out = [];
+            const seen = {};
+            const push = (rec) => {
+                const k = (rec && typeof rec === 'object' && rec.id !== undefined && rec.id !== null)
+                    ? String(rec.id) : ('j:' + JSON.stringify(rec));
+                if (seen[k] !== undefined) { out[seen[k]] = rec; return; }
+                seen[k] = out.length; out.push(rec);
+            };
+            (Array.isArray(serverList) ? serverList : []).forEach(push);
+            (Array.isArray(localList) ? localList : []).forEach(push);
+            return out;
+        }
+
+        function mergeKeyPayload(key, serverPayload, localPayload) {
+            const merged = {};
+            (KEY_FIELDS[key] || []).forEach(f => {
+                const s = serverPayload ? serverPayload[f] : undefined;
+                const l = localPayload ? localPayload[f] : undefined;
+                if (Array.isArray(s) || Array.isArray(l)) merged[f] = mergeRecordLists(s, l);
+                else if (l !== undefined) merged[f] = l;
+                else if (s !== undefined) merged[f] = s;
+            });
+            return merged;
+        }
+
+        function applyMergedPayload(key, payload) {
+            (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = payload[f]; });
+        }
+
         async function pushAllStateToCloud(showAlertMsg = false) {
             if (!sb || !authSession || !myProfile) return false;
             try {
@@ -12718,9 +12078,24 @@ body.printing-voucher{background:#fff !important}
                 const keys = ['core', 'settings', 'team', 'bank', 'accounting'];
                 for (const key of keys) {
                     if (!myRoleCan(KEY_WRITE, key)) continue;
-                    const payload = buildKeyPayload(key);
-                    const str = JSON.stringify(payload);
+                    let payload = buildKeyPayload(key);
+                    let str = JSON.stringify(payload);
                     if (!showAlertMsg && lastSynced[key] === str) continue;
+                    // لو حد تاني حفظ نفس الجزء بعد آخر تحميل، بنعمل دمج بدل ما نطمس شغله
+                    if (lastSynced[key]) {
+                        const { data: row, error: readErr } = await sb.from('erp_data')
+                            .select('payload').eq('tenant_id', myProfile.tenant_id).eq('key', key).maybeSingle();
+                        if (readErr) throw readErr;
+                        if (row && row.payload) {
+                            const serverStr = JSON.stringify(row.payload);
+                            if (serverStr !== lastSynced[key]) {
+                                payload = mergeKeyPayload(key, row.payload, payload);
+                                str = JSON.stringify(payload);
+                                applyMergedPayload(key, payload);
+                                if (typeof renderTables === 'function') renderTables();
+                            }
+                        }
+                    }
                     const { error } = await sb.from('erp_data').upsert({
                         tenant_id: myProfile.tenant_id, key: key, payload: payload,
                         updated_at: new Date().toISOString(), updated_by: authSession.user.id
