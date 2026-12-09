@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#091e42">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>اسم الشركة | Company Name ERP - النظام المالي والإداري</title>
+    <title>الحرمين للسياحة | Travel ERP</title>
     
     <!-- Fonts & Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -710,14 +710,14 @@ body.printing-voucher{background:#fff !important}
                     </div>
                 </div>
                 <h2 class="text-2xl font-black tracking-tight text-white flex items-center justify-center gap-2">
-                    <span id="gatewayCompanyTitle">اسم الشركة</span>
+                    <span id="gatewayCompanyTitle">الحرمين للسياحة</span>
                 </h2>
-                <p class="text-xs text-gold-400 font-bold mt-1" id="gatewayCompanySub">Company Name | بوابة الدخول الموحدة</p>
+                <p class="text-xs text-gold-400 font-bold mt-1" id="gatewayCompanySub">شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة | بوابة الدخول الموحدة</p>
                 <p class="text-[11px] text-slate-300 mt-0.5">إدارة برامج العمرة والحج، تذاكر الطيران، الفنادق، والمنظومة المالية</p>
                 
                 <div class="mt-3.5 inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-inner">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="gatewayCompanyLicense">—</span>
+                    <span id="gatewayCompanyLicense">ترخيص وزارة السياحة والآثار فئة (أ) رقم 1842</span>
                 </div>
             </div>
 
@@ -779,7 +779,7 @@ body.printing-voucher{background:#fff !important}
                 </div>
 
                 <div class="mt-5 text-center">
-                    <p class="text-[10px] text-slate-400" id="gatewayFooterCopyright">اسم الشركة © 2026 | تطوير Sanad Digital</p>
+                    <p class="text-[10px] text-slate-400" id="gatewayFooterCopyright">شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة © 2026 | تطوير Sanad Digital</p>
                 </div>
             </div>
         </div>
@@ -2665,7 +2665,7 @@ body.printing-voucher{background:#fff !important}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-end">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_paid_remaining">المبلغ المسدد (المدفوع كاش/بنك) *</label>
-                        <input type="number" id="mPaid" required oninput="calcNewBookingProfitLive()" placeholder="المبلغ المسدد" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-700 dark:text-emerald-400 font-mono dark:bg-slate-800 dark:border-slate-700">
+                        <input type="number" id="mPaid" required oninput="this.dataset.touched='true';calcNewBookingProfitLive()" placeholder="المبلغ المسدد" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-700 dark:text-emerald-400 font-mono dark:bg-slate-800 dark:border-slate-700">
                     </div>
                     <!-- Live Profit & Remaining Summary Card -->
                     <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between font-bold text-xs">
@@ -5395,6 +5395,8 @@ body.printing-voucher{background:#fff !important}
         // MODALS HANDLERS
         // ==========================================
         function openBookingModal() {
+            const _mp = document.getElementById('mPaid');
+            if (_mp) { _mp.value = ''; delete _mp.dataset.touched; }
             renderDefinitionsTables();
             populateAccountSelects();
             const srvSelect = document.getElementById('mService');
@@ -5417,7 +5419,8 @@ body.printing-voucher{background:#fff !important}
             const cost = parseFloat(document.getElementById('mCost').value) || 0;
             const cur = document.getElementById('mCurrency') ? document.getElementById('mCurrency').value : 'ج.م';
             const paidInput = document.getElementById('mPaid');
-            if (paidInput && (paidInput.value === '' || paidInput.dataset.touched !== 'true')) {
+            // المبلغ المسدد بيتعبى تلقائياً بس لو الحقل فاضي والمستخدم لسه ما كتبش فيه
+            if (paidInput && paidInput.value === '' && paidInput.dataset.touched !== 'true') {
                 paidInput.value = sell;
             }
             const paid = parseFloat(document.getElementById('mPaid').value) || 0;
@@ -5599,6 +5602,40 @@ body.printing-voucher{background:#fff !important}
             b.partyId = rec.id;
             b.partyType = p.partyType;
         }
+        // تعديل حجز: بنحرّك حساب العميل بالفرق بس (سعر أو مسدد) عشان مايتضاعفش
+        function adjustBookingParty(b, oldSell, oldPaid, oldCur) {
+            if (!b || b.cancel || b.tripStatus === 'ملغي') return;
+            const p = bookingParty(b.client, false);
+            if (!p) return;
+            const rec = p.rec;
+            const newRate = fxRateOf(b.currency || 'ج.م') || 1;
+            const oldRate = fxRateOf(oldCur || b.currency || 'ج.م') || 1;
+            const dSell = ((Number(b.sell) || 0) * newRate) - ((Number(oldSell) || 0) * oldRate);
+            const dPaid = ((Number(b.paid) || 0) * newRate) - ((Number(oldPaid) || 0) * oldRate);
+            if (Math.abs(dSell) < 0.005 && Math.abs(dPaid) < 0.005) return;
+            rec.sales = Math.max(0, Number(rec.sales || 0) + dSell);
+            rec.paid = Math.max(0, Number(rec.paid || 0) + dPaid);
+            rec.due = Math.max(0, Number(rec.due || 0) + dSell - dPaid);
+            if (Math.abs(dSell) >= 0.005) {
+                pushLedgerRow({
+                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                    docType: 'تعديل حجز — فرق سعر', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: newRate,
+                    debitOriginal: Math.abs(dSell) / newRate, creditOriginal: 0,
+                    debitBase: Math.abs(dSell), creditBase: 0,
+                    notes: 'تعديل سعر الحجز ' + (dSell > 0 ? '(زيادة)' : '(خصم)')
+                });
+            }
+            if (Math.abs(dPaid) >= 0.005) {
+                pushLedgerRow({
+                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                    docType: 'تعديل حجز — فرق تحصيل', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: newRate,
+                    debitOriginal: 0, creditOriginal: Math.abs(dPaid) / newRate,
+                    debitBase: 0, creditBase: Math.abs(dPaid),
+                    notes: 'تعديل المبلغ المسدد ' + (dPaid > 0 ? '(زيادة)' : '(تخفيض)')
+                });
+            }
+        }
+
         // إلغاء حجز: نقفل المديونية اللي كانت مفتوحة ونعكس الحركة في الكشف
         function reverseBookingParty(b) {
             if (!b || !b.cancel) return;
@@ -5736,6 +5773,27 @@ body.printing-voucher{background:#fff !important}
                 notes: desc + (vCur !== accCur ? ' — الأصل ' + amt.toLocaleString() + ' ' + vCur : '')
             });
             if (dueApplied) v.dueApplied = dueApplied;
+
+            // سداد مورد: المبلغ بيقلّل المستحق عليه (بعملته) وبيتسجل في كشف حسابه
+            if (type === 'payment') {
+                normalizeSuppliers();
+                const sup = (state.suppliers || []).find(x => String(x.name || '') === party);
+                if (sup) {
+                    const sCur = sup.cur || 'ج.م';
+                    const amtSupp = amountInAccount / (fxRateOf(sCur) || 1);
+                    const before = supNum(sup.due);
+                    const applied = Math.min(before, amtSupp);
+                    sup.due = Math.max(0, before - amtSupp);
+                    sup.paid = supNum(sup.paid) + amtSupp;
+                    pushLedgerRow({
+                        partyType: 'supplier', partyId: sup.id, partyName: sup.name,
+                        docType: 'سداد مورد', docRef: v.no, cur: sCur, fxRate: fxRateOf(sCur) || 1,
+                        debitOriginal: amtSupp, creditOriginal: 0, debitBase: amtSupp * (fxRateOf(sCur) || 1), creditBase: 0,
+                        notes: 'سداد على حساب (' + acc + ')'
+                    });
+                    if (applied > 0) v.supplierApplied = { partyId: sup.id, amount: applied, currency: sCur };
+                }
+            }
             saveStateToLocalStorage();
             closeVoucherModal();
             document.getElementById('voucherForm').reset();
@@ -5830,6 +5888,16 @@ body.printing-voucher{background:#fff !important}
                     const curPaid = parseFloat((cl.paid || '').replace(/[^0-9.-]/g, '')) || 0;
                     cl.due = (curDue + amt).toLocaleString() + ' ج.م';
                     cl.paid = Math.max(0, curPaid - amt).toLocaleString() + ' ج.م';
+                }
+            }
+            // سند صرف لمورد — نرجّع المستحق على المورد
+            if (v.type === 'payment' && v.supplierApplied && Number(v.supplierApplied.amount) > 0) {
+                normalizeSuppliers();
+                const sup = (state.suppliers || []).find(x => String(x.id) === String(v.supplierApplied.partyId))
+                    || (state.suppliers || []).find(x => String(x.name || '') === v.party);
+                if (sup) {
+                    sup.due = supNum(sup.due) + Number(v.supplierApplied.amount);
+                    sup.paid = Math.max(0, supNum(sup.paid) - Number(v.supplierApplied.amount));
                 }
             }
             // سند تحصيل عمرة — نرجّع المدفوع على المعتمر قبل حذف السند
@@ -6141,18 +6209,43 @@ body.printing-voucher{background:#fff !important}
         }
 
         // 🏢 SUPPLIER CRUD HANDLERS
-        function openManageSupplierModal(idx = null) {
+        // فلوس الموردين بتتخزن أرقام — النص القديم ("60,000 ج.م") بيتفك عند التحميل
+        function supNum(v) {
+            if (typeof v === 'number') return isFinite(v) ? v : 0;
+            const n = parseFloat(String(v === undefined || v === null ? '' : v).replace(/[^0-9.-]/g, ''));
+            return isFinite(n) ? n : 0;
+        }
+        function normalizeSuppliers() {
+            state.suppliers = (state.suppliers || []).map((s, i) => {
+                const o = Object.assign({}, s);
+                o.id = o.id || ('sup_' + (i + 1) + '_' + (o.name || '').replace(/\s+/g, ''));
+                if (!o.cur) {
+                    const fromTxt = String(o.total === undefined ? '' : o.total).replace(/[0-9.,\s-]/g, '').trim();
+                    o.cur = fromTxt || 'ج.م';
+                }
+                o.total = supNum(o.total);
+                o.due = supNum(o.due !== undefined ? o.due : o.balance);
+                o.paid = supNum(o.paid);
+                return o;
+            });
+        }
+        function supplierById(idOrIdx) {
+            normalizeSuppliers();
+            if (typeof idOrIdx === 'number') return state.suppliers[idOrIdx];
+            return (state.suppliers || []).find(x => String(x.id) === String(idOrIdx));
+        }
+        function openManageSupplierModal(idxOrId = null) {
             const form = document.getElementById('manageSupplierForm');
             form.reset();
-            if (idx !== null && state.suppliers[idx]) {
-                const s = state.suppliers[idx];
+            const s = (idxOrId === null || idxOrId === undefined) ? null : supplierById(idxOrId);
+            if (s) {
                 document.getElementById('manageSupplierTitle').innerText = 'تعديل بيانات المورد / شركة الطيران';
-                document.getElementById('msIndex').value = idx;
+                document.getElementById('msIndex').value = s.id;
                 document.getElementById('msName').value = s.name;
                 document.getElementById('msType').value = s.type;
                 document.getElementById('msCur').value = s.cur;
-                document.getElementById('msTotal').value = parseFloat(s.total.replace(/[^0-9.-]/g, '')) || 0;
-                document.getElementById('msDue').value = parseFloat(s.due.replace(/[^0-9.-]/g, '')) || 0;
+                document.getElementById('msTotal').value = supNum(s.total);
+                document.getElementById('msDue').value = supNum(s.due);
             } else {
                 document.getElementById('manageSupplierTitle').innerText = 'إضافة مورد / شركة طيران جديدة';
                 document.getElementById('msIndex').value = '';
@@ -6171,16 +6264,20 @@ body.printing-voucher{background:#fff !important}
             const total = parseFloat(document.getElementById('msTotal').value) || 0;
             const due = parseFloat(document.getElementById('msDue').value) || 0;
 
+            normalizeSuppliers();
+            const hit = (idx !== '') ? (state.suppliers || []).findIndex(x => String(x.id) === String(idx)) : -1;
             const suppObj = {
+                id: hit >= 0 ? state.suppliers[hit].id : ('sup_' + Date.now()),
                 name: name,
                 type: type,
                 cur: cur,
-                total: total.toLocaleString() + ' ' + cur,
-                due: due.toLocaleString() + ' ' + cur
+                total: Number(total) || 0,
+                due: Number(due) || 0,
+                paid: hit >= 0 ? supNum(state.suppliers[hit].paid) : 0
             };
 
-            if (idx !== '') {
-                state.suppliers[parseInt(idx)] = suppObj;
+            if (hit >= 0) {
+                state.suppliers[hit] = suppObj;
             } else {
                 state.suppliers.unshift(suppObj);
             }
@@ -6190,11 +6287,12 @@ body.printing-voucher{background:#fff !important}
             closeManageSupplierModal();
             alert(`✓ تم حفظ بيانات المورد (${name}) بنجاح.`);
         }
-        function deleteSupplier(idx) {
-            const s = state.suppliers[idx];
+        function deleteSupplier(idxOrId) {
+            normalizeSuppliers();
+            const s = supplierById(idxOrId);
             if (!s) return;
             if (confirm(`هل أنت متأكد من حذف المورد (${s.name})؟`)) {
-                state.suppliers.splice(idx, 1);
+                state.suppliers = (state.suppliers || []).filter(x => String(x.id) !== String(s.id));
                 saveStateToLocalStorage();
                 renderTables();
             }
@@ -6365,6 +6463,7 @@ body.printing-voucher{background:#fff !important}
             if (!b) return;
 
             const _snap = JSON.stringify(b);
+            const oldSell = Number(b.sell || 0);
             const oldPaid = Number(b.paid || 0);
             const oldCur = b.currency || 'ج.م';
 
@@ -6431,6 +6530,9 @@ body.printing-voucher{background:#fff !important}
                 v.party = b.client;
             }
             b.tax = taxBreakdown(Number(b.sell || 0));
+
+            // أي تعديل في السعر أو المسدد بيتحرك على حساب العميل بنفس الفرق
+            adjustBookingParty(b, oldSell, oldPaid, oldCur);
 
             saveStateToLocalStorage();
             renderTables();
@@ -7619,10 +7721,10 @@ body.printing-voucher{background:#fff !important}
                             <button onclick="openVoucherModal('receipt', '${c.name.replace(/'/g, "\\'")}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer">
                                 ${isEn ? 'Collect' : 'تحصيل'}
                             </button>
-                            <button onclick="openManageCompanyModal(${idx})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit' : 'تعديل بيانات الشركة'}">
+                            <button onclick="openManageCompanyModal('${c.id}')" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit' : 'تعديل بيانات الشركة'}">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
-                            <button onclick="deleteCompany(${idx})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete' : 'حذف الشركة'}">
+                            <button onclick="deleteCompany('${c.id}')" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete' : 'حذف الشركة'}">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </td>
@@ -7672,10 +7774,10 @@ body.printing-voucher{background:#fff !important}
                             <button onclick="openVoucherModal('receipt', '${c.name.replace(/'/g, "\\'")}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer">
                                 ${isEn ? 'Collect' : 'سند تحصيل'}
                             </button>
-                            <button onclick="openManageRetailCustomerModal(${idx})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit' : 'تعديل بيانات العميل'}">
+                            <button onclick="openManageRetailCustomerModal('${c.id}')" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit' : 'تعديل بيانات العميل'}">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
-                            <button onclick="deleteRetailCustomer(${idx})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete' : 'حذف العميل'}">
+                            <button onclick="deleteRetailCustomer('${c.id}')" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete' : 'حذف العميل'}">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </td>
@@ -8408,14 +8510,19 @@ body.printing-voucher{background:#fff !important}
         }
 
         // B2B Companies CRUD
+        function companyById(idOrIdx) {
+            if (typeof idOrIdx === 'number') return state.companies[idOrIdx];
+            return (state.companies || []).find(x => String(x.id) === String(idOrIdx));
+        }
         function openManageCompanyModal(idx = null) {
             const modal = document.getElementById('manageCompanyModal');
             const title = document.getElementById('manageCompanyTitle');
-            if (idx !== null && state.companies[idx]) {
-                const c = state.companies[idx];
-                document.getElementById('compIndex').value = idx;
+            const _found = (idx === null || idx === undefined) ? null : companyById(idx);
+            if (_found) {
+                const c = _found;
+                document.getElementById('compIndex').value = c.id || '';
                 document.getElementById('compName').value = c.name;
-                document.getElementById('compCode').value = c.code || 'CORP-' + (idx+101);
+                document.getElementById('compCode').value = c.code || 'CORP-' + (state.companies.indexOf(c)+101);
                 document.getElementById('compType').value = c.type || 'حساب شركة (Corporate)';
                 document.getElementById('compPhone').value = c.phone || '';
                 document.getElementById('compCreditLimit').value = c.creditLimit || 50000;
@@ -8445,8 +8552,9 @@ body.printing-voucher{background:#fff !important}
             const creditLimit = parseFloat(document.getElementById('compCreditLimit').value) || 50000;
             const termsDays = parseInt(document.getElementById('compTermsDays').value) || 30;
 
-            const compObj = {
-                id: idx !== '' && state.companies[idx] ? state.companies[idx].id : 'comp_' + Date.now(),
+            const _hit = (idx !== '') ? companyById(idx) : null;
+            const compObj = Object.assign({}, _hit || {}, {
+                id: _hit ? _hit.id : ('comp_' + Date.now()),
                 code,
                 name,
                 type,
@@ -8454,13 +8562,13 @@ body.printing-voucher{background:#fff !important}
                 creditLimit,
                 termsDays,
                 currency: 'ج.م',
-                sales: idx !== '' && state.companies[idx] ? state.companies[idx].sales : 0,
-                paid: idx !== '' && state.companies[idx] ? state.companies[idx].paid : 0,
-                due: idx !== '' && state.companies[idx] ? state.companies[idx].due : 0
-            };
+                sales: _hit ? _hit.sales : 0,
+                paid: _hit ? _hit.paid : 0,
+                due: _hit ? _hit.due : 0
+            });
 
-            if (idx !== '') {
-                state.companies[parseInt(idx)] = compObj;
+            if (_hit) {
+                state.companies[state.companies.indexOf(_hit)] = compObj;
             } else {
                 state.companies.unshift(compObj);
             }
@@ -8471,11 +8579,11 @@ body.printing-voucher{background:#fff !important}
             closeManageCompanyModal();
             alert(`✓ تم اعتماد وحفظ بيانات الشركة (${name}) بنجاح.`);
         }
-        function deleteCompany(idx) {
-            const c = state.companies[idx];
+        function deleteCompany(idxOrId) {
+            const c = companyById(idxOrId);
             if (!c) return;
             if (confirm(`هل أنت متأكد من حذف شركة (${c.name}) وسجل الائتمان؟`)) {
-                state.companies.splice(idx, 1);
+                state.companies = state.companies.filter(x => String(x.id) !== String(c.id));
                 persistLocalKey('alharamain_companies', state.companies);
                 renderCompaniesTable();
                 recalculateTotals();
@@ -8483,12 +8591,17 @@ body.printing-voucher{background:#fff !important}
         }
 
         // B2C Retail Customers CRUD
+        function retailById(idOrIdx) {
+            if (typeof idOrIdx === 'number') return state.retailCustomers[idOrIdx];
+            return (state.retailCustomers || []).find(x => String(x.id) === String(idOrIdx));
+        }
         function openManageRetailCustomerModal(idx = null) {
             const modal = document.getElementById('manageRetailCustomerModal');
             const title = document.getElementById('manageRetailTitle');
-            if (idx !== null && state.retailCustomers[idx]) {
-                const r = state.retailCustomers[idx];
-                document.getElementById('custIndex').value = idx;
+            const _rFound = (idx === null || idx === undefined) ? null : retailById(idx);
+            if (_rFound) {
+                const r = _rFound;
+                document.getElementById('custIndex').value = r.id || '';
                 document.getElementById('custName').value = r.name;
                 document.getElementById('custPhone').value = r.phone || '';
                 document.getElementById('custPassport').value = r.passport || '';
@@ -8524,9 +8637,10 @@ body.printing-voucher{background:#fff !important}
             const paid = parseFloat(document.getElementById('custPaid').value) || 0;
             const dueDate = document.getElementById('custDueDate').value;
 
-            const custObj = {
-                id: idx !== '' && state.retailCustomers[idx] ? state.retailCustomers[idx].id : 'cust_' + Date.now(),
-                code: 'CUST-' + (state.retailCustomers.length + 5001),
+            const _rHit = (idx !== '') ? retailById(idx) : null;
+            const custObj = Object.assign({}, _rHit || {}, {
+                id: _rHit ? _rHit.id : ('cust_' + Date.now()),
+                code: _rHit && _rHit.code ? _rHit.code : ('CUST-' + (state.retailCustomers.length + 5001)),
                 name,
                 phone,
                 passport,
@@ -8535,10 +8649,10 @@ body.printing-voucher{background:#fff !important}
                 paid,
                 due: Math.max(0, total - paid),
                 dueDate: dueDate || '-'
-            };
+            });
 
-            if (idx !== '') {
-                state.retailCustomers[parseInt(idx)] = custObj;
+            if (_rHit) {
+                state.retailCustomers[state.retailCustomers.indexOf(_rHit)] = custObj;
             } else {
                 state.retailCustomers.unshift(custObj);
             }
@@ -8549,11 +8663,11 @@ body.printing-voucher{background:#fff !important}
             closeManageRetailCustomerModal();
             alert(`✓ تم حفظ بيانات العميل (${name}) بنجاح.`);
         }
-        function deleteRetailCustomer(idx) {
-            const r = state.retailCustomers[idx];
+        function deleteRetailCustomer(idxOrId) {
+            const r = retailById(idxOrId);
             if (!r) return;
             if (confirm(`هل أنت متأكد من حذف العميل (${r.name})؟`)) {
-                state.retailCustomers.splice(idx, 1);
+                state.retailCustomers = state.retailCustomers.filter(x => String(x.id) !== String(r.id));
                 persistLocalKey('alharamain_retail_customers', state.retailCustomers);
                 renderRetailCustomersTable();
                 recalculateTotals();
@@ -8563,6 +8677,7 @@ body.printing-voucher{background:#fff !important}
         function renderSuppliersTable(customList = null) {
             const sBody = document.getElementById('suppliersTbody');
             if (!sBody) return;
+            normalizeSuppliers();
             const list = customList !== null ? customList : state.suppliers;
             const isEn = document.documentElement.lang === 'en';
 
@@ -8579,8 +8694,8 @@ body.printing-voucher{background:#fff !important}
                     </td>
                     <td class="p-3.5 text-slate-600">${s.type}</td>
                     <td class="p-3.5 font-bold text-slate-800">${s.cur}</td>
-                    <td class="p-3.5 font-semibold text-slate-800">${s.total}</td>
-                    <td class="p-3.5 text-red-600 font-black">${s.due}</td>
+                    <td class="p-3.5 font-semibold text-slate-800">${supNum(s.total).toLocaleString()} ${s.cur || ''}</td>
+                    <td class="p-3.5 text-red-600 font-black">${supNum(s.due).toLocaleString()} ${s.cur || ''}</td>
                     <td class="p-3.5 text-center flex items-center justify-center gap-1.5 flex-wrap">
                         <button onclick="openCurrentAccountLedger('SUPPLIER', '${s.name.replace(/'/g, "\\'")}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer flex items-center gap-1" title="كشف الحساب الجاري المالي للمورد">
                             <i class="fa-solid fa-file-invoice-dollar text-[10px]"></i>
@@ -8589,10 +8704,10 @@ body.printing-voucher{background:#fff !important}
                         <button onclick="openVoucherModal('payment', '${s.name.replace(/'/g, "\\'")}')" class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer">
                             ${isEn ? 'Pay' : 'سداد'}
                         </button>
-                        <button onclick="openManageSupplierModal(${idx})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Supplier' : 'تعديل بيانات المورد'}">
+                        <button onclick="openManageSupplierModal('${s.id}')" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Supplier' : 'تعديل بيانات المورد'}">
                             <i class="fa-solid fa-pen-to-square"></i>
                         </button>
-                        <button onclick="deleteSupplier(${idx})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Supplier' : 'حذف المورد'}">
+                        <button onclick="deleteSupplier('${s.id}')" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Supplier' : 'حذف المورد'}">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </td>
@@ -11769,14 +11884,15 @@ body.printing-voucher{background:#fff !important}
             csv += isEn ? `"#","Supplier Code","Supplier Name","Category / Service","Phone","Payable Balance","Currency"\n`
                         : `"م","كود المورد","اسم المورد / الخطوط","التصنيف والخدمة","الهاتف","الرصيد المستحق (دائن)","العملة"\n`;
 
+            normalizeSuppliers();
             let sumDue = 0;
             (state.suppliers || []).forEach((s, idx) => {
-                const sDue = Number(s.due !== undefined ? s.due : (s.balance || 0));
-                sumDue += sDue;
-                csv += `"${idx + 1}",${escapeCsv(s.code || ('SUP-' + (idx+1)))},${escapeCsv(s.name)},${escapeCsv(s.service || s.category || '')},${escapeCsv(s.phone)},"${sDue}",${escapeCsv(s.currency || 'ج.م')}\n`;
+                const sDue = supNum(s.due);
+                sumDue += sDue * (fxRateOf(s.cur || 'ج.م') || 1);
+                csv += `"${idx + 1}",${escapeCsv(s.code || ('SUP-' + (idx+1)))},${escapeCsv(s.name)},${escapeCsv(s.service || s.category || '')},${escapeCsv(s.phone)},"${sDue}",${escapeCsv(s.cur || 'ج.م')}\n`;
             });
-            csv += isEn ? `"TOTALS","","","","","${sumDue}",""\n`
-                        : `"المجموع والإجمالي","","","","","${sumDue}",""\n`;
+            csv += isEn ? `"TOTALS (EGP equivalent)","","","","","${Math.round(sumDue)}",""\n`
+                        : `"المجموع والإجمالي (معادل ج.م)","","","","","${Math.round(sumDue)}",""\n`;
 
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
