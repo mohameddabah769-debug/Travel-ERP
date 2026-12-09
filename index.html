@@ -10338,8 +10338,14 @@ body.printing-voucher{background:#fff !important}
             if (!cp) return;
 
             const isEn = document.documentElement.lang === 'en';
-            const brandText = isEn ? (cp.brandEn || cp.brand || 'Company Name') : (cp.brand || 'اسم الشركة');
-            const nameText = isEn ? (cp.nameEn || cp.name || 'Company Name') : (cp.name || 'اسم الشركة');
+            // الاسم التجاري بيظهر من أول لحظة — حتى قبل ما بروفايل الشركة يوصل من السحابة
+            const _placeholder = (v) => !v || /^(اسم الشركة|Company Name)$/i.test(String(v).trim());
+            const brandText = isEn
+                ? (cp.brandEn || (_placeholder(cp.brand) ? 'Al Haramain Travel' : cp.brand))
+                : (_placeholder(cp.brand) ? 'الحرمين للسياحة' : cp.brand);
+            const nameText = isEn
+                ? (cp.nameEn || (_placeholder(cp.name) ? 'Al Haramain Travel Company' : cp.name))
+                : (_placeholder(cp.name) ? 'شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة' : cp.name);
 
             // 1. Sidebar Brand
             const sbTitle = document.getElementById('sidebarBrandTitle');
@@ -10380,7 +10386,7 @@ body.printing-voucher{background:#fff !important}
             const gwSub = document.getElementById('gatewayCompanySub');
             if (gwSub) gwSub.textContent = brandText + ' | ' + (isEn ? 'Unified Access Gateway' : 'بوابة الدخول الموحدة');
             const gwLic = document.getElementById('gatewayCompanyLicense');
-            if (gwLic) gwLic.textContent = cp.license || '—';
+            if (gwLic) gwLic.textContent = cp.license || 'ترخيص وزارة السياحة والآثار فئة (أ) رقم 1842';
             const gwFooter = document.getElementById('gatewayFooterCopyright');
             if (gwFooter) gwFooter.textContent = nameText + ' © 2026 | تطوير Sanad Digital';
 
