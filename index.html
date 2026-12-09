@@ -5437,7 +5437,7 @@ body.printing-voucher{background:#fff !important}
             const supplier = document.getElementById('mSupplier').value || 'بدون مورد';
             const service = document.getElementById('mService').value || 'خدمة غير محددة';
             const fromTo = (document.getElementById('mFromTo').value || '').trim() || service;
-            const travelDate = document.getElementById('mTravelDate').value || new Date().toISOString().split('T')[0];
+            const travelDate = document.getElementById('mTravelDate').value || cairoToday();
             const tripStatus = document.getElementById('mTripStatus').value || 'مؤكد';
             const sell = parseFloat(document.getElementById('mSell').value) || 0;
             const cost = parseFloat(document.getElementById('mCost').value) || 0;
@@ -8070,7 +8070,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
-            link.setAttribute("download", `كشف_حساب_${party.name}_${new Date().toISOString().slice(0,10)}.csv`);
+            link.setAttribute("download", `كشف_حساب_${party.name}_${cairoToday()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -10341,7 +10341,7 @@ body.printing-voucher{background:#fff !important}
             // Also default report daily date to today if present
             const rDate = document.getElementById('reportDailyDate');
             if (rDate && !rDate.value) {
-                rDate.value = now.toISOString().split('T')[0];
+                rDate.value = cairoToday();
             }
         }
 
@@ -10374,7 +10374,7 @@ body.printing-voucher{background:#fff !important}
             }
 
             const qDate = document.getElementById('qExpDate');
-            if (qDate && !qDate.value) qDate.value = new Date().toISOString().split('T')[0];
+            if (qDate && !qDate.value) qDate.value = cairoToday();
         }
 
         function renderExpensesTable(customList = null) {
@@ -10387,7 +10387,7 @@ body.printing-voucher{background:#fff !important}
             let total = 0;
             let currentMonthTotal = 0;
             const now = new Date();
-            const currentYearMonth = now.toISOString().slice(0, 7); // e.g. "2026-11"
+            const currentYearMonth = cairoToday().slice(0, 7); // e.g. "2026-11"
             const categorySums = {};
 
             allExpenses.forEach(exp => {
@@ -10487,7 +10487,7 @@ body.printing-voucher{background:#fff !important}
             if (btnEl) btnEl.innerText = 'تأكيد وتسجيل المصروف';
 
             const dateInput = document.getElementById('expInputDate');
-            if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+            if (dateInput) dateInput.value = cairoToday();
             const amtEl = document.getElementById('expInputAmount');
             if (amtEl) amtEl.value = '';
             const detEl = document.getElementById('expInputDetails');
@@ -10643,7 +10643,7 @@ body.printing-voucher{background:#fff !important}
 
         function handleQuickAddExpense(e) {
             e.preventDefault();
-            const date = document.getElementById('qExpDate').value || new Date().toISOString().split('T')[0];
+            const date = document.getElementById('qExpDate').value || cairoToday();
             const category = document.getElementById('qExpCategory').value;
             const details = document.getElementById('qExpDetails').value.trim();
             const method = document.getElementById('qExpMethod').value;
@@ -11649,7 +11649,7 @@ body.printing-voucher{background:#fff !important}
             csv += isEn ? `"TOTALS","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}",""\n`
                         : `"الإجمالي العام","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}",""\n`;
 
-            downloadCsv(csv, `Alharamain_Bookings_${new Date().toISOString().split('T')[0]}.csv`);
+            downloadCsv(csv, `Alharamain_Bookings_${cairoToday()}.csv`);
         }
 
         // حفظ أي ملف CSV على جهاز المستخدم (كانت الدالة ناقصة وبتكسر تصدير الإكسل)
