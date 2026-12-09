@@ -4743,11 +4743,6 @@
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">شركة الطيران / المورد:</label>
                         <select id="invSupplier" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 font-bold">
-                            <option value="مصر للطيران (EgyptAir)">مصر للطيران (EgyptAir)</option>
-                            <option value="الخطوط السعودية (Saudia)">الخطوط السعودية (Saudia)</option>
-                            <option value="فلاي دبي / الجزيرة">فلاي دبي / الجزيرة</option>
-                            <option value="شركة دار الإيمان للفنادق (مكة)">شركة دار الإيمان للفنادق (مكة)</option>
-                            <option value="شركة ترافيل وان (دبي)">شركة ترافيل وان (دبي)</option>
                         </select>
                     </div>
                     <div>
@@ -9777,8 +9772,8 @@
                         <td class="p-3.5 font-mono font-bold text-slate-800">${s.code}</td>
                         <td class="p-3.5 font-extrabold text-slate-900">${s.name}</td>
                         <td class="p-3.5"><span class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded">${s.category}</span></td>
-                        <td class="p-3.5 font-black text-emerald-600">${s.sell.toLocaleString()} ${s.cur}</td>
-                        <td class="p-3.5 font-bold text-slate-600">${s.cost.toLocaleString()} ${s.cur}</td>
+                        <td class="p-3.5 font-black text-emerald-600">${Number(s.sell||0).toLocaleString()} ${s.cur}</td>
+                        <td class="p-3.5 font-bold text-slate-600">${Number(s.cost||0).toLocaleString()} ${s.cur}</td>
                         <td class="p-3.5 font-black text-amber-600">${s.margin || Math.round(((s.sell - s.cost) / (s.sell || 1)) * 100) + '%'}</td>
                         <td class="p-3.5 text-center"><span class="text-emerald-600 font-bold">● ${s.status || 'نشط'}</span></td>
                         <td class="p-3.5 text-center flex items-center justify-center gap-2">
@@ -9868,25 +9863,32 @@
 
             // 6. Populate Booking Modal Dropdowns dynamically
             const srvSelect = document.getElementById('mService');
-            if (srvSelect && state.services.length > 0) {
+            if (srvSelect) {
                 const curVal = srvSelect.value;
-                srvSelect.innerHTML = state.services.map(s => `
+                srvSelect.innerHTML = state.services.length ? state.services.map(s => `
                     <option value="${s.name}">${s.name} [${s.category}]</option>
-                `).join('');
+                `).join('') : '<option value="">— أضف خدمة/برنامج من التعريفات أولاً —</option>';
                 if (curVal && state.services.find(s => s.name === curVal)) {
                     srvSelect.value = curVal;
                 }
             }
 
             const suppSelect = document.getElementById('mSupplier');
-            if (suppSelect && state.suppliers.length > 0) {
+            if (suppSelect) {
                 const curVal = suppSelect.value;
-                suppSelect.innerHTML = state.suppliers.map(s => `
+                suppSelect.innerHTML = state.suppliers.length ? state.suppliers.map(s => `
                     <option value="${s.name}">${s.name} (${s.type})</option>
-                `).join('');
+                `).join('') : '<option value="">— أضف مورد/شركة طيران أولاً —</option>';
                 if (curVal && state.suppliers.find(s => s.name === curVal)) {
                     suppSelect.value = curVal;
                 }
+            }
+
+            const invSupp = document.getElementById('invSupplier');
+            if (invSupp) {
+                const cv = invSupp.value;
+                invSupp.innerHTML = state.suppliers.length ? state.suppliers.map(x => `<option value="${x.name}">${x.name}</option>`).join('') : '<option value="">— أضف مورد/شركة طيران أولاً —</option>';
+                if (cv && state.suppliers.find(x => x.name === cv)) invSupp.value = cv;
             }
 
             // 7. Populate Voucher Accounts dropdown dynamically
@@ -11859,6 +11861,13 @@
         // Alias for backwards compatibility
         const handleImportJsonBackup = handleImportBackup;
 
+        (function () {
+            const _orig = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (k, v) {
+                _orig.call(this, k, v);
+                if (this === window.localStorage && /^alharamain_(currencies|account_ledger|companies|ticket_inventory|retail_customers|staff)$/.test(k) && typeof scheduleCloudPush === 'function') scheduleCloudPush();
+            };
+        })();
         function saveStateToLocalStorage() {
             try {
                 if (typeof updateBackupOverviewCounters === 'function') updateBackupOverviewCounters();
