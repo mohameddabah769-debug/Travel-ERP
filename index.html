@@ -697,16 +697,17 @@ body.printing-voucher{background:#fff !important}
 /* طباعة بيضاء ونص غامق في أي وضع (حتى الوضع الليلي)، ومن غير قوائم وأزرار */
 @media print {
     @page { size: A4; margin: 12mm; }
-    html, body { background: #fff !important; color: #0f172a !important; }
+    html, body, html.dark body { background: #fff !important; color: #0f172a !important; }
     #mainSidebar, #mobileSidebarBackdrop, .topbar, .sidebar, nav, #reportsSubTabs, .reporttab-btn, .clienttab-btn, .deftab-btn, .no-print { display: none !important; }
     button { display: none !important; }
     body * { box-shadow: none !important; text-shadow: none !important; }
     .main-content, #mainContent, .section-view { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
-    [class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-navy"], [class*="bg-black"], [class*="dark:bg"] { background: #fff !important; color: #0f172a !important; }
-    [class*="text-white"], [class*="text-slate-100"], [class*="text-slate-200"], [class*="text-slate-300"], [class*="text-slate-400"], [class*="text-gold"] { color: #0f172a !important; }
+    /* الوضع الليلي: كل الكروت والجداول بيضاء بنص غامق (الـ html.dark أعلى أولوية من قواعده) */
+    html.dark #mainContent, html.dark #mainContent * { background-color: transparent !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    html.dark #mainContent .bg-white, html.dark #mainContent .rounded-2xl, html.dark #mainContent .rounded-3xl, html.dark #mainContent .rounded-xl { background-color: #fff !important; }
     table { width: 100% !important; border-collapse: collapse !important; }
     th, td { border: 1px solid #cbd5e1 !important; color: #0f172a !important; padding: 4px 6px !important; }
-    thead { background: #f1f5f9 !important; }
+    thead, html.dark #mainContent thead { background: #f1f5f9 !important; }
     .rounded-2xl, .rounded-3xl, .rounded-xl { border-radius: 6px !important; }
     .rounded-2xl { break-inside: avoid; page-break-inside: avoid; }
 }
@@ -1032,7 +1033,7 @@ body.printing-voucher{background:#fff !important}
         </header>
 
         <!-- Dynamic Main Workspace -->
-        <main class="p-3 sm:p-6 pb-24 lg:pb-6 flex-1 space-y-4 sm:space-y-6 w-full min-w-0">
+        <main id="mainContent" class="p-3 sm:p-6 pb-24 lg:pb-6 flex-1 space-y-4 sm:space-y-6 w-full min-w-0">
 
             <!-- ============================================== -->
             <!-- 1. DASHBOARD OVERVIEW                          -->
