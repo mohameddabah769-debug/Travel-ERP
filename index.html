@@ -708,6 +708,16 @@
             body { background: white !important; }
         }
     </style>
+<style id="voucherPrintCss">
+@media print{
+body.printing-voucher > *:not(#bookingVoucherModal){display:none !important}
+body.printing-voucher #bookingVoucherModal{position:static !important;display:block !important;background:#fff !important;backdrop-filter:none !important;padding:0 !important}
+body.printing-voucher #bookingVoucherModal > div{box-shadow:none !important;border:0 !important;margin:0 !important;max-width:100% !important}
+body.printing-voucher #bookingVoucherModal > div > div:first-child{display:none !important}
+body.printing-voucher #bookingVoucherModal button{display:none !important}
+body.printing-voucher{background:#fff !important}
+}
+</style>
 </head>
 <body class="bg-slate-100 min-h-screen flex overflow-x-hidden antialiased">
 
@@ -7106,7 +7116,11 @@
         }
 
         function printVoucherContent() {
+            document.body.classList.add('printing-voucher');
+            const done = () => { document.body.classList.remove('printing-voucher'); window.removeEventListener('afterprint', done); };
+            window.addEventListener('afterprint', done);
             window.print();
+            setTimeout(done, 1500);
         }
 
         function openEditBooking(bId) {
