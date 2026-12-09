@@ -11852,6 +11852,7 @@ body.printing-voucher{background:#fff !important}
             csv += isEn ? `"#","PNR / Booking No","Client Name","Client Phone","Route (From - To)","Travel Date","Supplier / Airline","Trip Status","Selling Price","Purchase Price","Paid Amount","Remaining Due","Net Profit","Currency"\n`
                         : `"م","رقم الحجز / PNR","اسم العميل","رقم العميل","خط السير (من وإلى)","تاريخ السفر","اسم المورد","حالة الرحلة","سعر البيع","سعر الشراء","المسدد","المتبقي","صافي الربح","العملة"\n`;
             
+            // كل صف بعملته، والإجمالي بيتحوّل لمعادل الجنيه بسعر صرف كل عملة
             let sumSell = 0, sumCost = 0, sumPaid = 0, sumRemaining = 0, sumProfit = 0;
             (state.bookings || []).forEach((b, idx) => {
                 const sellNum = Number(b.sell || 0);
@@ -11859,17 +11860,18 @@ body.printing-voucher{background:#fff !important}
                 const paidNum = Number(b.paid || 0);
                 const remNum = bookingRemaining(b);
                 const profitNum = bookingProfit(b);
+                const rate = fxRateOf(b.currency || 'ج.م') || 1;
 
-                sumSell += sellNum;
-                sumCost += costNum;
-                sumPaid += paidNum;
-                sumRemaining += remNum;
-                sumProfit += profitNum;
+                sumSell += sellNum * rate;
+                sumCost += costNum * rate;
+                sumPaid += paidNum * rate;
+                sumRemaining += remNum * rate;
+                sumProfit += profitNum * rate;
 
                 csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.clientPhone || '')},${escapeCsv(b.fromTo || b.service)},${escapeCsv(b.travelDate || '')},${escapeCsv(b.supplier)},${escapeCsv(b.tripStatus || 'مؤكد')},"${sellNum}","${costNum}","${paidNum}","${remNum}","${profitNum}",${escapeCsv(b.currency || 'ج.م')}\n`;
             });
-            csv += isEn ? `"TOTALS","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}",""\n`
-                        : `"الإجمالي العام","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}",""\n`;
+            csv += isEn ? `"TOTALS (EGP equivalent)","","","","","","","","${Math.round(sumSell)}","${Math.round(sumCost)}","${Math.round(sumPaid)}","${Math.round(sumRemaining)}","${Math.round(sumProfit)}",""\n`
+                        : `"الإجمالي العام (معادل ج.م)","","","","","","","","${Math.round(sumSell)}","${Math.round(sumCost)}","${Math.round(sumPaid)}","${Math.round(sumRemaining)}","${Math.round(sumProfit)}",""\n`;
 
             downloadCsv(csv, `Alharamain_Bookings_${cairoToday()}.csv`);
         }
