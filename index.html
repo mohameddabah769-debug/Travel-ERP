@@ -897,6 +897,12 @@
                     <i class="fa-solid fa-vault w-5 text-center text-sm"></i>
                     <span data-i18n="treasury">الخزائن وفروق العملات</span>
                 </button>
+                <button onclick="navTo('umrah')" id="nav-umrah" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-kaaba w-5 text-center text-sm"></i>
+                        <span>برامج العمرة والحج</span>
+                    </div>
+                </button>
                 <button onclick="navTo('expenses')" id="nav-expenses" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
                     <div class="flex items-center gap-3">
                         <i class="fa-solid fa-receipt w-5 text-center text-sm text-rose-500"></i>
@@ -1545,6 +1551,19 @@
             <!-- ============================================== -->
             <!-- 4. AIRLINES & SUPPLIERS ACCOUNTS               -->
             <!-- ============================================== -->
+            <div id="view-umrah" class="section-view space-y-6">
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 mb-5 gap-3">
+                        <div>
+                            <h3 class="font-black text-lg text-slate-900 flex items-center gap-2"><i class="fa-solid fa-kaaba text-gold-600"></i><span>برامج العمرة والحج</span></h3>
+                            <p class="text-xs text-slate-500 mt-0.5">المجموعات والفنادق والغرف والمعتمرون والجوازات والتأشيرات وتواريخ الانتهاء.</p>
+                        </div>
+                        <button onclick="umrahNewGroup()" class="bg-gold-600 hover:bg-gold-700 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5 cursor-pointer"><i class="fa-solid fa-plus-circle"></i> مجموعة جديدة</button>
+                    </div>
+                    <div id="umrahRoot"></div>
+                </div>
+            </div>
+
             <div id="view-suppliers" class="section-view space-y-6">
                 <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 mb-5 gap-3">
@@ -5260,6 +5279,7 @@
         try { localStorage.removeItem('sanad_enterprise_user'); } catch (e) {}
         let state = {
             user: null,
+            umrahGroups: [],
             totalSales: 245000,
             totalProfit: 42500,
             bookings: safeJsonParse('alharamain_bookings', [
@@ -5828,9 +5848,9 @@
         // ==========================================
         // الأرباح والتقارير والخزائن والبنوك وصلاحيات الفريق للمدير العام بس.
         const ROLE_VIEWS = {
-            admin: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'treasury', 'expenses', 'reports', 'definitions', 'permissions'],
+            admin: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports', 'definitions', 'permissions'],
             ticketing: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers'],
-            umrah: ['dashboard', 'bookings', 'clients', 'suppliers'],
+            umrah: ['dashboard', 'bookings', 'clients', 'suppliers', 'umrah'],
             accountant: ['dashboard', 'bookings', 'clients', 'suppliers', 'expenses', 'definitions'],
             sales: ['dashboard', 'bookings', 'clients']
         };
@@ -6153,6 +6173,7 @@
             renderBankAccounts();
             renderDefinitionsTables();
             renderStaffTable();
+            try { renderUmrah(); } catch (e) { console.error(e); }
             renderCurrencyTicker();
             populateCurrencyDropdowns();
         }
@@ -7203,6 +7224,151 @@
             saveStateToLocalStorage();
             renderTables();
         }
+
+        // ================= شاشة العمرة والحج: مجموعات، فنادق، غرف، معتمرين، جوازات، تأشيرات =================
+        let umrahSel = null;
+        function uEsc(x) { return String(x === undefined || x === null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+        function uDaysLeft(d) { if (!d) return null; const t = new Date(d + 'T00:00:00'); if (isNaN(t)) return null; return Math.round((t - new Date(new Date().toDateString())) / 86400000); }
+        function uExpiryBadge(d, ref) {
+            if (!d) return '<span class="text-slate-400">-</span>';
+            const left = uDaysLeft(d);
+            let cls = 'text-emerald-700', note = '';
+            if (left !== null && left < 0) { cls = 'text-rose-600'; note = ' (منتهي)'; }
+            else if (left !== null && left <= 180) { cls = 'text-amber-600'; note = ' (' + left + ' يوم)'; }
+            if (ref && d < ref) { cls = 'text-rose-600'; note = ' (ينتهي قبل نهاية الرحلة)'; }
+            return '<span class="font-mono font-bold ' + cls + '">' + uEsc(d) + note + '</span>';
+        }
+        function umrahForm(title, fields, onSubmit) {
+            const old = document.getElementById('umrahFormModal'); if (old) old.remove();
+            const inp = 'w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100';
+            const body = fields.map(f => {
+                let el;
+                if (f.type === 'select') el = '<select id="uf_' + f.key + '" class="' + inp + '">' + f.options.map(o => '<option value="' + uEsc(o.v) + '"' + (String(o.v) === String(f.value) ? ' selected' : '') + '>' + uEsc(o.t) + '</option>').join('') + '</select>';
+                else el = '<input id="uf_' + f.key + '" type="' + (f.type || 'text') + '" value="' + uEsc(f.value) + '" class="' + inp + '">';
+                return '<div><label class="block font-bold mb-1">' + uEsc(f.label) + '</label>' + el + '</div>';
+            }).join('');
+            const w = document.createElement('div');
+            w.id = 'umrahFormModal';
+            w.className = 'fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4';
+            w.innerHTML = '<div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-5 space-y-3 text-sm">' +
+                '<div class="flex justify-between items-center"><h3 class="font-black text-base">' + uEsc(title) + '</h3><button type="button" id="uf_close" class="text-slate-400 text-lg cursor-pointer">✕</button></div>' + body +
+                '<button type="button" id="uf_ok" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-black rounded-xl py-2.5 cursor-pointer">حفظ</button></div>';
+            document.body.appendChild(w);
+            document.getElementById('uf_close').onclick = () => w.remove();
+            document.getElementById('uf_ok').onclick = () => {
+                const vals = {};
+                fields.forEach(f => { vals[f.key] = document.getElementById('uf_' + f.key).value.trim(); });
+                for (const f of fields) { if (f.required && !vals[f.key]) { alert('الحقل مطلوب: ' + f.label); return; } }
+                onSubmit(vals); w.remove();
+            };
+        }
+        function umrahSave() { saveStateToLocalStorage(); renderUmrah(); }
+        function umrahGroup() { return (state.umrahGroups || []).find(g => g.id === umrahSel) || null; }
+        function umrahNewGroup(editId) {
+            const g = editId ? (state.umrahGroups || []).find(x => x.id === editId) : null;
+            umrahForm(g ? 'تعديل المجموعة' : 'مجموعة / برنامج جديد', [
+                { key: 'name', label: 'اسم المجموعة / البرنامج *', value: g && g.name, required: true },
+                { key: 'start', label: 'تاريخ السفر', type: 'date', value: g && g.start },
+                { key: 'end', label: 'تاريخ العودة', type: 'date', value: g && g.end },
+                { key: 'makkah', label: 'فندق مكة', value: g && g.makkah },
+                { key: 'madinah', label: 'فندق المدينة', value: g && g.madinah },
+                { key: 'capacity', label: 'عدد المقاعد', type: 'number', value: g && g.capacity },
+                { key: 'notes', label: 'ملاحظات', value: g && g.notes }
+            ], v => {
+                if (!state.umrahGroups) state.umrahGroups = [];
+                if (g) Object.assign(g, v);
+                else { const ng = Object.assign({ id: 'ug_' + Date.now(), rooms: [], pilgrims: [] }, v); state.umrahGroups.unshift(ng); umrahSel = ng.id; }
+                umrahSave();
+            });
+        }
+        function umrahDeleteGroup(id) {
+            const g = (state.umrahGroups || []).find(x => x.id === id); if (!g) return;
+            if (!confirm('حذف المجموعة (' + g.name + ') بكل معتمريها وغرفها؟')) return;
+            state.umrahGroups = state.umrahGroups.filter(x => x.id !== id); umrahSel = null; umrahSave();
+        }
+        function umrahAddRoom() {
+            const g = umrahGroup(); if (!g) return;
+            umrahForm('غرفة جديدة', [
+                { key: 'no', label: 'رقم / اسم الغرفة *', required: true },
+                { key: 'hotel', label: 'الفندق', type: 'select', options: [{ v: 'مكة', t: 'مكة' + (g.makkah ? ' - ' + g.makkah : '') }, { v: 'المدينة', t: 'المدينة' + (g.madinah ? ' - ' + g.madinah : '') }] },
+                { key: 'cap', label: 'السعة', type: 'select', value: '4', options: [{ v: '2', t: 'ثنائية' }, { v: '3', t: 'ثلاثية' }, { v: '4', t: 'رباعية' }, { v: '5', t: 'خماسية' }] }
+            ], v => { g.rooms.push({ id: 'r_' + Date.now(), no: v.no, hotel: v.hotel, cap: Number(v.cap) || 4 }); umrahSave(); });
+        }
+        function umrahDeleteRoom(rid) {
+            const g = umrahGroup(); if (!g) return;
+            if (!confirm('حذف الغرفة؟ المعتمرون فيها هيتشال تسكينهم.')) return;
+            g.rooms = g.rooms.filter(r => r.id !== rid); g.pilgrims.forEach(p => { if (p.roomId === rid) p.roomId = ''; }); umrahSave();
+        }
+        function umrahPilgrimForm(pid) {
+            const g = umrahGroup(); if (!g) return;
+            const p = pid ? g.pilgrims.find(x => x.id === pid) : null;
+            const occ = r => g.pilgrims.filter(x => x.roomId === r.id && (!p || x.id !== p.id)).length;
+            const roomOpts = [{ v: '', t: 'بدون تسكين' }].concat(g.rooms.map(r => ({ v: r.id, t: r.hotel + ' - ' + r.no + ' (' + occ(r) + '/' + r.cap + ')' })));
+            umrahForm(p ? 'تعديل معتمر' : 'معتمر جديد', [
+                { key: 'name', label: 'الاسم (زي الجواز) *', value: p && p.name, required: true },
+                { key: 'phone', label: 'الموبايل', value: p && p.phone },
+                { key: 'passportNo', label: 'رقم الجواز', value: p && p.passportNo },
+                { key: 'passportExpiry', label: 'انتهاء الجواز', type: 'date', value: p && p.passportExpiry },
+                { key: 'visaStatus', label: 'حالة التأشيرة', type: 'select', value: p ? p.visaStatus : 'لم تقدم', options: ['لم تقدم', 'قيد الإصدار', 'صادرة', 'مرفوضة'].map(x => ({ v: x, t: x })) },
+                { key: 'visaNo', label: 'رقم التأشيرة', value: p && p.visaNo },
+                { key: 'visaExpiry', label: 'انتهاء التأشيرة', type: 'date', value: p && p.visaExpiry },
+                { key: 'roomId', label: 'الغرفة', type: 'select', value: p && p.roomId, options: roomOpts },
+                { key: 'pnr', label: 'رقم ملف الحجز (PNR)', value: p && p.pnr }
+            ], v => {
+                if (v.roomId) { const r = g.rooms.find(x => x.id === v.roomId); if (r && occ(r) >= r.cap) { alert('الغرفة مكتملة.'); return; } }
+                if (p) Object.assign(p, v); else g.pilgrims.push(Object.assign({ id: 'p_' + Date.now() }, v));
+                umrahSave();
+            });
+        }
+        function umrahDeletePilgrim(pid) {
+            const g = umrahGroup(); if (!g) return;
+            if (!confirm('حذف المعتمر من المجموعة؟')) return;
+            g.pilgrims = g.pilgrims.filter(x => x.id !== pid); umrahSave();
+        }
+        function umrahExport() {
+            const g = umrahGroup(); if (!g) return;
+            const q = x => '"' + String(x === undefined || x === null ? '' : x).replace(/"/g, '""') + '"';
+            let csv = '\uFEFF' + ['الاسم', 'الموبايل', 'رقم الجواز', 'انتهاء الجواز', 'حالة التأشيرة', 'رقم التأشيرة', 'انتهاء التأشيرة', 'الغرفة', 'PNR'].map(q).join(',') + '\n';
+            g.pilgrims.forEach(p => { const r = g.rooms.find(x => x.id === p.roomId); csv += [p.name, p.phone, p.passportNo, p.passportExpiry, p.visaStatus, p.visaNo, p.visaExpiry, r ? r.hotel + ' - ' + r.no : '', p.pnr].map(q).join(',') + '\n'; });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'umrah_' + (g.name || 'group') + '.csv'; a.click();
+        }
+        function renderUmrah() {
+            const root = document.getElementById('umrahRoot'); if (!root) return;
+            const groups = state.umrahGroups || [];
+            if (!umrahSel || !groups.find(g => g.id === umrahSel)) umrahSel = groups[0] ? groups[0].id : null;
+            const btn = 'text-white font-bold text-xs px-3.5 py-2.5 rounded-xl transition shadow-sm cursor-pointer';
+            let h = '<div class="flex flex-wrap gap-2 mb-4">' + groups.map(g => '<button onclick="umrahSel=\'' + g.id + '\';renderUmrah()" class="px-3.5 py-2 rounded-xl border text-xs font-black cursor-pointer ' + (g.id === umrahSel ? 'bg-amber-600 text-white border-amber-600' : 'bg-slate-50 text-slate-700 border-slate-200') + '">' + uEsc(g.name) + ' <span class="opacity-70">(' + g.pilgrims.length + ')</span></button>').join('') + '</div>';
+            const g = umrahGroup();
+            if (!g) {
+                h += '<div class="p-10 text-center text-slate-400 font-bold">لا توجد مجموعات عمرة أو حج بعد. اضغط "مجموعة جديدة" وابدأ بإضافة الفنادق والغرف والمعتمرين.</div>';
+            } else {
+                const seated = g.pilgrims.filter(p => p.roomId).length;
+                const visaOk = g.pilgrims.filter(p => p.visaStatus === 'صادرة').length;
+                const bad = g.pilgrims.filter(p => { const a = uDaysLeft(p.passportExpiry), b2 = uDaysLeft(p.visaExpiry); return (a !== null && a <= 180) || (b2 !== null && b2 <= 30) || (g.end && p.passportExpiry && p.passportExpiry < g.end); }).length;
+                h += '<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 text-xs font-bold">' +
+                    '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">السفر / العودة</div><div class="font-mono mt-1">' + uEsc(g.start || '-') + ' → ' + uEsc(g.end || '-') + '</div></div>' +
+                    '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">فندق مكة / المدينة</div><div class="mt-1">' + uEsc(g.makkah || '-') + ' / ' + uEsc(g.madinah || '-') + '</div></div>' +
+                    '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">المعتمرون / المقاعد</div><div class="mt-1">' + g.pilgrims.length + ' / ' + uEsc(g.capacity || '-') + ' (مسكّن ' + seated + ')</div></div>' +
+                    '<div class="p-3 rounded-xl bg-slate-50 border"><div class="text-slate-500">تأشيرات صادرة / تنبيهات وثائق</div><div class="mt-1">' + visaOk + ' / <span class="' + (bad ? 'text-rose-600' : 'text-emerald-600') + '">' + bad + '</span></div></div></div>';
+                h += '<div class="flex flex-wrap gap-2 mb-4">' +
+                    '<button onclick="umrahPilgrimForm()" class="bg-gold-600 hover:bg-gold-700 ' + btn + '"><i class="fa-solid fa-user-plus"></i> معتمر</button>' +
+                    '<button onclick="umrahAddRoom()" class="bg-slate-700 hover:bg-slate-800 ' + btn + '"><i class="fa-solid fa-bed"></i> غرفة</button>' +
+                    '<button onclick="umrahNewGroup(\'' + g.id + '\')" class="bg-blue-600 hover:bg-blue-700 ' + btn + '"><i class="fa-solid fa-pen"></i> تعديل المجموعة</button>' +
+                    '<button onclick="umrahExport()" class="bg-emerald-600 hover:bg-emerald-700 ' + btn + '"><i class="fa-solid fa-file-csv"></i> تصدير</button>' +
+                    '<button onclick="umrahDeleteGroup(\'' + g.id + '\')" class="bg-rose-600 hover:bg-rose-700 ' + btn + '"><i class="fa-solid fa-trash"></i> حذف المجموعة</button></div>';
+                h += '<h4 class="font-black text-sm mb-2">الغرف (' + g.rooms.length + ')</h4><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-5">' + (g.rooms.length ? g.rooms.map(r => {
+                    const names = g.pilgrims.filter(p => p.roomId === r.id);
+                    return '<div class="p-3 rounded-xl border bg-slate-50 text-xs"><div class="flex justify-between font-black"><span>' + uEsc(r.hotel) + ' - ' + uEsc(r.no) + '</span><button onclick="umrahDeleteRoom(\'' + r.id + '\')" class="text-rose-500 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button></div><div class="text-slate-500 mt-1">' + names.length + ' / ' + r.cap + '</div><div class="mt-1 text-[11px] text-slate-700">' + names.map(n => uEsc(n.name)).join('<br>') + '</div></div>';
+                }).join('') : '<div class="text-slate-400 text-xs font-bold col-span-full">لا توجد غرف.</div>') + '</div>';
+                h += '<h4 class="font-black text-sm mb-2">المعتمرون (' + g.pilgrims.length + ')</h4><div class="overflow-x-auto"><table class="w-full text-right text-xs"><thead><tr class="text-slate-500 border-b"><th class="p-2">الاسم</th><th class="p-2">الموبايل</th><th class="p-2">الجواز</th><th class="p-2">انتهاء الجواز</th><th class="p-2">التأشيرة</th><th class="p-2">انتهاء التأشيرة</th><th class="p-2">الغرفة</th><th class="p-2"></th></tr></thead><tbody>' +
+                    (g.pilgrims.length ? g.pilgrims.map(p => {
+                        const r = g.rooms.find(x => x.id === p.roomId);
+                        return '<tr class="border-b hover:bg-slate-50/70"><td class="p-2 font-black">' + uEsc(p.name) + '</td><td class="p-2 font-mono">' + uEsc(p.phone) + '</td><td class="p-2 font-mono">' + uEsc(p.passportNo) + '</td><td class="p-2">' + uExpiryBadge(p.passportExpiry, g.end) + '</td><td class="p-2 font-bold">' + uEsc(p.visaStatus) + (p.visaNo ? ' <span class="font-mono text-slate-500">' + uEsc(p.visaNo) + '</span>' : '') + '</td><td class="p-2">' + uExpiryBadge(p.visaExpiry) + '</td><td class="p-2">' + (r ? uEsc(r.hotel + ' - ' + r.no) : '<span class="text-slate-400">-</span>') + '</td><td class="p-2 whitespace-nowrap"><button onclick="umrahPilgrimForm(\'' + p.id + '\')" class="text-blue-600 p-1 cursor-pointer"><i class="fa-solid fa-pen-to-square"></i></button><button onclick="umrahDeletePilgrim(\'' + p.id + '\')" class="text-red-500 p-1 cursor-pointer"><i class="fa-solid fa-trash-can"></i></button></td></tr>';
+                    }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400 font-bold">لا يوجد معتمرون في المجموعة.</td></tr>') + '</tbody></table></div>';
+            }
+            root.innerHTML = h;
+        }
+
         function deleteBooking(bId) {
             const b = state.bookings.find(x => x.id === bId);
             if (!b) return;
@@ -12141,7 +12307,7 @@
 
         // مفتاح الحماية الحقيقي في قاعدة البيانات (RLS). المفتاح ده publishable وعلني بطبيعته.
         const KEY_FIELDS = {
-            core: ['bookings', 'suppliers', 'services', 'companies', 'retailCustomers', 'ticketInventory', 'currentAccountLedger', 'currencies'],
+            core: ['bookings', 'suppliers', 'services', 'companies', 'retailCustomers', 'ticketInventory', 'currentAccountLedger', 'currencies', 'umrahGroups'],
             settings: ['companyProfile', 'taxSettings'],
             team: ['staff'],
             bank: ['bankAccounts', 'cashDrawers'],
