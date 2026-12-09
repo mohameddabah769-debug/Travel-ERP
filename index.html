@@ -1094,15 +1094,8 @@ body.printing-voucher{background:#fff !important}
                             <span data-i18n="kpi_vaults">أرصدة الخزائن بالعملات</span>
                             <span class="w-8 h-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-sm"><i class="fa-solid fa-globe"></i></span>
                         </div>
-                        <div class="space-y-1 text-xs font-bold">
-                            <div class="flex justify-between items-center bg-slate-50 px-2.5 py-1 rounded-lg">
-                                <span class="text-slate-600" data-i18n="kpi_sar">🇸🇦 ريال سعودي:</span>
-                                <span class="text-slate-900 font-black" id="dashSarVal">14,500 ر.س</span>
-                            </div>
-                            <div class="flex justify-between items-center bg-slate-50 px-2.5 py-1 rounded-lg">
-                                <span class="text-slate-600" data-i18n="kpi_usd">🇺🇸 دولار أمريكي:</span>
-                                <span class="text-slate-900 font-black" id="dashUsdVal">3,200 $</span>
-                            </div>
+                        <div class="space-y-1 text-xs font-bold" id="dashVaultRows">
+                            <div class="text-slate-400 font-bold">—</div>
                         </div>
                     </div>
                 </div>
@@ -1591,36 +1584,6 @@ body.printing-voucher{background:#fff !important}
                         </div>
                     </div>
 
-                    <!-- Real-time FX Calculator -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5">
-                        <h4 class="font-extrabold text-sm text-slate-900 mb-3 flex items-center gap-2">
-                            <i class="fa-solid fa-calculator text-gold-600"></i>
-                            <span>حاسبة أرباح وخسائر فروق أسعار الصرف التلقائية:</span>
-                        </h4>
-                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">المبلغ بالعملة الأجنبية</label>
-                                <input type="number" id="fxAmount" value="1000" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-bold" oninput="runFxCalc()">
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">العملة</label>
-                                <select id="fxCurrency" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-bold" onchange="runFxCalc()">
-                                    <option value="49.50">دولار أمريكي (السعر الحالي: 49.50)</option>
-                                    <option value="13.20">ريال سعودي (السعر الحالي: 13.20)</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">سعر الصرف وقت تسجيل الملف</label>
-                                <input type="number" id="fxOldRate" value="48.20" step="0.1" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 font-bold" oninput="runFxCalc()">
-                            </div>
-                            <div>
-                                <label class="block font-bold text-slate-700 mb-1">نتيجة فرق العملة المرحّلة</label>
-                                <div id="fxResultBadge" class="border border-emerald-300 bg-emerald-100 text-emerald-800 font-extrabold rounded-xl p-2.5 text-center text-xs">
-                                    +1,300 ج.م (أرباح فروق عملة)
-                                </div>
-                            </div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- سجل السندات المالية -->
@@ -2798,18 +2761,21 @@ body.printing-voucher{background:#fff !important}
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الحساب البنكي</label>
                     <select id="btBank" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
-                        <option value="nbe">البنك الأهلي المصري (حساب رئيسي - EGP)</option>
-                        <option value="bm">بنك مصر (حساب الشركات وتذاكر الطيران - EGP)</option>
-                        <option value="rajhi">مصرف الراجحي (حساب العمرة والحج - SAR)</option>
-                        <option value="cib">البنك التجاري الدولي CIB (حساب الدولار - USD)</option>
+                        <option value="">— اختار الحساب —</option>
                     </select>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">نوع الحركة البنكية</label>
-                    <select id="btType" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    <select id="btType" onchange="toggleBankTransferFields()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                         <option value="deposit">📥 إيداع / تحويل بنكي وارد (زيادة الرصيد)</option>
                         <option value="withdrawal">📤 سحب / تحويل صادر لسداد موردين (خصم من الرصيد)</option>
                         <option value="transfer">🔄 تحويل داخلي بين بنكين</option>
+                    </select>
+                </div>
+                <div id="btToBankWrap" class="hidden">
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الحساب المستلم (للتحويل الداخلي)</label>
+                    <select id="btToBank" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <option value="">— اختار الحساب المستلم —</option>
                     </select>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
@@ -4799,12 +4765,15 @@ body.printing-voucher{background:#fff !important}
 
             if (bkCountElem) bkCountElem.innerText = totalBkLen;
             if (bkSalesElem) {
+                // كل الأرقام بتحوّل لمعادل الجنيه المصري — نفس طريقة لوحة المؤشرات
                 let totalS = 0, totalP = 0, totalProf = 0;
                 (state.bookings || []).forEach(b => {
-                    totalS += Number(b.sell || 0);
-                    totalP += Number(b.paid || 0);
-                    totalProf += bookingProfit(b);
+                    const rate = fxRateOf(b.currency || 'ج.م') || 1;
+                    totalS += (Number(b.sell) || 0) * rate;
+                    totalP += (Number(b.paid) || 0) * rate;
+                    totalProf += bookingProfit(b) * rate;
                 });
+                totalS = Math.round(totalS); totalP = Math.round(totalP); totalProf = Math.round(totalProf);
                 bkSalesElem.innerText = totalS.toLocaleString() + ' ج.م';
                 if (bkPaidElem) bkPaidElem.innerText = totalP.toLocaleString() + ' ج.م';
                 if (bkProfitElem) {
@@ -5082,9 +5051,21 @@ body.printing-voucher{background:#fff !important}
         }
 
         // Bank Modals Logic
-        function openBankTxModal(bankId = 'nbe') {
-            document.getElementById('btBank').value = bankId;
+        function openBankTxModal(bankId = '') {
+            const list = (state.bankAccounts || []);
+            const opts = list.map(b => '<option value="' + String(b.id) + '">' + String(b.name).replace(/</g, '&lt;') + ' (' + (b.cur || 'ج.م') + ')</option>').join('');
+            const from = document.getElementById('btBank');
+            const to = document.getElementById('btToBank');
+            if (from) from.innerHTML = '<option value="">— اختار الحساب —</option>' + opts;
+            if (to) to.innerHTML = '<option value="">— اختار الحساب المستلم —</option>' + opts;
+            if (from && bankId) from.value = String(bankId);
+            toggleBankTransferFields();
             document.getElementById('bankTxModal').classList.remove('hidden');
+        }
+        function toggleBankTransferFields() {
+            const t = document.getElementById('btType');
+            const wrap = document.getElementById('btToBankWrap');
+            if (wrap) wrap.classList.toggle('hidden', !t || t.value !== 'transfer');
         }
         function closeBankTxModal() {
             document.getElementById('bankTxModal').classList.add('hidden');
@@ -5103,44 +5084,57 @@ body.printing-voucher{background:#fff !important}
                 return;
             }
 
-            const bank = state.bankAccounts.find(b => b.id === bankId);
-            if (bank) {
-                if (type === 'deposit') {
-                    bank.bal = Number(bank.bal || 0) + amount;
-                    bank.activity = `+${amount.toLocaleString()} ${bank.cur} ${desc}`;
-                } else {
-                    if (amount > Number(bank.bal || 0)) {
-                        alert('الرصيد المتاح في (' + bank.name + ') ' + Number(bank.bal || 0).toLocaleString() + ' ' + bank.cur + ' — مبلغ السحب أكبر من الرصيد.');
-                        return;
-                    }
-                    bank.bal = Number(bank.bal || 0) - amount;
-                    bank.activity = `-${amount.toLocaleString()} ${bank.cur} ${desc}`;
+            const bank = (state.bankAccounts || []).find(b => String(b.id) === String(bankId));
+            if (!bank) { alert('اختار الحساب البنكي الأول من القائمة.'); return; }
+            const bankCur = bank.cur || 'ج.م';
+
+            if (type === 'transfer') {
+                const toId = (document.getElementById('btToBank') || {}).value || '';
+                const to = (state.bankAccounts || []).find(b => String(b.id) === String(toId));
+                if (!to) { alert('اختار الحساب المستلم للتحويل الداخلي.'); return; }
+                if (String(to.id) === String(bank.id)) { alert('الحساب المستلم لازم يكون مختلف عن الحساب المصدر.'); return; }
+                if (amount > Number(bank.bal || 0)) {
+                    alert('الرصيد المتاح في (' + bank.name + ') ' + Number(bank.bal || 0).toLocaleString() + ' ' + bankCur + ' — مبلغ التحويل أكبر من الرصيد.');
+                    return;
                 }
+                const toCur = to.cur || 'ج.م';
+                const amountInTo = bankCur === toCur ? amount : (amount * fxRateOf(bankCur)) / fxRateOf(toCur);
+                bank.bal = Number(bank.bal || 0) - amount;
+                bank.activity = `-${amount.toLocaleString()} ${bankCur} تحويل إلى ${to.name} (${ref})`;
+                to.bal = Number(to.bal || 0) + amountInTo;
+                to.activity = `+${amountInTo.toLocaleString()} ${toCur} تحويل من ${bank.name} (${ref})`;
+                recordVoucher({ type: 'payment', party: to.name, amount: amount, currency: bankCur, account: bank.name, notes: 'تحويل داخلي إلى ' + to.name + ' — ' + desc + ' [' + ref + ']' });
+                recordVoucher({ type: 'receipt', party: bank.name, amount: amountInTo, currency: toCur, account: to.name, notes: 'تحويل داخلي من ' + bank.name + ' — ' + desc + ' [' + ref + ']' });
+                saveStateToLocalStorage();
+                renderBankAccounts();
+                closeBankTxModal();
+                document.getElementById('bankTxForm').reset();
+                alert('✓ تم التحويل الداخلي ' + amount.toLocaleString() + ' ' + bankCur + ' من (' + bank.name + ') إلى (' + to.name + ')'
+                    + (bankCur === toCur ? '' : ' بما يعادل ' + Math.round(amountInTo).toLocaleString() + ' ' + toCur) + ' — اتسجل سند صرف وسند قبض بالحركة.');
+                return;
+            }
+
+            if (type === 'withdrawal') {
+                if (amount > Number(bank.bal || 0)) {
+                    alert('الرصيد المتاح في (' + bank.name + ') ' + Number(bank.bal || 0).toLocaleString() + ' ' + bankCur + ' — مبلغ السحب أكبر من الرصيد.');
+                    return;
+                }
+                bank.bal = Number(bank.bal || 0) - amount;
+                bank.activity = `-${amount.toLocaleString()} ${bankCur} ${desc}`;
+                recordVoucher({ type: 'payment', party: desc || bank.name, amount: amount, currency: bankCur, account: bank.name, notes: 'سحب / تحويل صادر من البنك — ' + desc + ' [' + ref + ']' });
+            } else {
+                bank.bal = Number(bank.bal || 0) + amount;
+                bank.activity = `+${amount.toLocaleString()} ${bankCur} ${desc}`;
+                recordVoucher({ type: 'receipt', party: desc || bank.name, amount: amount, currency: bankCur, account: bank.name, notes: 'إيداع / تحويل وارد للبنك — ' + desc + ' [' + ref + ']' });
             }
 
             saveStateToLocalStorage();
             renderBankAccounts();
             closeBankTxModal();
             document.getElementById('bankTxForm').reset();
-            alert(`✓ تم تسجيل وتأكيد الحركة البنكية بنجاح برقم مرجع (${ref}) وتحديث رصيد (${bank.name}) لحظياً إلى ${bank.bal.toLocaleString()} ${bank.cur}`);
+            alert(`✓ تم تسجيل وتأكيد الحركة البنكية بنجاح برقم مرجع (${ref}) وتحديث رصيد (${bank.name}) لحظياً إلى ${Number(bank.bal || 0).toLocaleString()} ${bankCur} — واتسجل سند بالحركة.`);
         }
 
-        // FX Calculator
-        function runFxCalc() {
-            const amt = parseFloat(document.getElementById('fxAmount').value) || 0;
-            const rate = parseFloat(document.getElementById('fxCurrency').value) || 1;
-            const oldRate = parseFloat(document.getElementById('fxOldRate').value) || 1;
-            const diff = amt * (rate - oldRate);
-            const badge = document.getElementById('fxResultBadge');
-
-            if (diff >= 0) {
-                badge.className = "border border-emerald-300 bg-emerald-100 text-emerald-800 font-extrabold rounded-xl p-2.5 text-center text-xs";
-                badge.innerText = `+${Math.round(diff).toLocaleString()} ج.م (أرباح فروق عملة)`;
-            } else {
-                badge.className = "border border-red-300 bg-red-100 text-red-800 font-extrabold rounded-xl p-2.5 text-center text-xs";
-                badge.innerText = `${Math.round(diff).toLocaleString()} ج.م (خسائر فروق عملة)`;
-            }
-        }
 
         // ==========================================
         // LOGIN GATEWAY LOGIC
@@ -5934,10 +5928,24 @@ body.printing-voucher{background:#fff !important}
                 else totalEgp += bal;
             });
 
-            const dashSar = document.getElementById('dashSarVal');
-            if (dashSar) dashSar.innerText = totalSar.toLocaleString() + ' ر.س';
-            const dashUsd = document.getElementById('dashUsdVal');
-            if (dashUsd) dashUsd.innerText = totalUsd.toLocaleString() + ' $';
+            // كروت الخزائن بتتبني من الخزائن الحقيقية بأسمائها وأمينها وعملتها
+            const vaultRows = document.getElementById('dashVaultRows');
+            if (vaultRows) {
+                const drawers = (state.cashDrawers || []);
+                if (!drawers.length) {
+                    vaultRows.innerHTML = '<div class="text-slate-400 font-bold">مفيش خزائن معرّفة — ضيفها من شاشة التعريفات.</div>';
+                } else {
+                    vaultRows.innerHTML = drawers.map(cd => {
+                        const nm = String(cd.name || 'خزينة').replace(/</g, '&lt;');
+                        const cust = cd.custodian ? String(cd.custodian).replace(/</g, '&lt;') : '';
+                        const bal = Number(cd.bal || 0).toLocaleString();
+                        const cur = cd.cur || 'ج.م';
+                        return '<div class="flex justify-between items-center bg-slate-50 px-2.5 py-1 rounded-lg">'
+                            + '<span class="text-slate-600">' + nm + (cust ? ' <span class="text-slate-400 text-[10px]">(' + cust + ')</span>' : '') + ':</span>'
+                            + '<span class="text-slate-900 font-black font-mono">' + bal + ' ' + cur + '</span></div>';
+                    }).join('');
+                }
+            }
 
             const sarCur = (state.currencies || []).find(c => c.code === 'SAR');
             const usdCur = (state.currencies || []).find(c => c.code === 'USD');
@@ -10808,7 +10816,6 @@ body.printing-voucher{background:#fff !important}
                 if (prev && fxSelect.options && Array.from(fxSelect.options).some(o => o.value === prev)) {
                     fxSelect.value = prev;
                 }
-                if (typeof runFxCalc === 'function') runFxCalc();
             }
         }
 
