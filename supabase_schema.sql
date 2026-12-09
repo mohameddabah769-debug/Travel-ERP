@@ -126,3 +126,22 @@ do $$ begin
   end if;
 end $$;
 alter table public.erp_data replica identity full;
+-- server-side profit for staff who cannot read cost: cost comes from the admin-only profit key
+create or replace function public.calc_profit(p_booking text, p_service text, p_ticket text, p_sell numeric) returns void
+language plpgsql security definer set search_path = public as $$
+declare t uuid := my_tenant(); pp jsonb; c numeric := 0; entry jsonb;
+begin
+  if t is null then raise exception 'not allowed'; end if;
+  if p_booking is null or p_booking = '' or p_sell is null or p_sell < 0 then raise exception 'bad input'; end if;
+  select payload into pp from erp_data where tenant_id = t and key = 'profit';
+  pp := coalesce(pp, '{}'::jsonb);
+  if coalesce(p_ticket,'') <> '' then c := coalesce((pp->('t:'||p_ticket)->>'netCost')::numeric, 0);
+  elsif coalesce(p_service,'') <> '' then c := coalesce((pp->('s:'||p_service)->>'cost')::numeric, 0); end if;
+  entry := jsonb_build_object('cost', c, 'profit', p_sell - c);
+  insert into erp_data(tenant_id,key,payload,updated_by)
+  values (t,'profit',jsonb_build_object('b:'||p_booking, entry),auth.uid())
+  on conflict (tenant_id,key) do update
+    set payload = erp_data.payload || excluded.payload, updated_at = now(), updated_by = auth.uid();
+end $$;
+revoke all on function public.calc_profit(text,text,text,numeric) from public, anon;
+grant execute on function public.calc_profit(text,text,text,numeric) to authenticated;
