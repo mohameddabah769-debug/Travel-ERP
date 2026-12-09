@@ -4797,7 +4797,7 @@ body.printing-voucher{background:#fff !important}
                 (state.bookings || []).forEach(b => {
                     totalS += Number(b.sell || 0);
                     totalP += Number(b.paid || 0);
-                    totalProf += Number(b.profit || (b.sell - b.cost));
+                    totalProf += bookingProfit(b);
                 });
                 bkSalesElem.innerText = totalS.toLocaleString() + ' ج.م';
                 if (bkPaidElem) bkPaidElem.innerText = totalP.toLocaleString() + ' ج.م';
@@ -4880,8 +4880,8 @@ body.printing-voucher{background:#fff !important}
                 const sellNum = Number(b.sell || 0);
                 const costNum = Number(b.cost || 0);
                 const paidNum = Number(b.paid || 0);
-                const remNum = Math.max(0, sellNum - paidNum);
-                const profitNum = Number(b.profit !== undefined ? b.profit : (sellNum - costNum));
+                const remNum = bookingRemaining(b);
+                const profitNum = bookingProfit(b);
                 const cur = b.currency || 'ج.م';
 
                 // Status badge
@@ -5748,6 +5748,28 @@ body.printing-voucher{background:#fff !important}
         // ==========================================
 
         // Recalculate Totals from Live State
+        // ربح الحجز: القيمة المحفوظة، وإلا الفرق بين البيع والتكلفة، ومن غير NaN لو التكلفة مش موجودة
+        function bookingProfit(b) {
+            if (!b) return 0;
+            // حجز ملغي: الربح هو صافي الأثر بعد الاسترداد (اللي اتحصّل فعلًا ناقص صافي التكلفة)
+            if (b.cancel && b.cancel.netEffect !== undefined) {
+                const ne = Number(b.cancel.netEffect);
+                if (isFinite(ne)) return ne;
+            }
+            const p = Number(b.profit);
+            if (b.profit !== undefined && b.profit !== null && isFinite(p)) return p;
+            // التكلفة مش متاحة (دور مش مدير) → مش بنعتبر سعر البيع كله ربح
+            if (b.cost === undefined || b.cost === null || b.cost === '') return 0;
+            return (Number(b.sell) || 0) - (Number(b.cost) || 0);
+        }
+
+        // المتبقي على العميل: صفر لو الحجز ملغي (المديونية اتقفلت صراحةً)، وإلا الفرق بين البيع والمسدد
+        function bookingRemaining(b) {
+            if (!b) return 0;
+            if (b.cancel || b.tripStatus === 'ملغي') return 0;
+            return Math.max(0, (Number(b.sell) || 0) - (Number(b.paid) || 0));
+        }
+
         function recalculateTotals() {
             let s = 0, p = 0;
             state.bookings.forEach(b => {
@@ -5756,8 +5778,8 @@ body.printing-voucher{background:#fff !important}
                     const c = state.currencies.find(cur => cur.symbol === b.currency || cur.code === b.currency);
                     if (c && c.rate) rate = c.rate;
                 }
-                s += (b.sell * rate);
-                p += (b.profit * rate);
+                s += ((Number(b.sell) || 0) * rate);
+                p += (bookingProfit(b) * rate);
             });
             state.totalSales = Math.round(s);
             state.totalProfit = Math.round(p);
@@ -6068,8 +6090,8 @@ body.printing-voucher{background:#fff !important}
             const sellNum = Number(b.sell || 0);
             const costNum = Number(b.cost || 0);
             const paidNum = Number(b.paid || 0);
-            const remNum = Math.max(0, sellNum - paidNum);
-            const profitNum = Number(b.profit !== undefined ? b.profit : (sellNum - costNum));
+            const remNum = bookingRemaining(b);
+            const profitNum = bookingProfit(b);
 
             const cp = state.companyProfile || {};
             const vcName = document.getElementById('vouchCompanyName');
@@ -6192,14 +6214,25 @@ body.printing-voucher{background:#fff !important}
             b.fromTo = document.getElementById('ebFromTo').value.trim();
             b.travelDate = document.getElementById('ebTravelDate').value;
             b.tripStatus = document.getElementById('ebTripStatus').value;
-            b.sell = parseFloat(document.getElementById('ebSell').value) || 0;
+            // تغيير العملة مش بيعيد تسعير الحجز بالغلط: بنحوّل الأرقام المكتوبة بسعر الصرف
+            const newCur = document.getElementById('ebCur').value || 'ج.م';
+            const typedSell = parseFloat(document.getElementById('ebSell').value) || 0;
+            const typedCost = parseFloat(document.getElementById('ebCost').value) || 0;
+            const typedPaid = parseFloat(document.getElementById('ebPaid').value) || 0;
+            const convMoney = (v) => {
+                if (newCur === oldCur) return v;
+                const ro = fxRateOf(oldCur), rn = fxRateOf(newCur);
+                if (!ro || !rn) return v;
+                return Math.round((v * ro / rn) * 100) / 100;
+            };
+            b.sell = convMoney(typedSell);
             // التكلفة والربح بيتعدلوا بس للي عنده صلاحية الأرباح
             if (canSeeProfit()) {
-                b.cost = parseFloat(document.getElementById('ebCost').value) || 0;
+                b.cost = convMoney(typedCost);
                 b.profit = b.sell - b.cost;
             }
-            b.paid = parseFloat(document.getElementById('ebPaid').value) || 0;
-            b.currency = document.getElementById('ebCur').value;
+            b.paid = convMoney(typedPaid);
+            b.currency = newCur;
 
             // تعديل المبلغ المسدد أو العملة لازم يتحرك على الخزينة/البنك ويتصلح معاه سند القبض
             const newPaid = Number(b.paid || 0);
@@ -6305,11 +6338,22 @@ body.printing-voucher{background:#fff !important}
                     return;
                 }
                 if (!confirm(`تأكيد إلغاء الحجز ${b.pnr}؟ المسترد للعميل ${refund.toLocaleString()}.`)) return;
-                b.cancel = { at: new Date().toISOString(), by: who, reason, refundClient: refund, refundSupplier: supRefund, origSell: b.sell, origPaid: paid, origCost: Number(b.cost || 0), origProfit: b.profit };
-                b.sell = paid - refund;
-                b.paid = paid - refund;
-                b.cost = Math.max(0, Number(b.cost || 0) - supRefund);
-                b.profit = b.sell - b.cost;
+                const origSell = Number(b.sell || 0);
+                const origCost = Number(b.cost || 0);
+                // سعر البيع والتكلفة الأصليين بيفضلوا زي ما هما: الإلغاء مش بيمسحهم
+                b.cancel = {
+                    at: new Date().toISOString(), by: who, reason,
+                    refundClient: refund, refundSupplier: supRefund,
+                    origSell: origSell, origPaid: paid, origCost: origCost, origProfit: b.profit,
+                    clearedDue: Math.max(0, origSell - paid)
+                };
+                // الكاش اللي فضل في الإيد بعد الاسترداد
+                b.paid = Math.max(0, paid - refund);
+                // أثر الإلغاء على الأرباح: اللي اتحصّل فعلًا ناقص صافي التكلفة بعد رد المورد
+                b.cancel.netRevenue = b.paid;
+                b.cancel.netCost = Math.max(0, origCost - supRefund);
+                b.cancel.netEffect = b.cancel.netRevenue - b.cancel.netCost;
+                b.dueCleared = true;
                 b.tripStatus = 'ملغي';
                 if (drawer && netDrawer !== 0) {
                     const res = applyExpenseBalanceDelta(drawer.name, netDrawer);
@@ -7541,7 +7585,7 @@ body.printing-voucher{background:#fff !important}
                 (state.bookings || []).forEach(b => {
                     const sv = Number(b.sell || 0) * fxRateOf(b.currency);
                     mSell += sv;
-                    mProf += Number(b.profit || 0) * fxRateOf(b.currency);
+                    mProf += bookingProfit(b) * fxRateOf(b.currency);
                 });
                 dmEl.innerText = mSell > 0
                     ? (isEn ? 'Average profit margin ' : 'متوسط هامش الربح ') + Math.round((mProf / mSell) * 1000) / 10 + '%'
@@ -9125,7 +9169,7 @@ body.printing-voucher{background:#fff !important}
             return null;
         }
         function repSales(b) { return Number(b.sell || 0) * fxRateOf(b.currency); }
-        function repProfit(b) { return Number(b.profit || 0) * fxRateOf(b.currency); }
+        function repProfit(b) { return bookingProfit(b) * fxRateOf(b.currency); }
         function repCard(label, value, sub, cls) {
             return '<div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">' +
                 '<div class="text-xs font-bold text-slate-500 mb-2">' + label + '</div>' +
@@ -9437,7 +9481,7 @@ body.printing-voucher{background:#fff !important}
             let totalProfit = 0;
             (state.bookings || []).forEach(b => {
                 totalSales += Number(b.sell || 0) * fxRateOf(b.currency);
-                totalProfit += Number(b.profit || 0) * fxRateOf(b.currency);
+                totalProfit += bookingProfit(b) * fxRateOf(b.currency);
             });
             const bCount = (state.bookings || []).length;
             const roundSales = Math.round(totalSales);
@@ -10540,7 +10584,7 @@ body.printing-voucher{background:#fff !important}
 
             let flightProf = 0, umrahProf = 0, hotelProf = 0;
             (state.bookings || []).forEach(b => {
-                const p = Number(b.profit || 0) * fxRateOf(b.currency);
+                const p = bookingProfit(b) * fxRateOf(b.currency);
                 const s = (b.service || '').toLowerCase();
                 if (s.includes('طيران') || s.includes('تذكرة')) flightProf += p;
                 else if (s.includes('عمرة') || s.includes('حج')) umrahProf += p;
@@ -11260,8 +11304,8 @@ body.printing-voucher{background:#fff !important}
             (state.bookings || []).forEach((b, idx) => {
                 sumBookSell += Number(b.sell || 0);
                 sumBookCost += Number(b.cost || 0);
-                sumBookProfit += Number(b.profit || 0);
-                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.service)},${escapeCsv(b.supplier)},"${b.sell}","${b.cost}","${b.profit}",${escapeCsv(b.currency)}\n`;
+                sumBookProfit += bookingProfit(b);
+                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.service)},${escapeCsv(b.supplier)},"${Number(b.sell) || 0}","${b.cost === undefined || b.cost === null ? '' : Number(b.cost)}","${bookingProfit(b)}",${escapeCsv(b.currency)}\n`;
             });
             csv += isEn ? `"TOTALS (${(state.bookings||[]).length} Bookings)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}",""\n\n`
                         : `"المجموع والإجمالي (${(state.bookings||[]).length} حجز)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}",""\n\n`;
@@ -11388,8 +11432,8 @@ body.printing-voucher{background:#fff !important}
                 const sellNum = Number(b.sell || 0);
                 const costNum = Number(b.cost || 0);
                 const paidNum = Number(b.paid || 0);
-                const remNum = Math.max(0, sellNum - paidNum);
-                const profitNum = Number(b.profit !== undefined ? b.profit : (sellNum - costNum));
+                const remNum = bookingRemaining(b);
+                const profitNum = bookingProfit(b);
 
                 sumSell += sellNum;
                 sumCost += costNum;
@@ -12157,12 +12201,19 @@ body.printing-voucher{background:#fff !important}
 
         function applyMergedPayload(key, payload) {
             (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = payload[f]; });
+            // الدمج بيرجّع نسخة من غير التكلفة والربح (مفتاح profit منفصل)، فلازم نرجّعهم فورًا
+            if (key === 'core') {
+                rememberIds();
+                if (myRoleCan(KEY_READ, 'profit') && lastProfitMap) applyProfitMap(lastProfitMap);
+            }
         }
 
         async function pushAllStateToCloud(showAlertMsg = false) {
             if (!sb || !authSession || !myProfile) return false;
             try {
                 updateCloudStatusUI('syncing');
+                // خريطة التكلفة والربح تتجمع قبل أي دمج، لأن دمج core بيرجّع نسخة من غيرهم
+                const pmBefore = buildProfitMap();
                 const keys = ['core', 'settings', 'team', 'bank', 'accounting'];
                 for (const key of keys) {
                     if (!myRoleCan(KEY_WRITE, key)) continue;
@@ -12191,8 +12242,12 @@ body.printing-voucher{background:#fff !important}
                     if (error) throw error;
                     lastSynced[key] = str;
                 }
-                // التكلفة والربح
-                const pm = buildProfitMap();
+                // التكلفة والربح: نحافظ على اللي عندنا + اللي في السيرفر + اللي في الذاكرة
+                const pm = Object.assign({}, lastProfitMap || {}, pmBefore, buildProfitMap());
+                if (myRoleCan(KEY_READ, 'profit')) {
+                    lastProfitMap = Object.assign({}, lastProfitMap || {}, pm);
+                    applyProfitMap(lastProfitMap);
+                }
                 if (myRoleCan(KEY_WRITE, 'profit')) {
                     const str = JSON.stringify(pm);
                     if (showAlertMsg || lastSynced.profit !== str) {
