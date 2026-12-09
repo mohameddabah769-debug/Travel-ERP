@@ -5236,10 +5236,25 @@ body.printing-voucher{background:#fff !important}
         }
 
         // سعر الصرف الموحد: كل التقارير بتحوّل بنفس الرقم
+        // القيود والحجوزات القديمة متخزنة بالاسم العربي العام للعملة (دينار/ريال/دولار/يورو)، مش بكودها
+        const LEGACY_CUR_ALIASES = { 'دينار': 'KWD', 'ريال': 'SAR', 'دولار': 'USD', 'يورو': 'EUR', 'جنيه': 'EGP' };
+        // الرمز القديم للدينار كان واحد للكويتي والأردني والبحريني، فبنصلّحه لو لسه مكرر أو فاضي
+        function repairCurrencySymbols() {
+            const list = state.currencies || [];
+            if (!list.length) return;
+            const DEF = { KWD: 'دينار كويتي (KWD)', JOD: 'دينار أردني (JOD)', BHD: 'دينار بحريني (BHD)' };
+            const seen = {};
+            list.forEach(c => { const s = String(c.symbol || '').trim(); if (s) seen[s] = (seen[s] || 0) + 1; });
+            list.forEach(c => {
+                const want = DEF[c.code];
+                if (want && (!c.symbol || seen[String(c.symbol).trim()] > 1)) c.symbol = want;
+            });
+        }
         function fxRateOf(cur) {
             if (!cur) return 1;
             const list = state.currencies || [];
-            const c = list.find(x => x.code === cur) || list.find(x => x.symbol === cur) || list.find(x => x.name === cur);
+            const key = LEGACY_CUR_ALIASES[cur] || cur;
+            const c = list.find(x => x.code === key) || list.find(x => x.code === cur) || list.find(x => x.symbol === cur) || list.find(x => x.name === cur);
             const r = c ? Number(c.rate) : NaN;
             return (isFinite(r) && r > 0) ? r : 1;
         }
@@ -12776,6 +12791,7 @@ body.printing-voucher{background:#fff !important}
             if (!got.core) {
                 updateCloudStatusUI('connected', 'الشركة لسه مفيهاش بيانات. ابدأ بإضافة الخدمات والموردين وحسابات الخزائن من شاشة التعريفات.');
             }
+            repairCurrencySymbols();
             applyLoggedInUser(prof.full_name, prof.role_label || '', prof.role, prof.avatar || '👤');
             refreshAfterRemote();
             updateCloudStatusUI('connected');
