@@ -693,6 +693,32 @@ body.printing-voucher #bookingVoucherModal button{display:none !important}
 body.printing-voucher{background:#fff !important}
 }
 </style>
+<style id="printLayoutCss">
+/* طباعة بيضاء ونص غامق في أي وضع (حتى الوضع الليلي)، ومن غير قوائم وأزرار */
+@media print {
+    @page { size: A4; margin: 12mm; }
+    html, body { background: #fff !important; color: #0f172a !important; }
+    #mainSidebar, #mobileSidebarBackdrop, .topbar, .sidebar, nav, #reportsSubTabs, .reporttab-btn, .clienttab-btn, .deftab-btn, .no-print { display: none !important; }
+    button { display: none !important; }
+    body * { box-shadow: none !important; text-shadow: none !important; }
+    .main-content, #mainContent, .section-view { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+    [class*="bg-slate-9"], [class*="bg-slate-8"], [class*="bg-navy"], [class*="bg-black"], [class*="dark:bg"] { background: #fff !important; color: #0f172a !important; }
+    [class*="text-white"], [class*="text-slate-100"], [class*="text-slate-200"], [class*="text-slate-300"], [class*="text-slate-400"], [class*="text-gold"] { color: #0f172a !important; }
+    table { width: 100% !important; border-collapse: collapse !important; }
+    th, td { border: 1px solid #cbd5e1 !important; color: #0f172a !important; padding: 4px 6px !important; }
+    thead { background: #f1f5f9 !important; }
+    .rounded-2xl, .rounded-3xl, .rounded-xl { border-radius: 6px !important; }
+    .rounded-2xl { break-inside: avoid; page-break-inside: avoid; }
+}
+/* ورقة التقرير اللي بتتسلّم للعميل */
+@media print {
+    #view-reports { display: block !important; }
+    #view-reports > div { border: 1px solid #cbd5e1 !important; padding: 8px !important; margin-bottom: 8px !important; }
+    #view-reports .grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+    #view-reports .overflow-x-auto { overflow: visible !important; }
+    #view-reports .text-2xl, #view-reports .text-3xl { font-size: 16px !important; }
+}
+</style>
 </head>
 <body class="bg-slate-100 min-h-screen flex overflow-x-hidden antialiased">
 
@@ -1584,6 +1610,8 @@ body.printing-voucher{background:#fff !important}
                             </div>
                         </div>
                     </div>
+                    <!-- خزائن باقي العملات: كارت لكل عملة موجودة فعلاً في الخزائن -->
+                    <div id="vaultFxCards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"></div>
 
                 </div>
 
@@ -4613,6 +4641,14 @@ body.printing-voucher{background:#fff !important}
                 if (want && (!c.symbol || seen[String(c.symbol).trim()] > 1)) c.symbol = want;
             });
         }
+        function currencyCodeOf(cur) {
+            if (!cur) return 'EGP';
+            const key = LEGACY_CUR_ALIASES[cur] || cur;
+            const list = state.currencies || [];
+            const c = list.find(x => x.code === key) || list.find(x => x.code === cur)
+                || list.find(x => x.symbol === cur) || list.find(x => x.name === cur);
+            return c ? String(c.code || cur) : String(cur);
+        }
         function fxRateOf(cur) {
             if (!cur) return 1;
             const list = state.currencies || [];
@@ -6009,14 +6045,19 @@ body.printing-voucher{background:#fff !important}
             const countEl = document.getElementById('dashDebtsCountText');
             if (countEl) countEl.innerText = isEn ? `${debtsCount} corporate & retail accounts with dues` : `${debtsCount} جهات وعملاء بأرصدة مدينة وأقساط`;
 
-            // Calculate live currency vaults dynamically from state.cashDrawers
+            // أرصدة الخزائن: كل عملة بتتحوّل بسعرها — مفيش عملة بتتجمّع كأنها جنيه
             let totalSar = 0, totalUsd = 0, totalEgp = 0;
+            const fxByCur = {};
             (state.cashDrawers || []).forEach(cd => {
-                const cur = (cd.cur || '').toLowerCase();
                 const bal = Number(cd.bal || 0);
-                if (cur.includes('ريال') || cur.includes('sar')) totalSar += bal;
-                else if (cur.includes('دولار') || cur.includes('usd')) totalUsd += bal;
-                else totalEgp += bal;
+                const code = currencyCodeOf(cd.cur || 'ج.م');
+                totalEgp += bal * (fxRateOf(cd.cur || 'ج.م') || 1);
+                if (code === 'SAR') totalSar += bal;
+                else if (code === 'USD') totalUsd += bal;
+                else if (code !== 'EGP') {
+                    fxByCur[code] = fxByCur[code] || { cur: cd.cur || code, bal: 0 };
+                    fxByCur[code].bal += bal;
+                }
             });
 
             // كروت الخزائن بتتبني من الخزائن الحقيقية بأسمائها وأمينها وعملتها
@@ -6058,7 +6099,31 @@ body.printing-voucher{background:#fff !important}
             if (vUsdEgp) vUsdEgp.innerText = Math.round(totalUsd * usdRate).toLocaleString() + ' ج.م';
 
             const vEgp = document.getElementById('vaultEgp');
-            if (vEgp) vEgp.innerText = totalEgp.toLocaleString() + ' ج.م';
+            if (vEgp) vEgp.innerText = Math.round(totalEgp).toLocaleString() + ' ج.م';
+
+            const fxCardsEl = document.getElementById('vaultFxCards');
+            if (fxCardsEl) {
+                const codes = Object.keys(fxByCur);
+                fxCardsEl.innerHTML = codes.map(code => {
+                    const info = fxByCur[code];
+                    const rate = fxRateOf(info.cur) || 1;
+                    return '<div class="p-5 rounded-2xl border border-slate-200 bg-slate-50">'
+                        + '<div class="flex justify-between items-center text-xs font-bold text-slate-700"><span>خزينة ' + String(info.cur).replace(/</g, '&lt;') + '</span><span class="text-lg">💱</span></div>'
+                        + '<h4 class="text-2xl font-black text-slate-900 mt-2">' + info.bal.toLocaleString() + ' ' + String(info.cur).replace(/</g, '&lt;') + '</h4>'
+                        + '<div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold"><span>سعر الصرف: ' + Number(rate).toFixed(2) + '</span>'
+                        + '<span class="text-emerald-700">' + Math.round(info.bal * rate).toLocaleString() + ' ج.م</span></div></div>';
+                }).join('');
+            }
+        }
+
+        // الداشبورد كان بينادي دوال مش موجودة، فالكروت كانت بتفضل بقيمها القديمة بعد أي حركة
+        function renderCashDrawersTable() {
+            recalculateTotals();
+            if (typeof renderDefinitionsTables === 'function') renderDefinitionsTables();
+        }
+        function renderDashboardKpis() {
+            recalculateTotals();
+            if (typeof renderBankAccounts === 'function') renderBankAccounts();
         }
 
         // 🏦 BANK CRUD HANDLERS
@@ -6292,6 +6357,7 @@ body.printing-voucher{background:#fff !important}
             const s = supplierById(idxOrId);
             if (!s) return;
             if (confirm(`هل أنت متأكد من حذف المورد (${s.name})؟`)) {
+                markDeleted('suppliers', s.id);
                 state.suppliers = (state.suppliers || []).filter(x => String(x.id) !== String(s.id));
                 saveStateToLocalStorage();
                 renderTables();
@@ -7025,6 +7091,7 @@ body.printing-voucher{background:#fff !important}
                 return;
             }
             if (confirm(`هل أنت متأكد من حذف عملة (${cur.name} - ${cur.code}) من قائمة العملات المعتمدة؟`)) {
+                markDeleted('currencies', cur.id || code);
                 state.currencies = state.currencies.filter(c => c.code !== code);
                 saveStateToLocalStorage();
                 renderCurrenciesModal();
@@ -8583,6 +8650,7 @@ body.printing-voucher{background:#fff !important}
             const c = companyById(idxOrId);
             if (!c) return;
             if (confirm(`هل أنت متأكد من حذف شركة (${c.name}) وسجل الائتمان؟`)) {
+                markDeleted('companies', c.id);
                 state.companies = state.companies.filter(x => String(x.id) !== String(c.id));
                 persistLocalKey('alharamain_companies', state.companies);
                 renderCompaniesTable();
@@ -8667,6 +8735,7 @@ body.printing-voucher{background:#fff !important}
             const r = retailById(idxOrId);
             if (!r) return;
             if (confirm(`هل أنت متأكد من حذف العميل (${r.name})؟`)) {
+                markDeleted('retailCustomers', r.id);
                 state.retailCustomers = state.retailCustomers.filter(x => String(x.id) !== String(r.id));
                 persistLocalKey('alharamain_retail_customers', state.retailCustomers);
                 renderRetailCustomersTable();
@@ -10190,9 +10259,11 @@ body.printing-voucher{background:#fff !important}
             alert(`✓ تم حفظ الخدمة (${name}) بنجاح وإتاحتها في قوائم الحجز فورياً.`);
         }
         function deleteService(idx) {
+            ensureRecordIds();
             const s = state.services[idx];
             if (!s) return;
             if (confirm(`هل أنت متأكد من حذف الخدمة (${s.name}) من الكتالوج؟`)) {
+                markDeleted('services', s.id);
                 state.services.splice(idx, 1);
                 saveStateToLocalStorage();
                 syncAllSystemFromDefinitions();
@@ -10840,7 +10911,8 @@ body.printing-voucher{background:#fff !important}
                 }
             }
 
-            if (exp.voucherId) state.vouchers = (state.vouchers || []).filter(v => v.id !== exp.voucherId);
+            if (exp.voucherId) { markDeleted('vouchers', exp.voucherId); state.vouchers = (state.vouchers || []).filter(v => v.id !== exp.voucherId); }
+            markDeleted('expenses', exp.id || id);
             state.expenses = state.expenses.filter(x => x.id !== id);
             saveStateToLocalStorage();
             renderExpensesTable();
@@ -11386,6 +11458,8 @@ body.printing-voucher{background:#fff !important}
             }
             if (confirm(`هل أنت متأكد من حذف الموظف (${s.name}) وسحب كافة صلاحياته من النظام نهائياً؟`)) {
                 if (s.username && sb && myProfile) { sb.rpc('admin_update_user', { p_username: s.username, p_active: false }).then(r => { if (r.error) alert('تعذر إيقاف الدخول: ' + r.error.message); }); }
+                ensureRecordIds();
+                markDeleted('staff', s.id);
                 state.staff.splice(idx, 1);
                 saveStateToLocalStorage();
                 renderStaffTable();
@@ -11629,13 +11703,14 @@ body.printing-voucher{background:#fff !important}
             
             let sumBookSell = 0, sumBookCost = 0, sumBookProfit = 0;
             (state.bookings || []).forEach((b, idx) => {
-                sumBookSell += Number(b.sell || 0);
-                sumBookCost += Number(b.cost || 0);
-                sumBookProfit += bookingProfit(b);
+                const _r = fxRateOf(b.currency || 'ج.م') || 1;
+                sumBookSell += Number(b.sell || 0) * _r;
+                sumBookCost += Number(b.cost || 0) * _r;
+                sumBookProfit += bookingProfit(b) * _r;
                 csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.service)},${escapeCsv(b.supplier)},"${Number(b.sell) || 0}","${b.cost === undefined || b.cost === null ? '' : Number(b.cost)}","${bookingProfit(b)}",${escapeCsv(b.currency)}\n`;
             });
-            csv += isEn ? `"TOTALS (${(state.bookings||[]).length} Bookings)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}",""\n\n`
-                        : `"المجموع والإجمالي (${(state.bookings||[]).length} حجز)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}",""\n\n`;
+            csv += isEn ? `"TOTALS (EGP equivalent, ${(state.bookings||[]).length} Bookings)","","","","","${Math.round(sumBookSell)}","${Math.round(sumBookCost)}","${Math.round(sumBookProfit)}",""\n\n`
+                        : `"المجموع والإجمالي (معادل ج.م — ${(state.bookings||[]).length} حجز)","","","","","${Math.round(sumBookSell)}","${Math.round(sumBookCost)}","${Math.round(sumBookProfit)}",""\n\n`;
 
             // SECTION 3: DESK TICKET INVENTORY & SALES
             csv += `====================================================================================================\n`;
@@ -12531,6 +12606,14 @@ body.printing-voucher{background:#fff !important}
         }
 
         // 🗑️ شواهد الحذف: السجل المحذوف بيتسجل بشاهدة عشان الدمج ما يرجّعهوش من السيرفر
+        // كل سجل لازم يكون ليه id عشان الحذف يتسجل وميرجعش من جهاز تاني
+        function ensureRecordIds() {
+            const mk = (prefix, v, i) => prefix + String(v || i).replace(/[^\w\u0600-\u06FF-]+/g, '_');
+            (state.services || []).forEach((sv, i) => { if (!sv.id) sv.id = mk('srv_', sv.code || sv.name, i); });
+            (state.currencies || []).forEach(c => { if (!c.id) c.id = String(c.code || c.symbol || 'cur'); });
+            (state.staff || []).forEach((st, i) => { if (!st.id) st.id = mk('stf_', st.username || st.name, i); });
+            (state.expenses || []).forEach((e, i) => { if (!e.id) e.id = 'exp_' + i + '_' + (e.date || ''); });
+        }
         function markDeleted(field, id) {
             if (id === undefined || id === null) return;
             if (!state.tombstones || typeof state.tombstones !== 'object') state.tombstones = {};
@@ -12587,6 +12670,7 @@ body.printing-voucher{background:#fff !important}
 
         async function pushAllStateToCloud(showAlertMsg = false) {
             if (!sb || !authSession || !myProfile) return false;
+            ensureRecordIds();
             try {
                 updateCloudStatusUI('syncing');
                 // خريطة التكلفة والربح تتجمع قبل أي دمج، لأن دمج core بيرجّع نسخة من غيرهم
@@ -12612,6 +12696,8 @@ body.printing-voucher{background:#fff !important}
                             }
                         }
                     }
+                    // بنبصم الحفظ بجلسة الجهاز نفسه، مش بحساب المستخدم — عشان تغيير جهاز تاني لنفس الحساب يوصل
+                    payload.__sess = clientSessionId;
                     const { error } = await sb.from('erp_data').upsert({
                         tenant_id: myProfile.tenant_id, key: key, payload: payload,
                         updated_at: new Date().toISOString(), updated_by: authSession.user.id
@@ -12737,7 +12823,9 @@ body.printing-voucher{background:#fff !important}
             cloudRealtimeChannel = sb.channel('erp_data_' + prof.tenant_id)
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'erp_data', filter: 'tenant_id=eq.' + prof.tenant_id }, (change) => {
                     const row = change.new;
-                    if (!row || row.updated_by === authSession.user.id || !row.payload) return;
+                    // نفس الجلسة بس هي اللي بتتجاهل — جهاز تاني بنفس الحساب تغييراته لازم توصل
+                    if (!row || !row.payload) return;
+                    if (row.payload && row.payload.__sess && row.payload.__sess === clientSessionId) return;
                     if (!myRoleCan(KEY_READ, row.key)) return;
                     if (row.key === 'profit') { lastProfitMap = row.payload; applyKeyPayload('profit', row.payload); }
                     else { applyKeyPayload(row.key, row.payload); lastSynced[row.key] = JSON.stringify(buildKeyPayload(row.key)); }
