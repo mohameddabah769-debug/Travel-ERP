@@ -9827,10 +9827,10 @@ body.printing-voucher{background:#fff !important}
                         <td class="p-3.5 font-mono text-slate-600">${typeof d.limit === 'number' ? d.limit.toLocaleString() + ' ' + d.cur : d.limit}</td>
                         <td class="p-3.5 font-black text-emerald-600">${typeof d.bal === 'number' ? d.bal.toLocaleString() + ' ' + d.cur : d.bal}</td>
                         <td class="p-3.5 text-center flex items-center justify-center gap-2">
-                            <button onclick="openManageCashDrawerModal(${idx})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="تعديل الخزينة">
+                            <button onclick="openManageCashDrawerModal('${d.id}')" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="تعديل الخزينة">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
-                            <button onclick="deleteCashDrawer(${idx})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="حذف الخزينة">
+                            <button onclick="deleteCashDrawer('${d.id}')" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="حذف الخزينة">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
                         </td>
@@ -10135,13 +10135,14 @@ body.printing-voucher{background:#fff !important}
         }
 
         // 💵 CASH DRAWERS CRUD
-        function openManageCashDrawerModal(idx = null) {
+        function openManageCashDrawerModal(idxOrId = null) {
             const form = document.getElementById('manageDrawerForm');
             form.reset();
-            if (idx !== null && idx !== undefined && state.cashDrawers[idx]) {
-                const d = state.cashDrawers[idx];
+            const d = (idxOrId === null || idxOrId === undefined) ? null
+                : ((typeof idxOrId === 'number') ? state.cashDrawers[idxOrId] : (state.cashDrawers || []).find(x => String(x.id) === String(idxOrId)));
+            if (d) {
                 document.getElementById('manageDrawerTitle').innerText = 'تعديل بيانات الخزينة / المحفظة';
-                document.getElementById('drwIndex').value = idx;
+                document.getElementById('drwIndex').value = d.id;
                 document.getElementById('drwName').value = d.name;
                 document.getElementById('drwType').value = d.type;
                 document.getElementById('drwCur').value = d.cur;
@@ -10167,10 +10168,12 @@ body.printing-voucher{background:#fff !important}
             const limit = parseFloat(document.getElementById('drwLimit').value) || 0;
             const bal = parseFloat(document.getElementById('drwBal').value) || 0;
 
-            const existingId = (idx !== '' && state.cashDrawers[parseInt(idx)]) ? state.cashDrawers[parseInt(idx)].id : ('cd_' + Date.now());
+            // بنعدل بالـ id: لو الصفوف اتعاد ترتيبها بعد مزامنة، مش بنكتب فوق خزينة تانية
+            const hitIdx = (idx !== '') ? state.cashDrawers.findIndex(x => String(x.id) === String(idx)) : -1;
+            const existingId = (hitIdx >= 0) ? state.cashDrawers[hitIdx].id : ('cd_' + Date.now());
             const drwObj = { id: existingId, name, type, cur, custodian, limit, bal };
-            if (idx !== '') {
-                state.cashDrawers[parseInt(idx)] = drwObj;
+            if (hitIdx >= 0) {
+                state.cashDrawers[hitIdx] = drwObj;
             } else {
                 state.cashDrawers.push(drwObj);
             }
