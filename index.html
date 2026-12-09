@@ -4564,6 +4564,16 @@ body.printing-voucher{background:#fff !important}
         // سعر الصرف الموحد: كل التقارير بتحوّل بنفس الرقم
         // القيود والحجوزات القديمة متخزنة بالاسم العربي العام للعملة (دينار/ريال/دولار/يورو)، مش بكودها
         const LEGACY_CUR_ALIASES = { 'دينار': 'KWD', 'ريال': 'SAR', 'دولار': 'USD', 'يورو': 'EUR', 'جنيه': 'EGP' };
+        // كل تواريخ النظام بتوقيت القاهرة — الحجز والسند والطباعة والتقارير اليومية
+        function cairoToday() {
+            try { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
+            catch (e) { return String(new Date().getFullYear()) + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0'); }
+        }
+        function cairoStamp() {
+            try { return new Date().toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).slice(0, 16); }
+            catch (e) { return cairoToday() + ' ' + String(new Date().getHours()).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0'); }
+        }
+
         // التواريخ في التقارير والكشوف المطبوعة تظهر يوم/شهر/سنة بدل الصيغة الدولية
         function fmtDateDisp(v) {
             const s = String(v || '').trim();
@@ -5544,7 +5554,7 @@ body.printing-voucher{background:#fff !important}
             state.currentAccountLedger = state.currentAccountLedger || [];
             state.currentAccountLedger.push(Object.assign({
                 id: 'led_' + Date.now() + '_' + Math.floor(Math.random() * 900),
-                date: new Date().toISOString().replace('T', ' ').substring(0, 16)
+                date: cairoStamp()
             }, o));
         }
         // كل حجز: مدين بقيمة البيع، ودائن بكل تحصيل — والحساب الجاري بيبنى من الحركتين
@@ -5572,6 +5582,18 @@ body.printing-voucher{background:#fff !important}
                     debitOriginal: 0, creditOriginal: paid, debitBase: 0, creditBase: paid * rate,
                     notes: 'تحصيل على حساب (' + (account || '') + ')'
                 });
+            }
+            const excess = Math.max(0, paid - sell);
+            if (excess > 0) {
+                // الزيادة على سعر البيع بتفضل رصيد دائن للعميل مش بتتبخر
+                rec.credit = Number(rec.credit || 0) + (excess * rate);
+                pushLedgerRow({
+                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                    docType: 'دفعة زيادة — رصيد دائن', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
+                    debitOriginal: 0, creditOriginal: excess, debitBase: 0, creditBase: excess * rate,
+                    notes: 'زيادة عن سعر البيع اتحفظت كرصيد للعميل'
+                });
+                b.overpayCredit = excess;
             }
             b.partyId = rec.id;
             b.partyType = p.partyType;
@@ -5747,7 +5769,7 @@ body.printing-voucher{background:#fff !important}
                 amount: Number(data.amount || 0),
                 currency: data.currency || accountCurrency(data.account) || 'ج.م',
                 account: data.account || '',
-                date: data.date || new Date().toISOString().slice(0, 10),
+                date: data.date || cairoToday(),
                 at: new Date().toISOString(),
                 by: (state.user && state.user.name) || '',
                 notes: data.notes || '',
@@ -5829,7 +5851,7 @@ body.printing-voucher{background:#fff !important}
             const rows = [['رقم السند', 'التاريخ', 'النوع', 'الطرف', 'الحساب', 'المبلغ', 'العملة', 'البيان', 'بواسطة']];
             (state.vouchers || []).forEach(v => rows.push([v.no, v.date, v.type === 'receipt' ? 'قبض' : 'صرف', v.party, v.account, v.amount, v.currency, v.notes || '', v.by || '']));
             const csv = '\uFEFF' + rows.map(r => r.map(c => '"' + String(c === undefined || c === null ? '' : c).replace(/"/g, '""') + '"').join(',')).join('\n');
-            downloadCsv(csv, 'سندات_' + new Date().toISOString().slice(0, 10) + '.csv');
+            downloadCsv(csv, 'سندات_' + cairoToday() + '.csv');
         }
 
         // ==========================================
@@ -6038,10 +6060,20 @@ body.printing-voucher{background:#fff !important}
             alert(`✓ تم حفظ بيانات البنك (${name}) بنجاح ورصيده المعتمد: ${bal.toLocaleString()} ${cur}`);
         }
         function deleteBank(bankId) {
-            const b = state.bankAccounts.find(x => x.id === bankId);
+            const b = state.bankAccounts.find(x => String(x.id) === String(bankId));
             if (!b) return;
+            const used = accountUsageCount(b.name);
+            if (used > 0) {
+                alert('مش ممكن تحذف (' + b.name + '): عليه ' + used + ' حركة مالية (سندات/حجوزات). صفّي الحركات الأول أو سيب الحساب زي ما هو.');
+                return;
+            }
+            if (Number(b.bal || 0) !== 0) {
+                alert('مش ممكن تحذف (' + b.name + ') ورصيده ' + Number(b.bal || 0).toLocaleString() + ' ' + (b.cur || 'ج.م') + '. رحّل الرصيد الأول.');
+                return;
+            }
             if (confirm(`هل أنت متأكد من حذف حساب (${b.name})؟`)) {
-                state.bankAccounts = state.bankAccounts.filter(x => x.id !== bankId);
+                markDeleted('bankAccounts', b.id);
+                state.bankAccounts = state.bankAccounts.filter(x => String(x.id) !== String(b.id));
                 saveStateToLocalStorage();
                 renderBankAccounts();
             }
@@ -7676,13 +7708,14 @@ body.printing-voucher{background:#fff !important}
             let totalProfit = 0;
 
             list.forEach(item => {
+                const tRate = fxRateOf(item.cur || 'ج.م');
                 if (item.status === 'In_Stock') {
                     inStockCount++;
-                    inStockValue += (item.netCost || 0);
+                    inStockValue += (Number(item.netCost || 0) * tRate);
                 } else if (item.status === 'Issued_Sold') {
                     soldCount++;
-                    soldSales += (item.sellPrice || 0);
-                    totalProfit += Math.max(0, (item.sellPrice || 0) - (item.netCost || 0));
+                    soldSales += (Number(item.sellPrice || 0) * tRate);
+                    totalProfit += (Math.max(0, Number(item.sellPrice || 0) - Number(item.netCost || 0)) * tRate);
                 }
             });
 
@@ -7903,7 +7936,7 @@ body.printing-voucher{background:#fff !important}
                 partyType: activeLedgerParty.partyType,
                 partyId: party.id || party.name,
                 partyName: party.name,
-                date: new Date().toISOString().replace('T', ' ').substring(0, 16),
+                date: cairoStamp(),
                 docType: docType,
                 docRef: docRef,
                 cur: cur,
@@ -8266,7 +8299,7 @@ body.printing-voucher{background:#fff !important}
                             partyType: 'COMPANY',
                             partyId: comp.id,
                             partyName: comp.name,
-                            date: new Date().toISOString().replace('T', ' ').substring(0, 16),
+                            date: cairoStamp(),
                             docType: 'فاتورة مبيعات تذاكر (Desk POS)',
                             docRef: 'TKT-' + ticket.pnr,
                             cur: ticket.cur || 'ج.م',
@@ -8293,7 +8326,7 @@ body.printing-voucher{background:#fff !important}
                         partyType: 'RETAIL',
                         partyId: rc ? rc.id : '',
                         partyName: custName,
-                        date: new Date().toISOString().replace('T', ' ').substring(0, 16),
+                        date: cairoStamp(),
                         docType: 'فاتورة مبيعات تذاكر (Desk POS)',
                         docRef: 'TKT-' + ticket.pnr,
                         cur: ticket.cur || 'ج.م',
@@ -8362,7 +8395,7 @@ body.printing-voucher{background:#fff !important}
                 passenger: '-',
                 status: 'In_Stock',
                 statusLabel: 'متاحة بالعهدة (In Stock)',
-                date: new Date().toISOString().slice(0, 10)
+                date: cairoToday()
             });
 
             saveStateToLocalStorage();
@@ -9625,16 +9658,29 @@ body.printing-voucher{background:#fff !important}
                 : `سجل الحجوزات النشطة,${roundSales},${roundProfit},${bCount},كل الحجوزات المسجلة\n`;
 
             const tktCount = (state.ticketInventory || []).length;
-            const tktSales = (state.ticketInventory || []).filter(t => t.status !== 'In_Stock').reduce((acc, t) => acc + (t.sellPrice || 0), 0);
+            const tktSales = (state.ticketInventory || []).filter(t => t.status !== 'In_Stock')
+                .reduce((acc, t) => acc + (Number(t.sellPrice || 0) * fxRateOf(t.cur || 'ج.م')), 0);
+            const tktProfit = (state.ticketInventory || []).filter(t => t.status === 'Issued_Sold')
+                .reduce((acc, t) => acc + (Math.max(0, Number(t.sellPrice || 0) - Number(t.netCost || 0)) * fxRateOf(t.cur || 'ج.م')), 0);
             csv += isEn
-                ? `Desk POS Ticket Inventory,${tktSales},—,${tktCount},${tktCount} Tickets in Custody\n`
-                : `جرد تذاكر عهدة المكتب,${tktSales},—,${tktCount},${tktCount} تذاكر بالعهدة\n`;
+                ? `Desk POS Ticket Inventory,${Math.round(tktSales)},${Math.round(tktProfit)},${tktCount},${tktCount} Tickets in Custody\n`
+                : `جرد تذاكر عهدة المكتب,${Math.round(tktSales)},${Math.round(tktProfit)},${tktCount},${tktCount} تذاكر بالعهدة\n`;
 
-            let totalBankBal = (state.bankAccounts || []).reduce((acc, b) => acc + (b.bal || 0), 0);
-            let totalDrawerBal = (state.cashDrawers || []).reduce((acc, d) => acc + (d.bal || 0), 0);
+            const totalBankBal = (state.bankAccounts || []).reduce((acc, b) => acc + (Number(b.bal || 0) * fxRateOf(b.cur || 'ج.م')), 0);
+            const totalDrawerBal = (state.cashDrawers || []).reduce((acc, d) => acc + (Number(d.bal || 0) * fxRateOf(d.cur || 'ج.م')), 0);
             csv += isEn
-                ? `Treasury & Bank Liquidity,${totalBankBal + totalDrawerBal},—,—,${(state.bankAccounts || []).length} Banks | ${(state.cashDrawers || []).length} Drawers\n`
-                : `سيولة الخزائن والحسابات البنكية,${totalBankBal + totalDrawerBal},—,—,${(state.bankAccounts || []).length} بنوك | ${(state.cashDrawers || []).length} خزائن\n`;
+                ? `Treasury & Bank Liquidity,${Math.round(totalBankBal + totalDrawerBal)},—,—,${(state.bankAccounts || []).length} Banks | ${(state.cashDrawers || []).length} Drawers (EGP equivalent)\n`
+                : `سيولة الخزائن والحسابات البنكية,${Math.round(totalBankBal + totalDrawerBal)},—,—,${(state.bankAccounts || []).length} بنوك | ${(state.cashDrawers || []).length} خزائن (معادل ج.م)\n`;
+
+            // صافي الربح = هوامش الحجوزات + هوامش التذاكر - المصروفات المسجلة (كله معادل ج.م)
+            const expTotal = (state.expenses || []).reduce((acc, e) => acc + (Number(e.amount || 0) * fxRateOf(accountCurrency(e.paymentMethod))), 0);
+            const netProfit = roundProfit + tktProfit - expTotal;
+            csv += isEn
+                ? `Recorded Expenses,${Math.round(expTotal)},—,${(state.expenses || []).length},All expenses in EGP equivalent\n`
+                : `المصروفات المسجلة,${Math.round(expTotal)},—,${(state.expenses || []).length},كل المصروفات بمعادل الجنيه\n`;
+            csv += isEn
+                ? `Net Profit After Expenses,${Math.round(netProfit)},${Math.round(netProfit)},—,Booking + ticket margins minus expenses\n`
+                : `صافي الربح بعد المصروفات,${Math.round(netProfit)},${Math.round(netProfit)},—,هوامش الحجوزات والتذاكر بعد خصم المصروفات\n`;
 
             let compDue = (state.companies || []).reduce((acc, c) => acc + (c.due || c.currentDue || 0), 0);
             let retDue = (state.retailCustomers || []).reduce((acc, r) => acc + (r.due || 0), 0);
@@ -9645,7 +9691,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = `Al_Haramain_Dynamic_Periodic_Reports_${new Date().toISOString().slice(0, 10)}.csv`;
+            link.download = `Al_Haramain_Dynamic_Periodic_Reports_${cairoToday()}.csv`;
             link.click();
         }
 
@@ -9960,6 +10006,10 @@ body.printing-voucher{background:#fff !important}
             };
 
             if (idx !== '') {
+                if (state.currencies.some((c, i) => i !== parseInt(idx) && String(c.code || '').toUpperCase() === code)) {
+                    alert(`كود العملة (${code}) موجود مسبقاً في النظام!`);
+                    return;
+                }
                 state.currencies[parseInt(idx)] = curObj;
             } else {
                 if (state.currencies.some(c => c.code === code)) {
@@ -10129,11 +10179,29 @@ body.printing-voucher{background:#fff !important}
             closeManageCashDrawerModal();
             alert(`✓ تم حفظ الخزينة / طريقة التحصيل (${name}) وتحديث كافة الأرصدة والقوائم فورياً.`);
         }
-        function deleteCashDrawer(idx) {
-            const d = state.cashDrawers[idx];
+        // الخزينة/البنك اللي عليه سندات أو حجوزات ما ينفعش يتمسح وتضيع حركاته
+        function accountUsageCount(name) {
+            const nm = String(name || '');
+            const vs = (state.vouchers || []).filter(v => String(v.account || '') === nm).length;
+            const bs = (state.bookings || []).filter(b => String(b.receiptAccount || '') === nm).length;
+            const tr = (state.currentAccountLedger || []).filter(l => String(l.account || '') === nm).length;
+            return vs + bs + tr;
+        }
+        function deleteCashDrawer(idxOrId) {
+            const d = (typeof idxOrId === 'number') ? state.cashDrawers[idxOrId] : (state.cashDrawers || []).find(x => String(x.id) === String(idxOrId));
             if (!d) return;
+            const used = accountUsageCount(d.name);
+            if (used > 0) {
+                alert('مش ممكن تحذف (' + d.name + '): عليه ' + used + ' حركة مالية (سندات/حجوزات). صفّي الحركات الأول أو سيب الخزينة زي ما هي.');
+                return;
+            }
+            if (Number(d.bal || 0) !== 0) {
+                alert('مش ممكن تحذف (' + d.name + ') ورصيده ' + Number(d.bal || 0).toLocaleString() + ' ' + (d.cur || 'ج.م') + '. رحّل الرصيد لخزينة تانية الأول.');
+                return;
+            }
             if (confirm(`هل أنت متأكد من حذف (${d.name})؟`)) {
-                state.cashDrawers.splice(idx, 1);
+                markDeleted('cashDrawers', d.id);
+                state.cashDrawers = (state.cashDrawers || []).filter(x => String(x.id) !== String(d.id));
                 saveStateToLocalStorage();
                 syncAllSystemFromDefinitions();
             }
@@ -10702,7 +10770,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', 'المصروفات_العمومية_' + _cpBrand.replace(/\s+/g, '_') + '_' + new Date().toISOString().slice(0, 10) + '.csv');
+            link.setAttribute('download', 'المصروفات_العمومية_' + _cpBrand.replace(/\s+/g, '_') + '_' + cairoToday() + '.csv');
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -11540,7 +11608,7 @@ body.printing-voucher{background:#fff !important}
             // Download file
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
-            const filename = `النسخة_الاحتياطية_الشاملة_الشركة_ERP_${new Date().toISOString().slice(0, 10)}.csv`;
+            const filename = `النسخة_الاحتياطية_الشاملة_الشركة_ERP_${cairoToday()}.csv`;
             link.href = URL.createObjectURL(blob);
             link.setAttribute('download', filename);
             document.body.appendChild(link);
@@ -11620,7 +11688,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', `مبيعات_تذاكر_المكتب_${new Date().toISOString().slice(0, 10)}.csv`);
+            link.setAttribute('download', `مبيعات_تذاكر_المكتب_${cairoToday()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -11650,7 +11718,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', `ارصدة_ومديونيات_الشركات_${new Date().toISOString().slice(0, 10)}.csv`);
+            link.setAttribute('download', `ارصدة_ومديونيات_الشركات_${cairoToday()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -11679,7 +11747,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', `عملاء_القطاعي_والاقساط_${new Date().toISOString().slice(0, 10)}.csv`);
+            link.setAttribute('download', `عملاء_القطاعي_والاقساط_${cairoToday()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -11707,7 +11775,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', `ارصدة_ومستحقات_الموردين_${new Date().toISOString().slice(0, 10)}.csv`);
+            link.setAttribute('download', `ارصدة_ومستحقات_الموردين_${cairoToday()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -11745,7 +11813,7 @@ body.printing-voucher{background:#fff !important}
             const blob = new Blob([jsonStr], { type: 'application/json' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.setAttribute('download', `AlHaramain_ERP_Database_Backup_${new Date().toISOString().slice(0, 10)}.json`);
+            link.setAttribute('download', `AlHaramain_ERP_Database_Backup_${cairoToday()}.json`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -11856,7 +11924,7 @@ body.printing-voucher{background:#fff !important}
                         cur: cols[9] || 'ج.م',
                         statusLabel: cols[10] || 'مباعة ومصدرة',
                         status: (cols[10] && cols[10].includes('عهدة')) ? 'In_Stock' : 'Issued_Sold',
-                        date: cols[11] || new Date().toISOString().slice(0, 10)
+                        date: cols[11] || cairoToday()
                     });
                 } else if (currentSection === 'companies' && cols[1]) {
                     parsedData.companies.push({
