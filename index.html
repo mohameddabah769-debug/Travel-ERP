@@ -795,15 +795,6 @@ body.printing-voucher{background:#fff !important}
                     </button>
                 </form>
 
-                <!-- Quick Access Roles Badges -->
-                <div class="mt-6 pt-5 border-t border-slate-200">
-                    <p class="text-[11px] font-extrabold text-slate-600 mb-2.5 flex items-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved text-gold-600"></i>
-                        <span>الدخول بحساب الموظف الشخصي</span>
-                    </p>
-                    <div class="text-[10px] text-slate-400 leading-5" id="gatewayRolesContainer">اسأل مدير النظام عن اسم المستخدم وكلمة المرور الخاصة بحسابك.</div>
-                </div>
-
                 <div class="mt-5 text-center">
                     <p class="text-[10px] text-slate-400" id="gatewayFooterCopyright">شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة © 2026 | تطوير Sanad Digital</p>
                 </div>
@@ -1075,7 +1066,7 @@ body.printing-voucher{background:#fff !important}
                             <span data-i18n="kpi_sales">إجمالي المبيعات المحققة</span>
                             <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm"><i class="fa-solid fa-chart-line"></i></span>
                         </div>
-                        <h3 class="text-2xl font-black text-slate-900" id="dashTotalSales">245,000 ج.م</h3>
+                        <h3 class="text-2xl font-black text-slate-900" id="dashTotalSales">0 ج.م</h3>
                         <div class="mt-2 text-[11px] text-emerald-600 font-bold flex items-center gap-1">
                             <i class="fa-solid fa-arrow-trend-up"></i>
                             <span data-i18n="kpi_sales_growth"></span>
@@ -1088,7 +1079,7 @@ body.printing-voucher{background:#fff !important}
                             <span data-i18n="kpi_profit">صافي الأرباح التشغيلية</span>
                             <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm"><i class="fa-solid fa-sack-dollar"></i></span>
                         </div>
-                        <h3 class="text-2xl font-black text-emerald-600" id="dashTotalProfit">42,500 ج.م</h3>
+                        <h3 class="text-2xl font-black text-emerald-600" id="dashTotalProfit">0 ج.م</h3>
                         <div class="mt-2 text-[11px] text-slate-500 font-medium" data-i18n="kpi_profit_desc">
                             بعد استبعاد تكلفة تذاكر الطيران والفنادق
                         </div>
@@ -1291,7 +1282,7 @@ body.printing-voucher{background:#fff !important}
                             <span class="text-xs font-bold text-slate-400">تصفية سريعة:</span>
                             <select onchange="filterBookingsByStatus(this.value)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold rounded-xl px-3 py-1.5 text-slate-700 dark:text-slate-200 focus:outline-hidden">
                                 <option value="ALL">كافة الحالات</option>
-                                <option value="مؤكد">مؤكد (Confirmed)</option>
+                                <option value="مؤكد">مؤكد</option>
                                 <option value="قيد الانتظار">قيد الانتظار (Pending)</option>
                                 <option value="مكتمل">مكتمل (Completed)</option>
                                 <option value="ملغي">ملغي (Cancelled)</option>
@@ -1335,18 +1326,18 @@ body.printing-voucher{background:#fff !important}
                     <div class="stat-box p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                         <div class="text-[11px] font-bold text-slate-500 mb-1" data-i18n="stat_stock_tickets">التذاكر بالعهدة (In Stock)</div>
                         <div class="text-2xl font-black text-sky-600 flex items-center justify-between">
-                            <span id="statStockCount">3 تذاكر</span>
+                            <span id="statStockCount">0 تذاكر</span>
                             <i class="fa-solid fa-ticket-simple text-sky-500/20 text-3xl"></i>
                         </div>
-                        <div class="text-[10px] text-slate-400 mt-1" id="statStockValue">القيمة الصافية: 25,900 ج.م</div>
+                        <div class="text-[10px] text-slate-400 mt-1" id="statStockValue">القيمة الصافية: 0 ج.م</div>
                     </div>
                     <div class="stat-box p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                         <div class="text-[11px] font-bold text-slate-500 mb-1" data-i18n="stat_sold_tickets">التذاكر المصدرة والمباعة</div>
                         <div class="text-2xl font-black text-emerald-600 flex items-center justify-between">
-                            <span id="statSoldCount">2 تذكرة</span>
+                            <span id="statSoldCount">0 تذكرة</span>
                             <i class="fa-solid fa-circle-check text-emerald-500/20 text-3xl"></i>
                         </div>
-                        <div class="text-[10px] text-slate-400 mt-1" id="statSoldSales">إجمالي المبيعات: 22,700 ج.م</div>
+                        <div class="text-[10px] text-slate-400 mt-1" id="statSoldSales">إجمالي المبيعات: 0 ج.م</div>
                     </div>
                     <div class="stat-box p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                         <div class="text-[11px] font-bold text-slate-500 mb-1" data-i18n="stat_desk_cash_credit">المبيعات نقدية / آجلة</div>
@@ -1584,7 +1575,7 @@ body.printing-voucher{background:#fff !important}
                                 <span>خزينة الجنيه المصري (الأساسية)</span>
                                 <span class="text-lg">🇪🇬</span>
                             </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgp">128,450 ج.م</h4>
+                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgp">0 ج.م</h4>
                             <p class="text-[11px] text-slate-500 mt-1">تستخدم للتشغيل والفواتير والتحصيلات المحلية</p>
                         </div>
                         <div class="p-5 rounded-2xl border border-amber-200 bg-amber-50/40">
@@ -1592,10 +1583,10 @@ body.printing-voucher{background:#fff !important}
                                 <span>خزينة الريال السعودي (عمرة وحج)</span>
                                 <span class="text-lg">🇸🇦</span>
                             </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultSar">14,500 ر.س</h4>
+                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultSar">0 ر.س</h4>
                             <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
                                 <span id="vaultSarRate">سعر الصرف: 13.20</span>
-                                <span class="text-emerald-700" id="vaultSarEgp">191,400 ج.م</span>
+                                <span class="text-emerald-700" id="vaultSarEgp">0 ج.م</span>
                             </div>
                         </div>
                         <div class="p-5 rounded-2xl border border-blue-200 bg-blue-50/40">
@@ -1603,10 +1594,10 @@ body.printing-voucher{background:#fff !important}
                                 <span>خزينة الدولار الأمريكي (طيران دولي)</span>
                                 <span class="text-lg">🇺🇸</span>
                             </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultUsd">3,200 $</h4>
+                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultUsd">0 $</h4>
                             <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
                                 <span id="vaultUsdRate">سعر الصرف: 49.50</span>
-                                <span class="text-emerald-700" id="vaultUsdEgp">158,400 ج.م</span>
+                                <span class="text-emerald-700" id="vaultUsdEgp">0 ج.م</span>
                             </div>
                         </div>
                     </div>
@@ -1840,7 +1831,7 @@ body.printing-voucher{background:#fff !important}
                     </div>
 
                     <!-- Periodic Navigation Tabs -->
-                    <div class="flex items-center gap-2 overflow-x-auto pt-4 text-xs font-bold scrollbar-none" id="reportsSubTabs">
+                    <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap overflow-x-auto pt-4 text-xs font-bold scrollbar-none" id="reportsSubTabs">
                         <button onclick="switchReportTab('daily')" id="reporttab-btn-daily" class="reporttab-btn active px-4 py-2.5 rounded-xl cursor-pointer flex items-center gap-2 transition">
                             <i class="fa-solid fa-calendar-day text-amber-500"></i>
                             <span data-i18n="report_tab_daily">التقرير اليومي وساعة الذروة</span>
@@ -2655,7 +2646,7 @@ body.printing-voucher{background:#fff !important}
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_trip_status">حالة الرحلة *</label>
                         <select id="mTripStatus" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
-                            <option value="مؤكد">✓ مؤكد (Confirmed)</option>
+                            <option value="مؤكد">✓ مؤكد</option>
                             <option value="قيد الانتظار">⏳ قيد الانتظار (Pending)</option>
                             <option value="مكتمل">★ مكتمل (Completed)</option>
                             <option value="ملغي">✕ ملغي (Cancelled)</option>
@@ -3030,7 +3021,7 @@ body.printing-voucher{background:#fff !important}
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_trip_status">حالة الرحلة</label>
                         <select id="ebTripStatus" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
-                            <option value="مؤكد">✓ مؤكد (Confirmed)</option>
+                            <option value="مؤكد">✓ مؤكد</option>
                             <option value="قيد الانتظار">⏳ قيد الانتظار (Pending)</option>
                             <option value="مكتمل">★ مكتمل (Completed)</option>
                             <option value="ملغي">✕ ملغي (Cancelled)</option>
@@ -4789,9 +4780,16 @@ body.printing-voucher{background:#fff !important}
         }
 
         // Profit visibility helper based on staff role & custom permissions
+        // الأرباح السالبة بتتكتب -500 مش +-500
+        function fmtSigned(n, cur) {
+            const v = Number(n) || 0;
+            return (v < 0 ? '-' : '+') + Math.abs(v).toLocaleString() + (cur ? ' ' + cur : '');
+        }
         function isCurrentUserProfitHidden() {
             if (!state.user) return true;
-            return state.user.role !== 'admin';
+            if (state.user.role === 'admin') return false;
+            // صاحب الحساب هو اللي بيحدد من صلاحيات فريق العمل هل الدور ده يشوف الأرباح
+            try { return !staffPermsForRole(state.user.role).profit; } catch (e) { return state.user.role !== 'admin'; }
         }
 
         // أرقام الحجوزات بتتحدث دايمًا — حتى لو مفيش حجوزات (بدل ما تقرأ أرقام ثابتة في الصفحة)
@@ -4880,7 +4878,7 @@ body.printing-voucher{background:#fff !important}
                     </td>
                     <td class="p-3.5 font-bold text-slate-800 dark:text-slate-100">${Number(b.sell || 0).toLocaleString()} ${b.currency || 'ج.م'}</td>
                     <td class="p-3.5 ${isProfitHidden ? 'text-slate-400 font-bold' : 'text-emerald-600 font-extrabold'}">
-                        ${isProfitHidden ? (isEn ? '🔒 Hidden' : '🔒 محجوب') : `+${Number(b.profit || 0).toLocaleString()} ${b.currency || 'ج.م'}`}
+                        ${isProfitHidden ? (isEn ? '🔒 Hidden' : '🔒 محجوب') : fmtSigned(Number(b.profit || 0), b.currency || 'ج.م')}
                     </td>
                     <td class="p-3.5 text-center flex items-center justify-center gap-2">
                         <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
@@ -4947,7 +4945,7 @@ body.printing-voucher{background:#fff !important}
                         </td>
                         <!-- 5. تاريخ السفر -->
                         <td class="p-3.5 text-slate-700 dark:text-slate-300 font-mono font-semibold">
-                            <span class="inline-flex items-center gap-1"><i class="fa-regular fa-calendar-days text-slate-400 text-[10px]"></i> ${b.travelDate}</span>
+                            <span class="inline-flex items-center gap-1"><i class="fa-regular fa-calendar-days text-slate-400 text-[10px]"></i> ${fmtDateDisp(b.travelDate)}</span>
                         </td>
                         <!-- 6. اسم المورد -->
                         <td class="p-3.5 font-semibold text-slate-700 dark:text-slate-300">${b.supplier}</td>
@@ -4961,7 +4959,7 @@ body.printing-voucher{background:#fff !important}
                         <td class="p-3.5">${paidHtml}</td>
                         <!-- 11. صافي الربح -->
                         <td class="p-3.5 ${isProfitHidden ? 'text-slate-400 font-bold' : 'text-emerald-600 dark:text-emerald-400 font-black font-mono'}">
-                            ${isProfitHidden ? (isEn ? '🔒 Hidden' : '🔒 محجوب') : `+${profitNum.toLocaleString()} ${cur}`}
+                            ${isProfitHidden ? (isEn ? '🔒 Hidden' : '🔒 محجوب') : fmtSigned(profitNum, cur)}
                         </td>
                         <!-- 12. الفاتورة والإجراءات -->
                         <td class="p-3.5 text-center flex items-center justify-center gap-1.5">
@@ -5464,7 +5462,7 @@ body.printing-voucher{background:#fff !important}
             const remaining = Math.max(0, sell - paid);
 
             const pBadge = document.getElementById('mProfitLive');
-            if (pBadge) pBadge.innerText = (profit >= 0 ? '+' : '') + profit.toLocaleString() + ' ' + cur;
+            if (pBadge) pBadge.innerText = fmtSigned(profit, cur);
             const rBadge = document.getElementById('mRemainingLive');
             if (rBadge) rBadge.innerText = remaining.toLocaleString() + ' ' + cur;
         }
@@ -5478,9 +5476,14 @@ body.printing-voucher{background:#fff !important}
             const service = document.getElementById('mService').value || 'خدمة غير محددة';
             const fromTo = (document.getElementById('mFromTo').value || '').trim() || service;
             const travelDate = document.getElementById('mTravelDate').value || cairoToday();
+            const _dupPnr = (state.bookings || []).find(x => String(x.pnr || '').trim().toUpperCase() === String(pnr || '').trim().toUpperCase());
+            if (_dupPnr) { alert('رقم الملف / PNR (' + pnr + ') مسجل بالفعل لحجز تاني. اختار رقم مختلف.'); return; }
+            if (travelDate && travelDate < cairoToday()) { alert('تاريخ السفر (' + travelDate + ') في الماضي. راجع التاريخ قبل الحفظ.'); return; }
             const tripStatus = document.getElementById('mTripStatus').value || 'مؤكد';
             const sell = parseFloat(document.getElementById('mSell').value) || 0;
             const cost = parseFloat(document.getElementById('mCost').value) || 0;
+            if (sell < 0 || cost < 0) { alert('مش مسموح بأرقام سالبة في سعر البيع أو التكلفة.'); return; }
+            if ((parseFloat(document.getElementById('mPaid').value) || 0) < 0) { alert('المبلغ المسدد مش ممكن يكون بالسالب.'); return; }
             const paid = parseFloat(document.getElementById('mPaid').value) !== undefined ? (parseFloat(document.getElementById('mPaid').value) || 0) : sell;
             const cur = document.getElementById('mCurrency').value;
             const receiptAccount = (document.getElementById('mReceiptAccount') || {}).value || '';
@@ -5567,7 +5570,7 @@ body.printing-voucher{background:#fff !important}
             renderTables();
             closeBookingModal();
             document.getElementById('newBookingForm').reset();
-            alert(_hide ? `✓ تم تسجيل الحجز ${pnr} بنجاح.` : `✓ تم تسجيل الحجز ${pnr} بنجاح واحتساب الربح (+${profit.toLocaleString()} ${cur})`);
+            alert(_hide ? `✓ تم تسجيل الحجز ${pnr} بنجاح.` : `✓ تم تسجيل الحجز ${pnr} بنجاح واحتساب الربح (${fmtSigned(profit, cur)})`);
         }
 
         // ===== ربط الحجز بحساب العميل/الشركة: البيع مدين والتحصيل دائن =====
@@ -6160,6 +6163,7 @@ body.printing-voucher{background:#fff !important}
             const cur = document.getElementById('mbCur').value;
             const num = document.getElementById('mbNum').value.trim() || 'EG' + Math.floor(10000000 + Math.random() * 90000000);
             const act = document.getElementById('mbAct').value.trim() || 'حساب نشط ومعتمد';
+            if (bal < 0) { alert('رصيد الحساب البنكي مش ممكن يكون بالسالب.'); return; }
 
             if (id) {
                 const b = state.bankAccounts.find(x => x.id === id);
@@ -6374,7 +6378,7 @@ body.printing-voucher{background:#fff !important}
             const remaining = Math.max(0, sell - paid);
 
             const pBadge = document.getElementById('ebProfitBadge');
-            if (pBadge) pBadge.innerText = (profit >= 0 ? '+' : '') + profit.toLocaleString() + ' ' + cur;
+            if (pBadge) pBadge.innerText = fmtSigned(profit, cur);
             const rBadge = document.getElementById('ebRemainingBadge');
             if (rBadge) rBadge.innerText = remaining.toLocaleString() + ' ' + cur;
         }
@@ -6439,7 +6443,7 @@ body.printing-voucher{background:#fff !important}
             setVoucherCopy(voucherCopyMode);
             setTxt('vouchCost', isProfitHidden ? '🔒 محجوب' : (costNum.toLocaleString() + ' ' + cur));
             setTxt('vouchPaid', paidNum.toLocaleString() + ' ' + cur);
-            setTxt('vouchProfit', isProfitHidden ? '🔒 محجوب' : ('+' + profitNum.toLocaleString() + ' ' + cur));
+            setTxt('vouchProfit', isProfitHidden ? '🔒 محجوب' : fmtSigned(profitNum, cur));
 
             const remEl = document.getElementById('vouchRemaining');
             if (remEl) {
@@ -6546,6 +6550,7 @@ body.printing-voucher{background:#fff !important}
             const typedSell = parseFloat(document.getElementById('ebSell').value) || 0;
             const typedCost = parseFloat(document.getElementById('ebCost').value) || 0;
             const typedPaid = parseFloat(document.getElementById('ebPaid').value) || 0;
+            if (typedSell < 0 || typedCost < 0 || typedPaid < 0) { alert('مش مسموح بأرقام سالبة في سعر البيع أو التكلفة أو المسدد.'); return; }
             const convMoney = (v) => {
                 if (newCur === oldCur) return v;
                 const ro = fxRateOf(oldCur), rn = fxRateOf(newCur);
@@ -6604,7 +6609,7 @@ body.printing-voucher{background:#fff !important}
             renderTables();
             closeEditBookingModal();
             alert(canSeeProfit()
-                ? `✓ تم حفظ تعديلات الحجز ${b.pnr} واحتساب صافي الربح الجديد (+${Number(b.profit || 0).toLocaleString()} ${b.currency})`
+                ? `✓ تم حفظ تعديلات الحجز ${b.pnr} واحتساب صافي الربح الجديد (${fmtSigned(Number(b.profit || 0), b.currency)})`
                 : `✓ تم حفظ تعديلات الحجز ${b.pnr}.`);
         }
 
@@ -6618,7 +6623,7 @@ body.printing-voucher{background:#fff !important}
             const inp = 'w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100';
             let body = '';
             if (kind === 'reschedule') {
-                body = `<div><label class="block font-bold mb-1">تاريخ السفر الحالي: <span class="font-mono">${b.travelDate || '-'}</span></label></div>
+                body = `<div><label class="block font-bold mb-1">تاريخ السفر الحالي: <span class="font-mono">${fmtDateDisp(b.travelDate) || '-'}</span></label></div>
                     <div><label class="block font-bold mb-1">الموعد الجديد *</label><input type="date" id="bkaDate" required class="${inp}"></div>
                     <div><label class="block font-bold mb-1">السبب</label><input type="text" id="bkaReason" class="${inp}" placeholder="مثال: طلب العميل / تغيير رحلة الطيران"></div>`;
             } else {
@@ -7949,7 +7954,7 @@ body.printing-voucher{background:#fff !important}
                         <td class="p-3.5 text-xs text-slate-600 dark:text-slate-400">${item.airline || item.supplier}</td>
                         <td class="p-3.5 font-mono text-red-500 font-bold text-xs">${(item.netCost || 0).toLocaleString()} ${item.cur || 'ج.م'}</td>
                         <td class="p-3.5 font-mono text-emerald-600 font-bold text-xs">${(item.sellPrice || 0).toLocaleString()} ${item.cur || 'ج.م'}</td>
-                        <td class="p-3.5 font-mono text-gold-600 font-bold text-xs">+${profit.toLocaleString()} ${item.cur || 'ج.م'}</td>
+                        <td class="p-3.5 font-mono text-gold-600 font-bold text-xs">${fmtSigned(profit, item.cur || 'ج.م')}</td>
                         <td class="p-3.5 text-xs text-slate-700 dark:text-slate-300 font-medium">${item.passenger || '—'}</td>
                         <td class="p-3.5 text-center">
                             <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-black border ${isInStock ? 'bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-700' : 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700'}">
@@ -8535,7 +8540,7 @@ body.printing-voucher{background:#fff !important}
             saveStateToLocalStorage();
             renderTables();
             closeDeskSaleModal();
-            alert(`✓ تم إصدار وبيع التذكرة (${ticket.ticketNumber}) بنجاح لـ (${custName}) بمبلغ ${sellPrice.toLocaleString()} ج.م وتحديث الجرد والحساب الجاري.`);
+            alert(`✓ تم إصدار وبيع التذكرة (${ticket.ticketNumber}) بنجاح لـ (${custName}) بمبلغ ${sellPrice.toLocaleString()} ${ticket.cur || 'ج.م'} وتحديث جرد العهدة` + (method === 'cash' ? ' والخزينة.' : ' وحساب العميل الآجل.'));
         }
 
         function openAddTicketInventoryModal() {
@@ -8553,6 +8558,16 @@ body.printing-voucher{background:#fff !important}
             const cur = document.getElementById('invCur').value;
             const netCost = parseFloat(document.getElementById('invNetCost').value) || 0;
             const sellPrice = parseFloat(document.getElementById('invSellPrice').value) || 0;
+
+            if (!ticketNum || !pnr || !supplier) {
+                alert('رقم التذكرة ورقم الحجز (PNR) وشركة الطيران مطلوبين — التذكرة مش هتتسجل فاضية.');
+                return;
+            }
+            if (netCost < 0 || sellPrice < 0) { alert('أسعار التذكرة مش ممكن تكون بالسالب.'); return; }
+            if ((state.ticketInventory || []).some(t => String(t.ticketNumber || '').trim() === ticketNum)) {
+                alert('رقم التذكرة (' + ticketNum + ') موجود بالفعل في العهدة.');
+                return;
+            }
 
             state.ticketInventory.unshift({
                 id: 'inv_' + Date.now(),
@@ -10168,9 +10183,13 @@ body.printing-voucher{background:#fff !important}
             const code = document.getElementById('curDefCode').value.trim().toUpperCase();
             const symbol = document.getElementById('curDefSymbol').value.trim();
             const flag = document.getElementById('curDefFlag').value;
-            const rate = parseFloat(document.getElementById('curDefRate').value) || 1.0;
+            const rate = parseFloat(document.getElementById('curDefRate').value);
             const buyRate = parseFloat(document.getElementById('curDefBuyRate').value) || rate;
             const sellRate = parseFloat(document.getElementById('curDefSellRate').value) || rate;
+            if (!isFinite(rate) || rate <= 0) {
+                alert('سعر الصرف لازم يكون رقم أكبر من صفر مقابل الجنيه المصري.');
+                return;
+            }
             const subunit = document.getElementById('curDefSubunit').value.trim();
             const usage = document.getElementById('curDefUsage').value.trim();
             const fxAccount = document.getElementById('curDefFxAccount').value;
@@ -10356,6 +10375,8 @@ body.printing-voucher{background:#fff !important}
             const custodian = document.getElementById('drwCustodian').value.trim();
             const limit = parseFloat(document.getElementById('drwLimit').value) || 0;
             const bal = parseFloat(document.getElementById('drwBal').value) || 0;
+            if (bal < 0) { alert('رصيد الخزينة مش ممكن يكون بالسالب. لو فيه عجز سجّله كمصروف.'); return; }
+            if (limit < 0) { alert('حد الصرف مش ممكن يكون بالسالب.'); return; }
 
             // بنعدل بالـ id: لو الصفوف اتعاد ترتيبها بعد مزامنة، مش بنكتب فوق خزينة تانية
             const hitIdx = (idx !== '') ? state.cashDrawers.findIndex(x => String(x.id) === String(idx)) : -1;
@@ -11938,10 +11959,14 @@ body.printing-voucher{background:#fff !important}
 
             let sumTotal = 0, sumPaid = 0, sumDue = 0;
             (state.retailCustomers || []).forEach((rc, idx) => {
-                sumTotal += Number(rc.total || 0);
-                sumPaid += Number(rc.paid || 0);
-                sumDue += Number(rc.due || 0);
-                csv += `"${idx + 1}",${escapeCsv(rc.code)},${escapeCsv(rc.name)},${escapeCsv(rc.phone)},${escapeCsv(rc.passport)},${escapeCsv(rc.tripType)},"${rc.total || 0}","${rc.paid || 0}","${rc.due || 0}",${escapeCsv(rc.dueDate || '-')}\n`;
+                // الحجوزات بتكتب sales مش total — بنقرا الاتنين
+                const _tot = Number(rc.total || rc.sales || 0) || 0;
+                const _paid = Number(rc.paid || 0) || 0;
+                const _due = Number(rc.due || 0) || 0;
+                sumTotal += _tot;
+                sumPaid += _paid;
+                sumDue += _due;
+                csv += `"${idx + 1}",${escapeCsv(rc.code)},${escapeCsv(rc.name)},${escapeCsv(rc.phone)},${escapeCsv(rc.passport)},${escapeCsv(rc.tripType)},"${_tot}","${_paid}","${_due}",${escapeCsv(rc.dueDate || '-')}\n`;
             });
             csv += isEn ? `"TOTALS","","","","","","${sumTotal}","${sumPaid}","${sumDue}",""\n`
                         : `"المجموع والإجمالي","","","","","","${sumTotal}","${sumPaid}","${sumDue}",""\n`;
@@ -12515,7 +12540,7 @@ body.printing-voucher{background:#fff !important}
 
         function buildProfitMap() {
             const m = {};
-            const canAll = myRoleCan(KEY_READ, 'profit');
+            const canAll = canReadProfit();
             (state.bookings || []).forEach(b => {
                 if (!canAll) return;
                 const c = Number(b.cost), pr = Number(b.profit);
@@ -12579,14 +12604,20 @@ body.printing-voucher{background:#fff !important}
                     if (payload.tombstones && typeof payload.tombstones === 'object') state.tombstones = Object.assign({}, state.tombstones || {}, payload.tombstones);
                     (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = Array.isArray(payload[f]) ? filterTombstoned(f, payload[f]) : payload[f]; });
                     if (key === 'core') { rememberIds(); ensureUniqueVoucherNos(); }
-                    if (key === 'core' && myRoleCan(KEY_READ, 'profit') && lastProfitMap) applyProfitMap(lastProfitMap);
+                    if (key === 'core' && canReadProfit() && lastProfitMap) applyProfitMap(lastProfitMap);
                 }
             } finally { isApplyingRemoteState = false; }
         }
         let lastProfitMap = null;
         const pendingCalc = [];
         const pendingCash = [];
-        function canSeeProfit() { return myRoleCan(KEY_READ, 'profit'); }
+        // الأرباح بتتفتح بالصلاحية اللي صاحب الحساب ظبطها للدور، مش بمجرد إنه admin
+        function canReadProfit() {
+            if (!myProfile) return false;
+            if (myProfile.role === 'admin') return true;
+            try { return !!staffPermsForRole(myProfile.role).profit; } catch (e) { return false; }
+        }
+        function canSeeProfit() { return canReadProfit(); }
         const knownIds = { b: new Set(), t: new Set() };
         function rememberIds() {
             (state.bookings || []).forEach(b => knownIds.b.add(String(b.id)));
@@ -12664,7 +12695,7 @@ body.printing-voucher{background:#fff !important}
             if (key === 'core') {
                 rememberIds();
                 ensureUniqueVoucherNos();
-                if (myRoleCan(KEY_READ, 'profit') && lastProfitMap) applyProfitMap(lastProfitMap);
+                if (canReadProfit() && lastProfitMap) applyProfitMap(lastProfitMap);
             }
         }
 
@@ -12718,7 +12749,7 @@ body.printing-voucher{background:#fff !important}
                 }
                 // التكلفة والربح: نحافظ على اللي عندنا + اللي في السيرفر + اللي في الذاكرة
                 const pm = Object.assign({}, lastProfitMap || {}, pmBefore, buildProfitMap());
-                if (myRoleCan(KEY_READ, 'profit')) {
+                if (canReadProfit()) {
                     lastProfitMap = Object.assign({}, lastProfitMap || {}, pm);
                     applyProfitMap(lastProfitMap);
                 }
