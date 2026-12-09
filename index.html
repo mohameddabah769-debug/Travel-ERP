@@ -2812,14 +2812,20 @@ body.printing-voucher{background:#fff !important}
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الطرف (العميل / المورد)</label>
                     <input type="text" id="vParty" required placeholder="مثال: مجموعة الأهرام تورز" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                 </div>
-                <div class="grid grid-cols-2 gap-2">
+                <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المبلغ</label>
                         <input type="number" id="vAmount" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عملة المبلغ</label>
+                        <select id="vCur" onchange="syncVoucherAmountHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <option value="ج.م">ج.م</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الخزينة / الحساب البنكي</label>
-                        <select id="vAccount" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <select id="vAccount" onchange="syncVoucherCurrency()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="الخزينة الرئيسية كاش">الخزينة الرئيسية كاش</option>
                             <option value="البنك الأهلي المصري">البنك الأهلي المصري</option>
                             <option value="بنك مصر">بنك مصر</option>
@@ -2827,6 +2833,7 @@ body.printing-voucher{background:#fff !important}
                         </select>
                     </div>
                 </div>
+                <div id="vFxHint" class="text-[10px] text-slate-500 dark:text-slate-400 font-bold"></div>
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">البيان / الوصف</label>
                     <input type="text" id="vDesc" placeholder="سداد دفعة حجز برنامج عمرة" class="w-full bg-slate-50 border rounded-xl p-2.5 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
@@ -3643,7 +3650,7 @@ body.printing-voucher{background:#fff !important}
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">نوع الدور التقني (Role Key)</label>
-                        <select id="stfRoleKey" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <select id="stfRoleKey" onchange="syncStaffPermsFromRole()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="admin">مدير نظام كامل (Admin)</option>
                             <option value="ticketing">موظف تذاكر طيران (Ticketing)</option>
                             <option value="umrah">مسؤول برامج عمرة وحج (Umrah)</option>
@@ -3681,6 +3688,7 @@ body.printing-voucher{background:#fff !important}
                             <option value="✓ استلام عربون فقط">✓ استلام عربون فقط</option>
                             <option value="🔒 محجوب">🔒 محجوب</option>
                         </select>
+                        <p id="stfPermHint" class="text-[9px] text-slate-400 dark:text-slate-500 mt-1 leading-tight font-bold"></p>
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">حالة الحساب</label>
@@ -5699,13 +5707,19 @@ body.printing-voucher{background:#fff !important}
             const ref = document.getElementById('btRef').value || 'TRF-' + Math.floor(10000 + Math.random() * 90000);
             const desc = document.getElementById('btDesc').value;
 
+            if (!(amount > 0)) { alert('اكتب مبلغ صحيح أكبر من صفر.'); return; }
+
             const bank = state.bankAccounts.find(b => b.id === bankId);
             if (bank) {
                 if (type === 'deposit') {
-                    bank.bal += amount;
+                    bank.bal = Number(bank.bal || 0) + amount;
                     bank.activity = `+${amount.toLocaleString()} ${bank.cur} ${desc}`;
                 } else {
-                    bank.bal -= amount;
+                    if (amount > Number(bank.bal || 0)) {
+                        alert('الرصيد المتاح في (' + bank.name + ') ' + Number(bank.bal || 0).toLocaleString() + ' ' + bank.cur + ' — مبلغ السحب أكبر من الرصيد.');
+                        return;
+                    }
+                    bank.bal = Number(bank.bal || 0) - amount;
                     bank.activity = `-${amount.toLocaleString()} ${bank.cur} ${desc}`;
                 }
             }
@@ -6112,8 +6126,39 @@ body.printing-voucher{background:#fff !important}
                 const accEl = document.getElementById('vAccount');
                 const names = (state.cashDrawers || []).concat(state.bankAccounts || []).map(a => a.name).filter(Boolean);
                 if (accEl && names.length) accEl.innerHTML = names.map(n => '<option value="' + String(n).replace(/"/g, '&quot;') + '">' + n + '</option>').join('');
+                const curEl = document.getElementById('vCur');
+                if (curEl) {
+                    const codes = (state.currencies || []).map(c => c.symbol || c.code).filter(Boolean);
+                    if (!codes.length) codes.push('ج.م');
+                    curEl.innerHTML = codes.map(c => '<option value="' + String(c).replace(/"/g, '&quot;') + '">' + c + '</option>').join('');
+                }
+                syncVoucherCurrency();
             } catch (e) {}
             document.getElementById('voucherModal').classList.remove('hidden');
+        }
+
+        // عملة السند لازم تتبع عملة الخزينة/البنك المستلم — أي مبلغ بعملة تانية بيتحول بسعر الصرف
+        function syncVoucherCurrency() {
+            const accEl = document.getElementById('vAccount');
+            const curEl = document.getElementById('vCur');
+            if (!accEl || !curEl) return;
+            const accCur = accountCurrency(accEl.value);
+            if (accCur && [...curEl.options].some(o => o.value === accCur)) curEl.value = accCur;
+            syncVoucherAmountHint();
+        }
+
+        function syncVoucherAmountHint() {
+            const hint = document.getElementById('vFxHint');
+            if (!hint) return;
+            const accEl = document.getElementById('vAccount');
+            const curEl = document.getElementById('vCur');
+            const amtEl = document.getElementById('vAmount');
+            const accCur = accountCurrency(accEl ? accEl.value : '') || 'ج.م';
+            const vCur = (curEl && curEl.value) || accCur;
+            const amt = parseFloat(amtEl ? amtEl.value : '') || 0;
+            if (vCur === accCur || !(amt > 0)) { hint.innerText = 'الحساب المستلم بعملة: ' + accCur; return; }
+            const converted = (amt * fxRateOf(vCur)) / fxRateOf(accCur);
+            hint.innerText = 'هيتحول ' + amt.toLocaleString() + ' ' + vCur + ' إلى ' + Math.round(converted).toLocaleString() + ' ' + accCur + ' على حساب (' + (accEl ? accEl.value : '') + ')';
         }
         function closeVoucherModal() {
             document.getElementById('voucherModal').classList.add('hidden');
@@ -6127,11 +6172,22 @@ body.printing-voucher{background:#fff !important}
             const acc = document.getElementById('vAccount').value;
             const desc = (document.getElementById('vDesc') || {}).value || '';
 
+            const myPerms = staffPermsForRole(myProfile ? myProfile.role : 'admin');
+            if (type === 'payment' && !myPerms.voucher) {
+                alert('سند الصرف من صلاحية المدير أو المحاسب فقط. حسابك يقدر يسجل سندات قبض بس.');
+                return;
+            }
+
             if (!party) { alert('اكتب اسم الطرف (العميل أو المورد).'); return; }
             if (!(amt > 0)) { alert('اكتب مبلغ صحيح أكبر من صفر.'); return; }
             if (!acc) { alert('اختار الخزينة أو الحساب البنكي الأول من شاشة التعريفات.'); return; }
 
-            const delta = type === 'receipt' ? amt : -amt;
+            // تحويل المبلغ لعملة الحساب المستلم قبل أي حركة على الرصيد (منع خلط العملات)
+            const accCur = accountCurrency(acc) || 'ج.م';
+            const vCur = (document.getElementById('vCur') || {}).value || accCur;
+            const amountInAccount = (vCur === accCur) ? amt : (amt * fxRateOf(vCur)) / fxRateOf(accCur);
+            if (!(amountInAccount > 0)) { alert('تعذر تحويل المبلغ لعملة الحساب (' + accCur + '). راجع أسعار الصرف في شاشة التعريفات.'); return; }
+            const delta = type === 'receipt' ? amountInAccount : -amountInAccount;
             const res = applyExpenseBalanceDelta(acc, delta);
             if (!res.ok) {
                 if (res.reason === 'insufficient') {
@@ -6146,29 +6202,32 @@ body.printing-voucher{background:#fff !important}
             if (type === 'receipt') {
                 const comp = (state.companies || []).find(c => c.name === party);
                 if (comp) {
-                    comp.paid = Number(comp.paid || 0) + amt;
-                    comp.due = Math.max(0, Number(comp.due || 0) - amt);
+                    comp.paid = Number(comp.paid || 0) + amountInAccount;
+                    comp.due = Math.max(0, Number(comp.due || 0) - amountInAccount);
                 }
                 const rc = (state.retailCustomers || []).find(r => r.name === party);
                 if (rc) {
-                    rc.paid = Number(rc.paid || 0) + amt;
-                    rc.due = Math.max(0, Number(rc.due || 0) - amt);
+                    rc.paid = Number(rc.paid || 0) + amountInAccount;
+                    rc.due = Math.max(0, Number(rc.due || 0) - amountInAccount);
                 }
                 const client = (state.clients || []).find(c => c.name === party);
                 if (client) {
                     const currentDue = parseFloat((client.due || '').replace(/[^0-9.-]/g, '')) || 0;
                     const currentPaid = parseFloat((client.paid || '').replace(/[^0-9.-]/g, '')) || 0;
-                    client.due = Math.max(0, currentDue - amt).toLocaleString() + ' ج.م';
-                    client.paid = (currentPaid + amt).toLocaleString() + ' ج.م';
+                    client.due = Math.max(0, currentDue - amountInAccount).toLocaleString() + ' ج.م';
+                    client.paid = (currentPaid + amountInAccount).toLocaleString() + ' ج.م';
                 }
             }
 
-            const v = recordVoucher({ type: type, party: party, amount: amt, account: acc, notes: desc });
+            const v = recordVoucher({
+                type: type, party: party, amount: amountInAccount, currency: accCur, account: acc,
+                notes: desc + (vCur !== accCur ? ' — الأصل ' + amt.toLocaleString() + ' ' + vCur : '')
+            });
             saveStateToLocalStorage();
             closeVoucherModal();
             document.getElementById('voucherForm').reset();
             renderTables();
-            alert('✓ تم اعتماد سند ال' + (type === 'receipt' ? 'قبض' : 'صرف') + ' رقم ' + v.no + ' بمبلغ ' + amt.toLocaleString() + ' ' + v.currency + ' للطرف: ' + party + ' على حساب (' + acc + ') وحفظه في سجل السندات.');
+            alert('✓ تم اعتماد سند ال' + (type === 'receipt' ? 'قبض' : 'صرف') + ' رقم ' + v.no + ' بمبلغ ' + amountInAccount.toLocaleString() + ' ' + accCur + ' للطرف: ' + party + ' على حساب (' + acc + ') وحفظه في سجل السندات.' + (vCur !== accCur ? ' (المبلغ الأصلي ' + amt.toLocaleString() + ' ' + vCur + ')' : ''));
         }
 
         // ==========================================
@@ -7017,7 +7076,7 @@ body.printing-voucher{background:#fff !important}
                 }
             });
 
-            localStorage.setItem('alharamain_currencies', JSON.stringify(state.currencies));
+            persistLocalKey('alharamain_currencies', state.currencies);
             renderCurrencyTicker();
             populateCurrencyDropdowns();
             recalculateTotals();
@@ -7052,7 +7111,7 @@ body.printing-voucher{background:#fff !important}
                 flag
             });
 
-            localStorage.setItem('alharamain_currencies', JSON.stringify(state.currencies));
+            persistLocalKey('alharamain_currencies', state.currencies);
 
             // Reset inputs
             document.getElementById('newCurName').value = '';
@@ -8083,7 +8142,7 @@ body.printing-voucher{background:#fff !important}
             };
 
             state.currentAccountLedger.push(newEntry);
-            localStorage.setItem('alharamain_account_ledger', JSON.stringify(state.currentAccountLedger));
+            persistLocalKey('alharamain_account_ledger', state.currentAccountLedger);
 
             // Update balance in party object if company
             if (activeLedgerParty.partyType === 'COMPANY') {
@@ -8094,7 +8153,7 @@ body.printing-voucher{background:#fff !important}
                     party.paid = (party.paid || 0) + creditBase;
                     party.due = Math.max(0, (party.due || 0) - creditBase);
                 }
-                localStorage.setItem('alharamain_companies', JSON.stringify(state.companies));
+                persistLocalKey('alharamain_companies', state.companies);
                 renderCompaniesTable();
             }
 
@@ -8375,7 +8434,7 @@ body.printing-voucher{background:#fff !important}
             ticket.status = 'Issued_Sold';
             ticket.passenger = custName;
             ticket.sellPrice = sellPrice;
-            localStorage.setItem('alharamain_ticket_inventory', JSON.stringify(state.ticketInventory));
+            persistLocalKey('alharamain_ticket_inventory', state.ticketInventory);
 
             // 2. Handle Financial Accounting
             if (method === 'cash') {
@@ -8416,7 +8475,7 @@ body.printing-voucher{background:#fff !important}
                         }
                         comp.sales = (comp.sales || 0) + sellPrice;
                         comp.due = newDue;
-                        localStorage.setItem('alharamain_companies', JSON.stringify(state.companies));
+                        persistLocalKey('alharamain_companies', state.companies);
 
                         state.currentAccountLedger.push({
                             id: 'led_' + Date.now(),
@@ -8434,7 +8493,7 @@ body.printing-voucher{background:#fff !important}
                             creditBase: 0,
                             notes: `بيع تذكرة ${ticket.ticketNumber} خط سير ${ticket.routing}`
                         });
-                        localStorage.setItem('alharamain_account_ledger', JSON.stringify(state.currentAccountLedger));
+                        persistLocalKey('alharamain_account_ledger', state.currentAccountLedger);
                     }
                 }
             }
@@ -8559,7 +8618,7 @@ body.printing-voucher{background:#fff !important}
                 state.companies.unshift(compObj);
             }
 
-            localStorage.setItem('alharamain_companies', JSON.stringify(state.companies));
+            persistLocalKey('alharamain_companies', state.companies);
             renderCompaniesTable();
             recalculateTotals();
             closeManageCompanyModal();
@@ -8570,7 +8629,7 @@ body.printing-voucher{background:#fff !important}
             if (!c) return;
             if (confirm(`هل أنت متأكد من حذف شركة (${c.name}) وسجل الائتمان؟`)) {
                 state.companies.splice(idx, 1);
-                localStorage.setItem('alharamain_companies', JSON.stringify(state.companies));
+                persistLocalKey('alharamain_companies', state.companies);
                 renderCompaniesTable();
                 recalculateTotals();
             }
@@ -8637,7 +8696,7 @@ body.printing-voucher{background:#fff !important}
                 state.retailCustomers.unshift(custObj);
             }
 
-            localStorage.setItem('alharamain_retail_customers', JSON.stringify(state.retailCustomers));
+            persistLocalKey('alharamain_retail_customers', state.retailCustomers);
             renderRetailCustomersTable();
             recalculateTotals();
             closeManageRetailCustomerModal();
@@ -8648,7 +8707,7 @@ body.printing-voucher{background:#fff !important}
             if (!r) return;
             if (confirm(`هل أنت متأكد من حذف العميل (${r.name})؟`)) {
                 state.retailCustomers.splice(idx, 1);
-                localStorage.setItem('alharamain_retail_customers', JSON.stringify(state.retailCustomers));
+                persistLocalKey('alharamain_retail_customers', state.retailCustomers);
                 renderRetailCustomersTable();
                 recalculateTotals();
             }
@@ -11018,13 +11077,47 @@ body.printing-voucher{background:#fff !important}
         }
 
         // 👥 STAFF & PERMISSIONS (CRUD & RBAC)
+        // الصلاحيات الحقيقية لكل دور — نفس خريطة KEY_READ / KEY_WRITE اللي السيرفر (RLS + RPC) بينفذها
+        function staffPermsForRole(role) {
+            const canProfit = role === 'admin';
+            const canAccounting = role === 'admin' || role === 'accountant';
+            return {
+                profit: canProfit,
+                voucher: canAccounting,
+                bank: role === 'admin',
+                bookingText: role === 'ticketing' ? '✓ طيران فقط'
+                    : role === 'umrah' ? '✓ فنادق وعمرة فقط'
+                    : '✓ كامل (جميع الخدمات)',
+                profitText: canProfit ? '✓ متاح كامل' : '🔒 محجوب للموظف',
+                voucherText: canAccounting ? '✓ متاح كامل' : '🔒 محجوب'
+            };
+        }
+
+        // شاشة الصلاحيات بتعرض اللي الدور مسموح له بيه فعلاً، والحقول بتتظبط من الدور نفسه
+        function syncStaffPermsFromRole() {
+            const roleEl = document.getElementById('stfRoleKey');
+            const p = staffPermsForRole((roleEl && roleEl.value) || 'ticketing');
+            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfVoucherPerm: p.voucherText };
+            Object.keys(map).forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                if ([...el.options].some(o => o.value === map[id])) el.value = map[id];
+                el.disabled = true;
+            });
+            const hint = document.getElementById('stfPermHint');
+            if (hint) hint.innerText = document.documentElement.lang === 'en'
+                ? 'Permissions follow the role above and are enforced on the server.'
+                : 'الصلاحيات بتتنفذ على السيرفر حسب الدور اللي فوق.';
+        }
+
         function renderStaffTable() {
             const tbody = document.getElementById('staffTbody');
             const isEn = document.documentElement.lang === 'en';
             if (tbody && state.staff) {
                 tbody.innerHTML = state.staff.map((s, idx) => {
-                    const isProfitVisible = s.profitPerm && s.profitPerm.includes('متاح');
-                    const isVoucherAllowed = s.voucherPerm && (s.voucherPerm.includes('متاح') || s.voucherPerm.includes('عربون'));
+                    const rolePerms = staffPermsForRole(s.role);
+                    const isProfitVisible = rolePerms.profit;
+                    const isVoucherAllowed = rolePerms.voucher;
                     const isActive = s.status === 'نشط';
 
                     let roleBadgeColor = 'bg-slate-100 text-slate-800 border-slate-300';
@@ -11059,15 +11152,15 @@ body.printing-voucher{background:#fff !important}
                                     ${displayRole}
                                 </span>
                             </td>
-                            <td class="p-3.5 font-bold text-slate-700 whitespace-nowrap">${isEn ? ((s.bookingPerm || '').includes('كامل') ? 'Full Access' : ((s.bookingPerm || '').includes('إصدار') ? 'Issue Only' : (s.bookingPerm || '—'))) : (s.bookingPerm || '—')}</td>
+                            <td class="p-3.5 font-bold text-slate-700 whitespace-nowrap">${isEn ? (rolePerms.bookingText.includes('طيران') ? 'Tickets only' : rolePerms.bookingText.includes('فنادق') ? 'Hotels & Umrah only' : 'Full Access') : rolePerms.bookingText}</td>
                             <td class="p-3.5">
                                 <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold ${isProfitVisible ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-600 border border-red-200'}">
-                                    ${isEn ? (isProfitVisible ? '✓ Visible' : '🔒 Hidden') : s.profitPerm}
+                                    ${isEn ? (isProfitVisible ? '✓ Visible' : '🔒 Hidden') : rolePerms.profitText}
                                 </span>
                             </td>
                             <td class="p-3.5">
                                 <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold ${isVoucherAllowed ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-500'}">
-                                    ${isEn ? (isVoucherAllowed ? '✓ Allowed' : '🔒 Restricted') : s.voucherPerm}
+                                    ${isEn ? (isVoucherAllowed ? '✓ Allowed' : '🔒 Restricted') : rolePerms.voucherText}
                                 </span>
                             </td>
                             <td class="p-3.5 text-center">
@@ -11120,6 +11213,7 @@ body.printing-voucher{background:#fff !important}
                 document.getElementById('stfStatus').value = 'نشط';
                 title.innerHTML = '<i class="fa-solid fa-user-plus text-gold-600"></i> <span>إضافة موظف جديد وتحديد صلاحياته</span>';
             }
+            syncStaffPermsFromRole();
             modal.classList.remove('hidden');
         }
 
@@ -11277,7 +11371,7 @@ body.printing-voucher{background:#fff !important}
                     state.staff[0].roleLabel = newRoleLabel;
                     state.staff[0].avatar = newAvatar;
                 }
-                localStorage.setItem('alharamain_staff', JSON.stringify(state.staff));
+                persistLocalKey('alharamain_staff', state.staff);
                 renderStaffTable();
             }
 
@@ -12016,6 +12110,12 @@ body.printing-voucher{background:#fff !important}
                 if (this === window.localStorage && /^alharamain_(currencies|account_ledger|companies|ticket_inventory|retail_customers|staff)$/.test(k) && typeof scheduleCloudPush === 'function') scheduleCloudPush();
             };
         })();
+        // أي تعديل على البيانات لازم يتحفظ محليًا ويتبعت للسيرفر في نفس المسار.
+        function persistLocalKey(k, v) {
+            try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+            if (typeof saveStateToLocalStorage === 'function') saveStateToLocalStorage();
+        }
+
         function saveStateToLocalStorage() {
             try {
                 if (typeof updateBackupOverviewCounters === 'function') updateBackupOverviewCounters();
@@ -12089,7 +12189,14 @@ body.printing-voucher{background:#fff !important}
 
         function handleExecuteSystemReset() {
             const isEn = document.documentElement.lang === 'en';
-            
+
+            // تصفير النظام من صلاحية المدير فقط (الخزائن والبنوك مفتاحها المدير على السيرفر)
+            if (myProfile && myProfile.role !== 'admin') {
+                alert(isEn ? 'System reset is available to the admin account only.' : 'تصفير النظام من صلاحية حساب المدير فقط.');
+                closeSystemResetModal();
+                return;
+            }
+
             if (activeResetMode === 'transactions') {
                 // 1. Clear all transactions, bookings, ticket sales, ledger entries, zero debts & balances
                 state.bookings = [];
@@ -12129,6 +12236,9 @@ body.printing-voucher{background:#fff !important}
 
                 saveStateToLocalStorage();
                 renderTables();
+                if (typeof renderBankAccounts === 'function') renderBankAccounts();
+                if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
+                if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
                 closeSystemResetModal();
                 showNotification(isEn ? 'Transactions & financials zeroed successfully! Ready for new season.' : 'تم تصفير العمليات والحسابات المالية بنجاح! النظام جاهز لبدء الموسم الجديد.', 'success');
             } else if (activeResetMode === 'demo') {
@@ -12165,6 +12275,9 @@ body.printing-voucher{background:#fff !important}
 
                 saveStateToLocalStorage();
                 renderTables();
+                if (typeof renderBankAccounts === 'function') renderBankAccounts();
+                if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
+                if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
                 closeSystemResetModal();
                 showNotification(isEn ? 'Factory demo data restored successfully!' : 'تمت استعادة البيانات التجريبية الافتراضية بنجاح (إعادة ضبط المصنع).', 'success');
             } else if (activeResetMode === 'wipe') {
@@ -12182,6 +12295,9 @@ body.printing-voucher{background:#fff !important}
 
                 saveStateToLocalStorage();
                 renderTables();
+                if (typeof renderBankAccounts === 'function') renderBankAccounts();
+                if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
+                if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
                 closeSystemResetModal();
                 showNotification(isEn ? 'System completely wiped to clean white slate.' : 'تم تصفير ومسح قاعدة البيانات بالكامل بنجاح.', 'success');
             }
@@ -12423,7 +12539,7 @@ body.printing-voucher{background:#fff !important}
                     const r = await sb.rpc('list_cash_accounts');
                     if (!r.error && r.data) {
                         const mk = (a) => { let v = 1e12; const o = { id: a.id, name: a.name, cur: a.cur || 'ج.م' };
-                            Object.defineProperty(o, 'bal', { enumerable: false, get() { return v; }, set(nv) { const d = Number(nv) - v; v = Number(nv); if (d) { pendingCash.push({ name: a.name, delta: d }); } } });
+                            Object.defineProperty(o, 'bal', { enumerable: true, get() { return v; }, set(nv) { const d = Number(nv) - v; v = Number(nv); if (d) { pendingCash.push({ name: a.name, delta: d }); } } });
                             return o; };
                         state.cashDrawers = (r.data.drawers || []).map(mk);
                         state.bankAccounts = (r.data.banks || []).map(mk);
