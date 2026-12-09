@@ -4559,7 +4559,35 @@ body.printing-voucher{background:#fff !important}
         // أمان: مفيش جلسة محفوظة بتدخل لوحدها. كل زيارة تبدأ من بوابة الدخول بكلمة مرور الموظف.
         try { localStorage.removeItem('sanad_enterprise_user'); } catch (e) {}
         // بيانات العرض التجريبي — مش بتتحمّل في أي شركة تلقائيًا. المدير بس اللي يقدر يحمّلها.
-
+        // الحالة الفعلية: فاضية دايمًا، وبتتحمّل من السيرفر بعد الدخول بس.
+        let state = {
+            user: null,
+            umrahGroups: [],
+            totalSales: 0,
+            totalProfit: 0,
+            bookings: [],
+            clients: [],
+            companies: [],
+            retailCustomers: [],
+            currentAccountLedger: [],
+            ticketInventory: [],
+            suppliers: [],
+            bankAccounts: [],
+            services: [],
+            chartOfAccounts: [],
+            cashDrawers: [],
+            expenses: [],
+            vouchers: [],
+            companyProfile: { name: '', nameEn: '', brand: '', brandEn: '', license: '', cr: '', taxId: '', phone: '', email: '', address: '' },
+            taxSettings: { vat: 14, wht: 1, activityCode: '' },
+            staff: [],
+            currencies: [{
+                code: 'EGP', name: 'جنيه مصري', nameEn: 'Egyptian Pound', symbol: 'ج.م',
+                rate: 1.0, buyRate: 1.0, sellRate: 1.0, subunit: '100 قرش',
+                usage: 'العملة الأساسية لكافة دفاتر الحسابات والضرائب والفوترة الرسمية',
+                fxAccount: 'حساب النقدية الرئيسي', isBase: true, flag: '🇪🇬', status: 'العملة الأساسية'
+            }]
+        };
 
         // سعر الصرف الموحد: كل التقارير بتحوّل بنفس الرقم
         // القيود والحجوزات القديمة متخزنة بالاسم العربي العام للعملة (دينار/ريال/دولار/يورو)، مش بكودها
@@ -11927,6 +11955,64 @@ body.printing-voucher{background:#fff !important}
                 if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
                 closeSystemResetModal();
                 showNotification(isEn ? 'Transactions & financials zeroed successfully! Ready for new season.' : 'تم تصفير العمليات والحسابات المالية بنجاح! النظام جاهز لبدء الموسم الجديد.', 'success');
+            }
+        }
+
+
+        // ====================================================
+        // ☁️ SUPABASE CLOUD DATABASE & REALTIME SYNC ENGINE
+        // ====================================================
+        const SUPABASE_URL = 'https://tblvnfpwwxuolyckkzub.supabase.co';
+        const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_TvL3f6YwQypUOOL9I-DjBA_TEyqzxZH';
+        const LOGIN_DOMAIN = 'erp.alharamain.app';
+        const ROLE_USERNAMES = { admin: 'admin', ticketing: 'ticket', umrah: 'umrah', accountant: 'acc' };
+        const clientSessionId = 'sess_' + Math.random().toString(36).slice(2, 10);
+
+        let sb = null;            // supabase client (real auth, session kept for this tab only)
+        let authSession = null;
+        let myProfile = null;
+        let cloudRealtimeChannel = null;
+        let cloudPushTimer = null;
+        let isApplyingRemoteState = false;
+        const lastSynced = {};
+
+        // مفتاح الحماية الحقيقي في قاعدة البيانات (RLS). المفتاح ده publishable وعلني بطبيعته.
+        const KEY_FIELDS = {
+            core: ['bookings', 'suppliers', 'services', 'companies', 'retailCustomers', 'ticketInventory', 'currentAccountLedger', 'currencies', 'umrahGroups', 'vouchers'],
+            settings: ['companyProfile', 'taxSettings'],
+            team: ['staff'],
+            bank: ['bankAccounts', 'cashDrawers'],
+            accounting: ['expenses', 'chartOfAccounts']
+        };
+        const KEY_READ = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin','ticketing','umrah','accountant','sales'], team: ['admin','ticketing','umrah','accountant','sales'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
+        const KEY_WRITE = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin'], team: ['admin'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
+        function myRoleCan(map, key) { return !!(myProfile && map[key] && map[key].indexOf(myProfile.role) !== -1); }
+
+        function updateCloudStatusUI(status, customMsg = '') {
+            const pill = document.getElementById('cloudStatusPill');
+            const dot = document.getElementById('cloudStatusDot');
+            const label = document.getElementById('cloudStatusLabel');
+            const box = document.getElementById('cloudModalStatusBox');
+            const text = document.getElementById('cloudModalStatusText');
+            const isEn = document.documentElement.lang === 'en';
+
+            if (status === 'connected') {
+                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                if (label) label.innerText = isEn ? 'Cloud Live Sync' : 'سحابي متصل (Live)';
+                if (box) box.className = 'p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800/60 text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-4 flex items-center justify-between';
+                if (text) text.innerText = customMsg || 'متصل بقاعدة بيانات Supabase السحابية — المزامنة الفورية مفعلة بين جميع الأجهزة ✓';
+            } else if (status === 'syncing') {
+                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-sky-300 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
+                if (label) label.innerText = isEn ? 'Syncing...' : 'جاري المزامنة...';
+                if (text && customMsg) text.innerText = customMsg;
+            } else if (status === 'error') {
+                if (pill) pill.className = 'h-9 px-3 rounded-xl border border-rose-300 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-800 dark:text-rose-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                if (label) label.innerText = isEn ? 'Cloud Error' : 'تعذر الربط السحابي';
+                if (box) box.className = 'p-3.5 rounded-2xl border border-rose-200 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-800/60 text-xs font-bold text-rose-800 dark:text-rose-300 mb-4 flex items-center justify-between';
+                if (text) text.innerText = customMsg || 'حدث خطأ أثناء الاتصال بـ Supabase — تأكد من الرابط والمفتاح وتشغيل كود SQL.';
             } else {
                 if (pill) pill.className = 'h-9 px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-500';
