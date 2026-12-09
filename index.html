@@ -5987,7 +5987,11 @@
                         <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
                             <i class="fa-solid fa-pen-to-square"></i>
                         </button>
-                        <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
+                        <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
+                                <i class="fa-solid fa-calendar-day"></i>
+                            </button>
+                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i></button>` : ''}
+                            <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
                             <i class="fa-solid fa-trash-can"></i>
                         </button>
                     </td>
@@ -6070,6 +6074,10 @@
                             <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
+                            <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
+                                <i class="fa-solid fa-calendar-day"></i>
+                            </button>
+                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i></button>` : ''}
                             <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
@@ -7128,6 +7136,73 @@
             alert(`✓ تم حفظ تعديلات الحجز ${b.pnr} واحتساب صافي الربح الجديد (+${b.profit.toLocaleString()} ${b.currency})`);
         }
 
+
+        // ===== تغيير ميعاد / إلغاء واسترداد الحجز =====
+        function openBookingAction(kind, bId) {
+            const b = state.bookings.find(x => x.id === bId);
+            if (!b) return;
+            const old = document.getElementById('bkActionModal'); if (old) old.remove();
+            const cur = b.currency || 'ج.م';
+            const inp = 'w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100';
+            let body = '';
+            if (kind === 'reschedule') {
+                body = `<div><label class="block font-bold mb-1">تاريخ السفر الحالي: <span class="font-mono">${b.travelDate || '-'}</span></label></div>
+                    <div><label class="block font-bold mb-1">الموعد الجديد *</label><input type="date" id="bkaDate" required class="${inp}"></div>
+                    <div><label class="block font-bold mb-1">السبب</label><input type="text" id="bkaReason" class="${inp}" placeholder="مثال: طلب العميل / تغيير رحلة الطيران"></div>`;
+            } else {
+                const paid = Number(b.paid !== undefined ? b.paid : b.sell || 0);
+                const drawers = (state.cashDrawers || []).map((d, i) => `<option value="${i}">${d.name} (${d.cur})</option>`).join('');
+                body = `<div class="text-xs text-slate-500 font-bold">المبلغ المسدد من العميل: ${paid.toLocaleString()} ${cur} | التكلفة: ${Number(b.cost || 0).toLocaleString()} ${cur}</div>
+                    <div><label class="block font-bold mb-1">المبلغ المسترد للعميل *</label><input type="number" id="bkaRefund" min="0" max="${paid}" value="${paid}" class="${inp}"></div>
+                    <div><label class="block font-bold mb-1">المسترد من المورد (لو في)</label><input type="number" id="bkaSupRefund" min="0" value="0" class="${inp}"></div>
+                    <div><label class="block font-bold mb-1">الخزينة المتأثرة</label><select id="bkaDrawer" class="${inp}"><option value="">بدون حركة خزينة</option>${drawers}</select></div>
+                    <div><label class="block font-bold mb-1">سبب الإلغاء</label><input type="text" id="bkaReason" class="${inp}"></div>`;
+            }
+            const wrap = document.createElement('div');
+            wrap.id = 'bkActionModal';
+            wrap.className = 'fixed inset-0 z-[200] flex items-center justify-center bg-black/50 p-4';
+            wrap.innerHTML = `<div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-3 text-sm">
+                <div class="flex justify-between items-center"><h3 class="font-black text-base">${kind === 'reschedule' ? 'تغيير موعد الحجز' : 'إلغاء الحجز واسترداد'} - ${b.pnr}</h3>
+                <button type="button" onclick="document.getElementById('bkActionModal').remove()" class="text-slate-400 text-lg cursor-pointer">✕</button></div>
+                <div class="text-xs font-bold text-slate-500">${b.client}</div>
+                ${body}
+                <button type="button" onclick="submitBookingAction('${kind}', ${bId})" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-black rounded-xl py-2.5 cursor-pointer">${kind === 'reschedule' ? 'حفظ الموعد الجديد' : 'تأكيد الإلغاء والاسترداد'}</button>
+            </div>`;
+            document.body.appendChild(wrap);
+        }
+        function submitBookingAction(kind, bId) {
+            const b = state.bookings.find(x => x.id === bId);
+            if (!b) return;
+            const reason = (document.getElementById('bkaReason') || {}).value || '';
+            const who = (state.user && state.user.name) || '';
+            if (kind === 'reschedule') {
+                const nd = document.getElementById('bkaDate').value;
+                if (!nd) { alert('اختار الموعد الجديد.'); return; }
+                b.rescheduleHistory = (b.rescheduleHistory || []).concat([{ from: b.travelDate, to: nd, at: new Date().toISOString(), by: who, reason }]);
+                b.travelDate = nd;
+            } else {
+                if (!canSeeProfit()) { alert('الإلغاء والاسترداد من صلاحية المدير.'); return; }
+                const paid = Number(b.paid !== undefined ? b.paid : b.sell || 0);
+                const refund = Math.min(Math.max(parseFloat(document.getElementById('bkaRefund').value) || 0, 0), paid);
+                const supRefund = Math.max(parseFloat(document.getElementById('bkaSupRefund').value) || 0, 0);
+                const dIdx = document.getElementById('bkaDrawer').value;
+                if (!confirm(`تأكيد إلغاء الحجز ${b.pnr}؟ المسترد للعميل ${refund.toLocaleString()}.`)) return;
+                b.cancel = { at: new Date().toISOString(), by: who, reason, refundClient: refund, refundSupplier: supRefund, origSell: b.sell, origPaid: paid, origCost: Number(b.cost || 0), origProfit: b.profit };
+                b.sell = paid - refund;
+                b.paid = paid - refund;
+                b.cost = Math.max(0, Number(b.cost || 0) - supRefund);
+                b.profit = b.sell - b.cost;
+                b.tripStatus = 'ملغي';
+                if (dIdx !== '' && state.cashDrawers[dIdx]) {
+                    const d = state.cashDrawers[dIdx];
+                    d.bal = Number(d.bal || 0) - refund + supRefund;
+                    b.cancel.drawer = d.name;
+                }
+            }
+            const m = document.getElementById('bkActionModal'); if (m) m.remove();
+            saveStateToLocalStorage();
+            renderTables();
+        }
         function deleteBooking(bId) {
             const b = state.bookings.find(x => x.id === bId);
             if (!b) return;
