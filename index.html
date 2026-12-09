@@ -8405,7 +8405,7 @@
             }
             sel.innerHTML = stockTickets.map(t => `
                 <option value="${t.id}" data-pnr="${t.pnr}" data-routing="${t.routing || t.route || ''}" data-carrier="${t.airline || t.supplier}" data-cost="${t.netCost}" data-sell="${t.sellPrice}" data-cur="${t.cur}">
-                    ${t.ticketNumber} | PNR: ${t.pnr} | ${t.routing || t.route || ''} ${t.status !== 'In_Stock' ? '⚠️ (تم بيعها)' : ''} | تكلفة: ${t.netCost.toLocaleString()} ${t.cur}
+                    ${t.ticketNumber} | PNR: ${t.pnr} | ${t.routing || t.route || ''} ${t.status !== 'In_Stock' ? '⚠️ (تم بيعها)' : ''} | تكلفة: ${(t.netCost === undefined ? '🔒' : Number(t.netCost).toLocaleString())} ${t.cur}
                 </option>
             `).join('');
             onDeskSaleTicketSelect();
@@ -12118,11 +12118,14 @@
 
         function buildProfitMap() {
             const m = {};
+            const canAll = myRoleCan(KEY_READ, 'profit');
             (state.bookings || []).forEach(b => {
+                if (!canAll && knownIds.b.has(String(b.id))) return;
                 const c = Number(b.cost), pr = Number(b.profit);
                 if (b.id !== undefined && isFinite(c) && isFinite(pr) && b.cost !== undefined && b.profit !== undefined) m['b:' + b.id] = { cost: c, profit: pr };
             });
             (state.ticketInventory || []).forEach(t => {
+                if (!canAll && knownIds.t.has(String(t.id))) return;
                 const n = Number(t.netCost);
                 if (t.id !== undefined && t.netCost !== undefined && isFinite(n)) m['t:' + t.id] = { netCost: n };
             });
@@ -12143,11 +12146,17 @@
                     applyProfitMap(payload);
                 } else {
                     (KEY_FIELDS[key] || []).forEach(f => { if (payload[f] !== undefined) state[f] = payload[f]; });
+                    if (key === 'core') rememberIds();
                     if (key === 'core' && myRoleCan(KEY_READ, 'profit') && lastProfitMap) applyProfitMap(lastProfitMap);
                 }
             } finally { isApplyingRemoteState = false; }
         }
         let lastProfitMap = null;
+        const knownIds = { b: new Set(), t: new Set() };
+        function rememberIds() {
+            (state.bookings || []).forEach(b => knownIds.b.add(String(b.id)));
+            (state.ticketInventory || []).forEach(t => knownIds.t.add(String(t.id)));
+        }
 
         function refreshAfterRemote() {
             try { if (typeof renderTables === 'function') renderTables(); } catch (e) { console.error(e); }
