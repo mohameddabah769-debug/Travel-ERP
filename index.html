@@ -878,7 +878,7 @@ body.printing-voucher{background:#fff !important}
                 <button onclick="navTo('umrah')" id="nav-umrah" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
                     <div class="flex items-center gap-3">
                         <i class="fa-solid fa-kaaba w-5 text-center text-sm"></i>
-                        <span>برامج العمرة والحج</span>
+                        <span data-i18n="nav_umrah">برامج العمرة والحج</span>
                     </div>
                 </button>
                 <button onclick="navTo('expenses')" id="nav-expenses" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
@@ -1188,16 +1188,16 @@ body.printing-voucher{background:#fff !important}
                         <div class="flex items-center justify-between gap-2 mb-3 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700">
                         <div class="flex items-center gap-2">
                             <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-gold-500/20 text-gold-600 text-xs font-black">11</span>
-                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200">جدول الحجوزات المعتمدة الشامل (كافة الحقول الـ 11)</span>
+                            <span class="text-xs font-bold text-slate-700 dark:text-slate-200" data-i18n="dash_bookings_title">جدول الحجوزات المعتمدة الشامل (كافة الحقول الـ 11)</span>
                         </div>
                         <div class="flex items-center gap-2">
                             <button onclick="openBookingModal()" class="bg-gold-600 hover:bg-gold-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-plus text-[10px]"></i>
-                                <span>حجز جديد</span>
+                                <span data-i18n="new_booking_short">حجز جديد</span>
                             </button>
                             <button onclick="exportBookingsToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg transition shadow-xs flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-solid fa-file-excel text-[10px]"></i>
-                                <span>تصدير إكسل</span>
+                                <span data-i18n="export_excel_short">تصدير إكسل</span>
                             </button>
                         </div>
                     </div>
@@ -1236,7 +1236,7 @@ body.printing-voucher{background:#fff !important}
                 <div class="welcome-banner rounded-2xl p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition">
                     <div>
                         <div class="flex items-center gap-2">
-                            <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full">سجل الحجوزات والعمليات</span>
+                            <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
                             <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.5</span>
                         </div>
@@ -1244,7 +1244,7 @@ body.printing-voucher{background:#fff !important}
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
                             <span data-i18n="bookings">إدارة الحجوزات والتذاكر الشاملة</span>
                         </h2>
-                        <p class="text-xs text-slate-300 mt-1">سجل تفصيلي لكافة التذاكر والرحلات يطابق معايير العمل السياحي (العميل، الهاتف، خط السير، التواريخ، الأسعار، المسدد، والموردين)</p>
+                        <p class="text-xs text-slate-300 mt-1" data-i18n="bookings_banner_desc">سجل تفصيلي لكافة التذاكر والرحلات يطابق معايير العمل السياحي (العميل، الهاتف، خط السير، التواريخ، الأسعار، المسدد، والموردين)</p>
                     </div>
 
                     <div class="flex items-center gap-2.5 flex-wrap">
@@ -5238,6 +5238,13 @@ body.printing-voucher{background:#fff !important}
         // سعر الصرف الموحد: كل التقارير بتحوّل بنفس الرقم
         // القيود والحجوزات القديمة متخزنة بالاسم العربي العام للعملة (دينار/ريال/دولار/يورو)، مش بكودها
         const LEGACY_CUR_ALIASES = { 'دينار': 'KWD', 'ريال': 'SAR', 'دولار': 'USD', 'يورو': 'EUR', 'جنيه': 'EGP' };
+        // التواريخ في التقارير والكشوف المطبوعة تظهر يوم/شهر/سنة بدل الصيغة الدولية
+        function fmtDateDisp(v) {
+            const s = String(v || '').trim();
+            if (!s) return '—';
+            const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? (m[3] + '/' + m[2] + '/' + m[1]) : s;
+        }
         // الرمز القديم للدينار كان واحد للكويتي والأردني والبحريني، فبنصلّحه لو لسه مكرر أو فاضي
         function repairCurrencySymbols() {
             const list = state.currencies || [];
@@ -6686,7 +6693,7 @@ body.printing-voucher{background:#fff !important}
             setTxt('vouchDateNow', (isEn ? 'Issued: ' : 'تاريخ الإصدار: ') + new Date().toLocaleDateString(isEn ? 'en-US' : 'ar-EG'));
             setTxt('vouchClient', b.client || '—');
             setTxt('vouchPhone', b.clientPhone || '—');
-            setTxt('vouchTravelDate', b.travelDate || '—');
+            setTxt('vouchTravelDate', fmtDateDisp(b.travelDate));
             setTxt('vouchFromTo', b.fromTo || b.service || '—');
             setTxt('vouchSupplier', b.supplier || '—');
             setTxt('vouchSell', sellNum.toLocaleString() + ' ' + cur);
@@ -7970,6 +7977,10 @@ body.printing-voucher{background:#fff !important}
                             ${c.dueDate && c.dueDate !== '-' ? `<div class="text-[9px] text-slate-400">القسط: ${c.dueDate}</div>` : ''}
                         </td>
                         <td class="p-3.5 text-center flex items-center justify-center gap-1.5 flex-wrap">
+                            <button onclick="openCurrentAccountLedger('RETAIL', '${c.id || c.name}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer flex items-center gap-1" title="كشف الحساب الجاري التراكمي">
+                                <i class="fa-solid fa-file-invoice-dollar text-[10px]"></i>
+                                <span>${isEn ? 'Ledger' : 'كشف حساب'}</span>
+                            </button>
                             <button onclick="openVoucherModal('receipt', '${c.name.replace(/'/g, "\\'")}')" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer">
                                 ${isEn ? 'Collect' : 'سند تحصيل'}
                             </button>
@@ -8114,6 +8125,8 @@ body.printing-voucher{background:#fff !important}
             if (partyType === 'COMPANY') {
                 party = state.companies.find(c => c.id === partyIdOrName || c.name === partyIdOrName);
                 if (!party) party = state.companies[0];
+            } else if (partyType === 'RETAIL') {
+                party = (state.retailCustomers || []).find(c => String(c.id) === String(partyIdOrName) || c.name === partyIdOrName);
             } else {
                 party = state.suppliers.find(s => s.name === partyIdOrName);
                 if (!party) party = state.suppliers[0];
@@ -8127,7 +8140,7 @@ body.printing-voucher{background:#fff !important}
             const codeEl = document.getElementById('ledgerPartyCode');
             if (codeEl) codeEl.innerText = party.code || (partyType === 'COMPANY' ? 'CORP-ACT' : 'SUP-ACT');
             const badgeEl = document.getElementById('ledgerPartyTypeBadge');
-            if (badgeEl) badgeEl.innerText = partyType === 'COMPANY' ? 'حساب شركة / وكيل B2B' : 'حساب شركة طيران / مورد';
+            if (badgeEl) badgeEl.innerText = partyType === 'COMPANY' ? 'حساب شركة / وكيل B2B' : (partyType === 'RETAIL' ? 'حساب عميل أفراد B2C' : 'حساب شركة طيران / مورد');
 
             document.getElementById('ledFormPartyType').value = partyType;
             document.getElementById('ledFormPartyId').value = party.id || party.name;
@@ -8291,7 +8304,7 @@ body.printing-voucher{background:#fff !important}
 
             let rowsHtml = entries.map(e => `
                 <tr style="border-bottom: 1px solid #e2e8f0; font-size: 11px;">
-                    <td style="padding: 8px;">${e.date}</td>
+                    <td style="padding: 8px;">${fmtDateDisp(e.date)}</td>
                     <td style="padding: 8px;"><strong>${e.docType}</strong> (#${e.docRef})</td>
                     <td style="padding: 8px;">${e.notes || '—'}</td>
                     <td style="padding: 8px; text-align: center;">${e.cur} @ ${e.fxRate || 1.0}</td>
@@ -8955,6 +8968,12 @@ body.printing-voucher{background:#fff !important}
                 btn_export_excel: 'تصدير إكسيل',
                 topbar_backup_reset: 'النسخ والتصفير',
                 btn_export_bookings_excel: 'تصدير إكسل',
+                nav_umrah: 'برامج العمرة والحج',
+                dash_bookings_title: 'جدول الحجوزات المعتمدة الشامل (كافة الحقول الـ 11)',
+                new_booking_short: 'حجز جديد',
+                export_excel_short: 'تصدير إكسل',
+                bookings_banner_tag: 'سجل الحجوزات والعمليات',
+                bookings_banner_desc: 'سجل تفصيلي لكافة التذاكر والرحلات يطابق معايير العمل السياحي (العميل، الهاتف، خط السير، التواريخ، الأسعار، المسدد، والموردين)',
                 btn_export_tickets_excel: 'تصدير العهدة إكسل',
                 btn_export_companies_excel: 'تصدير الشركات إكسل',
                 btn_export_retail_excel: 'تصدير العملاء إكسل',
@@ -9277,6 +9296,12 @@ body.printing-voucher{background:#fff !important}
                 save_changes: 'Save & Apply Changes',
                 topbar_backup_reset: 'Backup & Reset',
                 btn_export_bookings_excel: 'Export Excel',
+                nav_umrah: 'Umrah & Hajj Programs',
+                dash_bookings_title: 'Approved Bookings Table (All 11 Fields)',
+                new_booking_short: 'New Booking',
+                export_excel_short: 'Export Excel',
+                bookings_banner_tag: 'Bookings & Operations Log',
+                bookings_banner_desc: 'Detailed log of every ticket and trip: client, phone, route, dates, prices, paid amount and supplier',
                 btn_export_tickets_excel: 'Export Stock Excel',
                 btn_export_companies_excel: 'Export Companies Excel',
                 btn_export_retail_excel: 'Export Retail Excel',
