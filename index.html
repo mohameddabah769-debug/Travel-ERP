@@ -698,7 +698,8 @@ body.printing-voucher{background:#fff !important}
 @media print {
     @page { size: A4; margin: 12mm; }
     html, body, html.dark body { background: #fff !important; color: #0f172a !important; }
-    #mainSidebar, #mobileSidebarBackdrop, .topbar, .sidebar, nav, #reportsSubTabs, .reporttab-btn, .clienttab-btn, .deftab-btn, .no-print { display: none !important; }
+    #mainSidebar, #mobileSidebarBackdrop, #loginGateway, #mobileBottomNav, .topbar, .sidebar, nav, #reportsSubTabs, .reporttab-btn, .clienttab-btn, .deftab-btn, .no-print { display: none !important; }
+    html.dark, html.dark body { background-color: #fff !important; }
     button { display: none !important; }
     body * { box-shadow: none !important; text-shadow: none !important; }
     .main-content, #mainContent, .section-view { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
