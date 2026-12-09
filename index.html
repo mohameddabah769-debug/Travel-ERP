@@ -4215,6 +4215,7 @@ body.printing-voucher{background:#fff !important}
                         </div>
                         <div class="text-xs text-slate-500 mt-1" id="vouchCompanyCrLicense">—</div>
                         <div class="text-xs text-slate-500" id="vouchCompanyContact">—</div>
+                        <div class="text-[11px] text-slate-500 font-bold mt-1" id="vouchSerialLine">—</div>
                     </div>
                     <div class="text-left font-mono">
                         <div class="text-[11px] text-slate-400 font-bold">رقم الحجز / PNR</div>
@@ -4266,7 +4267,7 @@ body.printing-voucher{background:#fff !important}
                             <div class="text-[10px] text-slate-300 font-bold mb-1">سعر البيع (المطلوب)</div>
                             <div class="text-base font-black text-white font-mono" id="vouchSell">18,500 ج.م</div>
                         </div>
-                        <div class="bg-white/5 rounded-xl p-3 border border-white/10">
+                        <div class="bg-white/5 rounded-xl p-3 border border-white/10" id="vouchCostCell">
                             <div class="text-[10px] text-slate-300 font-bold mb-1">سعر الشراء (التكلفة)</div>
                             <div class="text-base font-black text-slate-300 font-mono" id="vouchCost">16,000 ج.م</div>
                         </div>
@@ -4274,7 +4275,7 @@ body.printing-voucher{background:#fff !important}
                             <div class="text-[10px] text-emerald-300 font-bold mb-1">المبلغ المسدد</div>
                             <div class="text-base font-black text-emerald-400 font-mono" id="vouchPaid">18,500 ج.م</div>
                         </div>
-                        <div class="bg-gold-950/40 rounded-xl p-3 border border-gold-500/30">
+                        <div class="bg-gold-950/40 rounded-xl p-3 border border-gold-500/30" id="vouchProfitCell">
                             <div class="text-[10px] text-gold-300 font-bold mb-1">صافي الربح</div>
                             <div class="text-base font-black text-gold-400 font-mono" id="vouchProfit">+2,500 ج.م</div>
                         </div>
@@ -4319,6 +4320,10 @@ body.printing-voucher{background:#fff !important}
                     إغلاق النافذة
                 </button>
                 <div class="flex items-center gap-2">
+                    <div class="flex rounded-xl overflow-hidden border border-slate-300 dark:border-slate-600" id="vouchCopySwitch">
+                        <button type="button" id="vouchCopyBtnClient" onclick="setVoucherCopy('client')" class="px-3 py-2 text-[11px] font-black bg-navy-900 text-white cursor-pointer">نسخة العميل</button>
+                        <button type="button" id="vouchCopyBtnInternal" onclick="setVoucherCopy('internal')" class="px-3 py-2 text-[11px] font-black bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">نسخة داخلية</button>
+                    </div>
                     <button onclick="printVoucherContent()" class="bg-navy-900 hover:bg-slate-800 text-white font-bold text-xs px-5 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
                         <i class="fa-solid fa-print"></i>
                         <span>طباعة السند / الفاتورة</span>
@@ -5511,11 +5516,88 @@ body.printing-voucher{background:#fff !important}
                 state.bookings[0].voucherId = v.id;
             }
 
+            // الحجز بيتسجل على حساب العميل/الشركة (مدين البيع ودائن التحصيل)
+            try { postBookingToParty(state.bookings[0], paid, receiptAccount); } catch (e) { console.warn('party link:', e && e.message); }
+
             saveStateToLocalStorage();
             renderTables();
             closeBookingModal();
             document.getElementById('newBookingForm').reset();
             alert(_hide ? `✓ تم تسجيل الحجز ${pnr} بنجاح.` : `✓ تم تسجيل الحجز ${pnr} بنجاح واحتساب الربح (+${profit.toLocaleString()} ${cur})`);
+        }
+
+        // ===== ربط الحجز بحساب العميل/الشركة: البيع مدين والتحصيل دائن =====
+        function bookingParty(clientName, createIfMissing, seed) {
+            const nm = String(clientName || '').trim();
+            if (!nm) return null;
+            const comp = (state.companies || []).find(c => String(c.name || '').trim() === nm);
+            if (comp) return { partyType: 'COMPANY', rec: comp };
+            const rc = (state.retailCustomers || []).find(r => String(r.name || '').trim() === nm);
+            if (rc) return { partyType: 'RETAIL', rec: rc };
+            if (!createIfMissing) return null;
+            const s0 = seed || {};
+            const rec = {
+                id: 'cust_' + Date.now() + '_' + Math.floor(Math.random() * 900),
+                code: 'CUST-' + (5000 + Math.floor(Math.random() * 4000)),
+                name: nm, phone: s0.phone || '', due: 0, paid: 0, sales: 0, total: 0,
+                currency: s0.currency || 'ج.م', dueDate: '-', passport: '', tripType: s0.service || ''
+            };
+            state.retailCustomers = state.retailCustomers || [];
+            state.retailCustomers.push(rec);
+            return { partyType: 'RETAIL', rec: rec };
+        }
+        function pushLedgerRow(o) {
+            state.currentAccountLedger = state.currentAccountLedger || [];
+            state.currentAccountLedger.push(Object.assign({
+                id: 'led_' + Date.now() + '_' + Math.floor(Math.random() * 900),
+                date: new Date().toISOString().replace('T', ' ').substring(0, 16)
+            }, o));
+        }
+        // كل حجز: مدين بقيمة البيع، ودائن بكل تحصيل — والحساب الجاري بيبنى من الحركتين
+        function postBookingToParty(b, paidAmount, account) {
+            if (!b) return;
+            const p = bookingParty(b.client, true, { phone: b.clientPhone, currency: b.currency, service: b.service });
+            if (!p) return;
+            const rec = p.rec;
+            const rate = fxRateOf(b.currency || 'ج.م') || 1;
+            const sell = Number(b.sell) || 0;
+            const paid = Number(paidAmount) || 0;
+            rec.sales = Number(rec.sales || 0) + (sell * rate);
+            rec.paid = Number(rec.paid || 0) + (paid * rate);
+            rec.due = Math.max(0, Number(rec.due || 0) + (sell * rate) - (paid * rate));
+            pushLedgerRow({
+                partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                docType: 'فاتورة حجز', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
+                debitOriginal: sell, creditOriginal: 0, debitBase: sell * rate, creditBase: 0,
+                notes: 'حجز ' + (b.fromTo || b.service || '') + (b.travelDate ? ' — ' + b.travelDate : '')
+            });
+            if (paid > 0) {
+                pushLedgerRow({
+                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                    docType: 'تحصيل مع الحجز', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
+                    debitOriginal: 0, creditOriginal: paid, debitBase: 0, creditBase: paid * rate,
+                    notes: 'تحصيل على حساب (' + (account || '') + ')'
+                });
+            }
+            b.partyId = rec.id;
+            b.partyType = p.partyType;
+        }
+        // إلغاء حجز: نقفل المديونية اللي كانت مفتوحة ونعكس الحركة في الكشف
+        function reverseBookingParty(b) {
+            if (!b || !b.cancel) return;
+            const p = bookingParty(b.client, false);
+            if (!p) return;
+            const rec = p.rec;
+            const rate = fxRateOf(b.currency || 'ج.م') || 1;
+            const cleared = Number(b.cancel.clearedDue || 0);
+            if (!(cleared > 0)) return;
+            rec.due = Math.max(0, Number(rec.due || 0) - (cleared * rate));
+            pushLedgerRow({
+                partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                docType: 'إلغاء حجز — إقفال مديونية', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
+                debitOriginal: 0, creditOriginal: cleared, debitBase: 0, creditBase: cleared * rate,
+                notes: 'إلغاء الحجز وإقفال المتبقي'
+            });
         }
 
         function openVoucherModal(type = 'receipt', party = '') {
@@ -6093,6 +6175,24 @@ body.printing-voucher{background:#fff !important}
         }
 
         // 🧾 DETAILED BOOKING VOUCHER & INVOICE MODAL FUNCTIONS
+        // نسختين من السند: نسخة العميل من غير التكلفة والربح، ونسخة داخلية بيهم
+        let voucherCopyMode = 'client';
+        function setVoucherCopy(mode) {
+            voucherCopyMode = (mode === 'internal') ? 'internal' : 'client';
+            const internal = voucherCopyMode === 'internal';
+            const showProfit = internal && !(typeof isCurrentUserProfitHidden === 'function' && isCurrentUserProfitHidden());
+            ['vouchCostCell', 'vouchProfitCell'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !showProfit);
+            });
+            const bc = document.getElementById('vouchCopyBtnClient');
+            const bi = document.getElementById('vouchCopyBtnInternal');
+            if (bc) bc.className = 'px-3 py-2 text-[11px] font-black cursor-pointer ' + (internal ? 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-navy-900 text-white');
+            if (bi) bi.className = 'px-3 py-2 text-[11px] font-black cursor-pointer ' + (internal ? 'bg-navy-900 text-white' : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300');
+            const sub = document.getElementById('vouchModalSub');
+            if (sub && sub.dataset.base) sub.innerText = sub.dataset.base + (internal ? ' | نسخة داخلية — تحتوي التكلفة والربح' : ' | نسخة العميل');
+        }
+
         function viewBookingVoucher(id) {
             const b = (state.bookings || []).find(x => x.id === id);
             if (!b) return;
@@ -6124,6 +6224,14 @@ body.printing-voucher{background:#fff !important}
             setTxt('vouchFromTo', b.fromTo || b.service || '—');
             setTxt('vouchSupplier', b.supplier || '—');
             setTxt('vouchSell', sellNum.toLocaleString() + ' ' + cur);
+            // مسلسل الفاتورة والبطاقة الضريبية للبائع على نسخة العميل
+            const _rcvV = (state.vouchers || []).find(x => x.id === b.voucherId) || (state.vouchers || []).find(x => x.bookingId === b.id && x.type === 'receipt');
+            const _serial = (_rcvV && _rcvV.no) ? _rcvV.no : ('INV-' + String(b.id || '').slice(-6));
+            const _serialEl = document.getElementById('vouchSerialLine');
+            if (_serialEl) _serialEl.innerText = 'مسلسل الفاتورة: ' + _serial + (cp.taxId ? ' — البطاقة الضريبية للبائع: ' + cp.taxId : '');
+            const _sub = document.getElementById('vouchModalSub');
+            if (_sub && !_sub.dataset.base) _sub.dataset.base = _sub.innerText;
+            setVoucherCopy(voucherCopyMode);
             setTxt('vouchCost', isProfitHidden ? '🔒 محجوب' : (costNum.toLocaleString() + ' ' + cur));
             setTxt('vouchPaid', paidNum.toLocaleString() + ' ' + cur);
             setTxt('vouchProfit', isProfitHidden ? '🔒 محجوب' : ('+' + profitNum.toLocaleString() + ' ' + cur));
@@ -6368,6 +6476,7 @@ body.printing-voucher{background:#fff !important}
                 b.cancel.netEffect = b.cancel.netRevenue - b.cancel.netCost;
                 b.dueCleared = true;
                 b.tripStatus = 'ملغي';
+                try { reverseBookingParty(b); } catch (e) { console.warn('cancel party:', e && e.message); }
                 if (drawer && netDrawer !== 0) {
                     const res = applyExpenseBalanceDelta(drawer.name, netDrawer);
                     if (!res.ok) { alert(balanceFailureMessage(res, drawer.name)); return; }
