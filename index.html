@@ -1069,7 +1069,7 @@ body.printing-voucher{background:#fff !important}
                     </div>
                     <div class="text-start leading-tight hidden sm:block">
                         <div class="font-extrabold text-xs text-slate-800 dark:text-slate-100 flex items-center gap-1">
-                            <span id="userPillName">حسن يوسف الناضر</span>
+                            <span id="userPillName">...</span>
                             <i class="fa-solid fa-pen-to-square text-[9px] text-slate-400 group-hover:text-gold-500 transition-colors"></i>
                         </div>
                         <div class="text-[9px] text-gold-600 dark:text-gold-400 font-bold hidden xl:block" id="userPillRole">مدير عام وشريك إداري</div>
@@ -1091,7 +1091,7 @@ body.printing-voucher{background:#fff !important}
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full cursor-pointer hover:opacity-80 transition" id="topbarCompanyWelcome" onclick="openCompanyProfileModal()" title="انقر لتعديل بيانات وهوية الشركة فورياً">اسم الشركة</span>
-                            <h2 class="text-xl font-black"><span id="welcomeTitlePrefix" data-i18n="welcome_title_prefix">مرحباً بك في المنظومة المركزية،</span> <span id="welcomeUserName" class="text-gold-600 dark:text-gold-400">حسن يوسف الناضر</span></h2>
+                            <h2 class="text-xl font-black"><span id="welcomeTitlePrefix" data-i18n="welcome_title_prefix">مرحباً بك في المنظومة المركزية،</span> <span id="welcomeUserName" class="text-gold-600 dark:text-gold-400">...</span></h2>
                         </div>
                         <p class="text-xs mt-1" id="welcomeDescText">
                             نظام السحابي لإدارة برامج العمرة والحج، تذاكر الطيران، الفنادق، والربط المباشر مع مصلحة الضرائب المصرية ETA.
@@ -6477,7 +6477,12 @@ body.printing-voucher{background:#fff !important}
 
         function applyLoggedInUser(name, roleLabel, roleType, avatar) {
             const adminStaff = (state.staff && state.staff.find(s => s.role === 'admin')) || (state.staff && state.staff[0]);
-            if ((name === 'أحمد شريف' || roleType === 'admin') && adminStaff) {
+            if (myProfile) {
+                name = myProfile.full_name || name;
+                roleLabel = myProfile.role_label || roleLabel;
+                avatar = myProfile.avatar || avatar;
+                roleType = myProfile.role || roleType;
+            } else if ((name === 'أحمد شريف' || roleType === 'admin') && adminStaff) {
                 name = adminStaff.name;
                 roleLabel = adminStaff.roleLabel;
                 avatar = adminStaff.avatar || '👑';
