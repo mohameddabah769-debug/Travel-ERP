@@ -712,14 +712,18 @@ body.printing-voucher{background:#fff !important}
     .rounded-2xl, .rounded-3xl, .rounded-xl { border-radius: 6px !important; }
     .rounded-2xl { break-inside: avoid; page-break-inside: avoid; }
 }
-/* ورقة التقرير اللي بتتسلّم للعميل */
+/* ورقة التقرير اللي بتتسلّم للعميل — بس لما يتطبع من زرار طباعة التقرير، مش مع أي طباعة */
 @media print {
-    #view-reports { display: block !important; }
-    #view-reports > div { border: 1px solid #cbd5e1 !important; padding: 8px !important; margin-bottom: 8px !important; }
-    #view-reports .grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
-    #view-reports .overflow-x-auto { overflow: visible !important; }
-    #view-reports .text-2xl, #view-reports .text-3xl { font-size: 16px !important; }
+    body.printing-report #view-reports { display: block !important; }
+    body.printing-report #view-reports > div { border: 1px solid #cbd5e1 !important; padding: 8px !important; margin-bottom: 8px !important; }
+    body.printing-report #view-reports .grid { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 6px !important; }
+    body.printing-report #view-reports .overflow-x-auto { overflow: visible !important; }
+    body.printing-report #view-reports .text-2xl, body.printing-report #view-reports .text-3xl { font-size: 16px !important; }
 }
+</style>
+<style id="loginContrastCss">
+/* شاشة الدخول كارت أبيض على أي وضع، فالنص بتاع العناوين لازم يفضل غامق حتى لو الجهاز على الوضع الليلي */
+#loginGateway label, #loginGateway label * { color: #0f172a !important; }
 </style>
 <script>
 // الوضع الليلي كان بيطبع خلفية غامقة رغم قواعد الطباعة، فبنشيل الكلاس قبل الطباعة ونرجعه بعدها
@@ -1593,11 +1597,11 @@ body.printing-voucher{background:#fff !important}
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
                         <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40">
                             <div class="flex justify-between items-center text-xs font-bold text-emerald-800">
-                                <span>خزينة الجنيه المصري (الأساسية)</span>
+                                <span>إجمالي أرصدة الخزائن (معادل ج.م)</span>
                                 <span class="text-lg">🇪🇬</span>
                             </div>
                             <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgp">0 ج.م</h4>
-                            <p class="text-[11px] text-slate-500 mt-1">تستخدم للتشغيل والفواتير والتحصيلات المحلية</p>
+                            <p class="text-[11px] text-slate-500 mt-1">مجموع كل الخزائن محوّل بسعر صرف عملتها (مش رصيد الخزينة المصرية لوحدها)</p>
                         </div>
                         <div class="p-5 rounded-2xl border border-amber-200 bg-amber-50/40">
                             <div class="flex justify-between items-center text-xs font-bold text-amber-800">
@@ -1844,7 +1848,7 @@ body.printing-voucher{background:#fff !important}
                                 <i class="fa-solid fa-file-excel text-emerald-600"></i>
                                 <span data-i18n="btn_export_excel">تصدير إكسيل</span>
                             </button>
-                            <button onclick="window.print()" class="bg-slate-900 hover:bg-slate-800 text-gold-400 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
+                            <button onclick="printReportsPage()" class="bg-slate-900 hover:bg-slate-800 text-gold-400 font-extrabold text-xs px-4 py-2.5 rounded-xl shadow-xs transition flex items-center gap-2 cursor-pointer">
                                 <i class="fa-solid fa-print"></i>
                                 <span data-i18n="btn_print_report">طباعة التقرير</span>
                             </button>
@@ -5807,7 +5811,7 @@ body.printing-voucher{background:#fff !important}
                     const applied = Math.min(before, amountInAccount);
                     comp.paid = Number(comp.paid || 0) + amountInAccount;
                     comp.due = Math.max(0, before - amountInAccount);
-                    if (applied > 0) dueApplied = { partyType: 'company', amount: applied };
+                    if (!dueApplied) dueApplied = { partyType: 'company', amount: applied };
                 }
                 const rc = (state.retailCustomers || []).find(r => r.name === party);
                 if (rc) {
@@ -5815,7 +5819,7 @@ body.printing-voucher{background:#fff !important}
                     const applied = Math.min(before, amountInAccount);
                     rc.paid = Number(rc.paid || 0) + amountInAccount;
                     rc.due = Math.max(0, before - amountInAccount);
-                    if (applied > 0 && !dueApplied) dueApplied = { partyType: 'retail', amount: applied };
+                    if (!dueApplied) dueApplied = { partyType: 'retail', amount: applied };
                 }
                 const client = (state.clients || []).find(c => c.name === party);
                 if (client) {
@@ -5824,7 +5828,7 @@ body.printing-voucher{background:#fff !important}
                     const applied = Math.min(currentDue, amountInAccount);
                     client.due = Math.max(0, currentDue - amountInAccount).toLocaleString() + ' ج.م';
                     client.paid = (currentPaid + amountInAccount).toLocaleString() + ' ج.م';
-                    if (applied > 0 && !dueApplied) dueApplied = { partyType: 'client', amount: applied };
+                    if (!dueApplied) dueApplied = { partyType: 'client', amount: applied };
                 }
             }
 
@@ -5934,20 +5938,21 @@ body.printing-voucher{background:#fff !important}
             if (!v) return;
             if (!confirm('حذف السند ' + v.no + ' بمبلغ ' + Number(v.amount || 0).toLocaleString() + ' ' + v.currency + '؟ هيتم عكس أثره على رصيد (' + v.account + ').')) return;
             applyExpenseBalanceDelta(v.account, v.type === 'receipt' ? -Number(v.amount || 0) : Number(v.amount || 0));
-            // سند قبض كان بينقّص مديونية العميل/الشركة — بنرجّع بس الجزء اللي نقص فعلًا
-            // (السندات القديمة اللي مش مسجلة فيها dueApplied مش بنلمس بيها مديونية حد)
-            if (v.type === 'receipt' && v.party && v.dueApplied && Number(v.dueApplied.amount) > 0) {
-                const amt = Number(v.dueApplied.amount);
+            // سند قبض كان بيزوّد المدفوع بالمبلغ كله وينقّص المديونية بالجزء اللي اتخصم بس — بنعكس الاتنين زي ما اتسجلوا
+            // (السندات القديمة اللي مش مسجلة فيها dueApplied خالص مش بنلمس بيها مديونية حد)
+            if (v.type === 'receipt' && v.party && v.dueApplied) {
+                const amtIn = Number(v.amount || 0);
+                const amt = Number(v.dueApplied.amount) > 0 ? Number(v.dueApplied.amount) : 0;
                 const comp = (state.companies || []).find(c => c.name === v.party);
-                if (comp) { comp.paid = Math.max(0, Number(comp.paid || 0) - amt); comp.due = Number(comp.due || 0) + amt; }
+                if (comp) { comp.paid = Math.max(0, Number(comp.paid || 0) - amtIn); comp.due = Number(comp.due || 0) + amt; }
                 const rc = (state.retailCustomers || []).find(r => r.name === v.party);
-                if (rc) { rc.paid = Math.max(0, Number(rc.paid || 0) - amt); rc.due = Number(rc.due || 0) + amt; }
+                if (rc) { rc.paid = Math.max(0, Number(rc.paid || 0) - amtIn); rc.due = Number(rc.due || 0) + amt; }
                 const cl = (state.clients || []).find(c => c.name === v.party);
                 if (cl) {
                     const curDue = parseFloat((cl.due || '').replace(/[^0-9.-]/g, '')) || 0;
                     const curPaid = parseFloat((cl.paid || '').replace(/[^0-9.-]/g, '')) || 0;
                     cl.due = (curDue + amt).toLocaleString() + ' ج.م';
-                    cl.paid = Math.max(0, curPaid - amt).toLocaleString() + ' ج.م';
+                    cl.paid = Math.max(0, curPaid - amtIn).toLocaleString() + ' ج.م';
                 }
             }
             // سند صرف لمورد — نرجّع المستحق على المورد
@@ -6522,6 +6527,14 @@ body.printing-voucher{background:#fff !important}
             window.print();
             setTimeout(done, 1500);
         }
+        // طباعة التقرير بس — شكل ورقة التقرير بيتفعّل من الزرار ده، مش مع أي طباعة من أي شاشة
+        function printReportsPage() {
+            document.body.classList.add('printing-report');
+            const done = () => { document.body.classList.remove('printing-report'); window.removeEventListener('afterprint', done); };
+            window.addEventListener('afterprint', done);
+            window.print();
+            setTimeout(done, 1500);
+        }
 
         function openEditBooking(bId) {
             const b = state.bookings.find(x => x.id === bId);
@@ -6942,6 +6955,39 @@ body.printing-voucher{background:#fff !important}
             root.innerHTML = h;
         }
 
+        // حذف حجز: نعكس أثره على حساب الطرف زي ما اتسجل بالظبط (مبيعات + مدفوع + متبقي) ونسجل حركة إقفال
+        function reverseBookingOnDelete(b) {
+            if (!b) return;
+            const p = bookingParty(b.client, false);
+            if (!p) return;
+            const rec = p.rec;
+            const rate = fxRateOf(b.currency || 'ج.م') || 1;
+            const sell = Number(b.sell) || 0;
+            const paid = Number(b.paid) || 0;
+            if (sell <= 0 && paid <= 0) return;
+            rec.sales = Math.max(0, Number(rec.sales || 0) - (sell * rate));
+            rec.paid = Math.max(0, Number(rec.paid || 0) - (paid * rate));
+            rec.due = Math.max(0, Number(rec.due || 0) - ((sell - paid) * rate));
+            const excess = Math.max(0, paid - sell);
+            if (excess > 0) rec.credit = Math.max(0, Number(rec.credit || 0) - (excess * rate));
+            if (sell > 0) {
+                pushLedgerRow({
+                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                    docType: 'حذف حجز — عكس الفاتورة', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
+                    debitOriginal: 0, creditOriginal: sell, debitBase: 0, creditBase: sell * rate,
+                    notes: 'إلغاء فاتورة الحجز المحذوف'
+                });
+            }
+            if (paid > 0) {
+                pushLedgerRow({
+                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                    docType: 'حذف حجز — عكس التحصيل', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
+                    debitOriginal: paid, creditOriginal: 0, debitBase: paid * rate, creditBase: 0,
+                    notes: 'إلغاء التحصيل المرتبط بالحجز المحذوف'
+                });
+            }
+        }
+
         function deleteBooking(bId) {
             const b = state.bookings.find(x => x.id === bId);
             if (!b) return;
@@ -6959,6 +7005,8 @@ body.printing-voucher{background:#fff !important}
                 }
                 markDeleted('bookings', bId);
                 if (_v) markDeleted('vouchers', _v.id);
+                // الحجز كان مسجل على حساب العميل/الشركة — لازم نعكسه زي ما عكسنا الخزينة والسند
+                reverseBookingOnDelete(b);
                 state.bookings = state.bookings.filter(x => x.id !== bId);
                 saveStateToLocalStorage();
                 renderTables();
