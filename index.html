@@ -1216,7 +1216,7 @@ body.printing-voucher{background:#fff !important}
                                     <th class="p-3.5" data-i18n="th_cost">سعر الشراء</th>
                                     <th class="p-3.5" data-i18n="th_paid_remaining">المسدد / المتبقي</th>
                                     <th class="p-3.5" data-i18n="th_profit">الربح</th>
-                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_eta">الإجراءات</th>
+                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">الإجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="dashBookingsTbody" class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1320,7 +1320,7 @@ body.printing-voucher{background:#fff !important}
                                     <th class="p-3.5" data-i18n="th_cost">سعر الشراء</th>
                                     <th class="p-3.5" data-i18n="th_paid_remaining">المسدد / المتبقي</th>
                                     <th class="p-3.5" data-i18n="th_profit">الربح</th>
-                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_eta">الإجراءات</th>
+                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">الإجراءات</th>
                                 </tr>
                             </thead>
                             <tbody id="fullBookingsTbody" class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -2130,7 +2130,7 @@ body.printing-voucher{background:#fff !important}
                         </button>
                         <button onclick="switchDefTab('eta')" id="deftab-btn-eta" class="deftab-btn px-4 py-2 rounded-xl cursor-pointer flex items-center gap-2 transition">
                             <i class="fa-solid fa-receipt"></i>
-                            <span data-i18n="def_tab_eta">إعدادات الضرائب</span>
+                            <span data-i18n="def_tab_tax">إعدادات الضرائب</span>
                         </button>
                         <button onclick="switchDefTab('backup-reset')" id="deftab-btn-backup-reset" class="deftab-btn px-4 py-2 rounded-xl cursor-pointer flex items-center gap-2 transition">
                             <i class="fa-solid fa-database text-rose-500"></i>
@@ -2359,7 +2359,7 @@ body.printing-voucher{background:#fff !important}
                     </div>
                 </div>
 
-                <!-- SUB-TAB 5: TAX & ETA SETTINGS -->
+                <!-- SUB-TAB 5: TAX SETTINGS -->
                 <div id="defpane-eta" class="defpane hidden space-y-4">
                     <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xs border border-slate-200">
                         <div class="border-b border-slate-100 pb-4 mb-6">
@@ -4627,7 +4627,6 @@ body.printing-voucher{background:#fff !important}
                     paid: 18500,
                     currency: 'ج.م',
                     profit: 2500,
-                    eta: '✓ معتمدة (ETA: #8812)'
                 },
                 {
                     id: 2,
@@ -4644,7 +4643,6 @@ body.printing-voucher{background:#fff !important}
                     paid: 4200,
                     currency: 'ريال',
                     profit: 650,
-                    eta: '✓ معتمدة (ETA: #9842)'
                 },
                 {
                     id: 3,
@@ -4661,7 +4659,6 @@ body.printing-voucher{background:#fff !important}
                     paid: 20000,
                     currency: 'ج.م',
                     profit: 3200,
-                    eta: '✓ معتمدة (ETA: #7723)'
                 },
                 {
                     id: 4,
@@ -4678,7 +4675,6 @@ body.printing-voucher{background:#fff !important}
                     paid: 25000,
                     currency: 'ج.م',
                     profit: 5000,
-                    eta: 'إصدار فاتورة ETA'
                 }
             ]),
             clients: [
@@ -5004,7 +5000,6 @@ body.printing-voucher{background:#fff !important}
                     bookingPerm: '✓ كامل (جميع الخدمات)',
                     profitPerm: '✓ متاح كامل',
                     voucherPerm: '✓ متاح كامل',
-                    etaPerm: '✓ اعتماد وربط',
                     status: 'نشط'
                 },
                 {
@@ -5016,7 +5011,6 @@ body.printing-voucher{background:#fff !important}
                     bookingPerm: '✓ طيران فقط',
                     profitPerm: '🔒 محجوب للموظف',
                     voucherPerm: '🔒 محجوب',
-                    etaPerm: '🔒 محجوب',
                     status: 'نشط'
                 },
                 {
@@ -5028,7 +5022,6 @@ body.printing-voucher{background:#fff !important}
                     bookingPerm: '✓ فنادق وعمرة فقط',
                     profitPerm: '✓ متاح كامل',
                     voucherPerm: '✓ استلام عربون فقط',
-                    etaPerm: '🔒 محجوب',
                     status: 'نشط'
                 },
                 {
@@ -5040,7 +5033,6 @@ body.printing-voucher{background:#fff !important}
                     bookingPerm: 'عرض الحجوزات فقط',
                     profitPerm: '✓ متاح كامل',
                     voucherPerm: '✓ متاح كامل',
-                    etaPerm: '✓ اعتماد وربط',
                     status: 'نشط'
                 }
             ]),
@@ -8814,15 +8806,12 @@ body.printing-voucher{background:#fff !important}
                 fx_rates: 'أسعار الصرف:',
                 manage_currencies: 'إدارة العملات +',
                 search_placeholder: 'بحث شامل (رقم PNR، اسم العميل، التذكرة، شركة الطيران)...',
-                eta_status: '—',
                 master_badge: 'شامل',
                 welcome_tag: 'اسم الشركة',
                 welcome_title_prefix: 'مرحباً بك في المنظومة المركزية،',
                 welcome_desc: 'نظام سحابي لإدارة برامج العمرة والحج، تذاكر الطيران، الفنادق، والعملاء والحسابات.',
                 stat_active_files: 'الحسابات النشطة',
                 stat_active_count: '0 ملف حجز نشط',
-                stat_eta_match: 'مطابقة الفاتورة ETA',
-                stat_eta_val: '—',
                 kpi_sales: 'إجمالي المبيعات المحققة',
                 kpi_sales_growth: '',
                 kpi_profit: 'صافي الأرباح التشغيلية',
@@ -8853,7 +8842,7 @@ body.printing-voucher{background:#fff !important}
                 th_service: 'الخدمة السياحية',
                 th_sales: 'المبيعات',
                 th_profit: 'صافي الربح',
-                th_eta: 'الإجراءات',
+                th_actions: 'الإجراءات',
                 bookings_view_title: 'إدارة الحجوزات والبرامج السياحية',
                 bookings_view_desc: 'تسجيل ومتابعة حجوزات الطيران GDS، برامج العمرة والحج، وحجوزات الفنادق',
                 btn_new_booking_lg: 'تسجيل حجز جديد',
@@ -8886,7 +8875,6 @@ body.printing-voucher{background:#fff !important}
                 th_booking_perm: 'صلاحية الحجز',
                 th_profit_perm: 'عرض الأرباح',
                 th_voucher_perm: 'السندات المالية',
-                th_eta_perm: 'الفاتورة ETA',
                 th_status: 'الحالة',
                 th_actions: 'إجراءات',
                 def_view_title: 'دليل التعريفات العامة والإعدادات',
@@ -8895,7 +8883,7 @@ body.printing-voucher{background:#fff !important}
                 def_tab_accounts: 'دليل بنود المصروفات والإيراد',
                 def_tab_drawers: 'الخزائن وطرق الدفع والتحصيل',
                 def_tab_company: 'بيانات وهوية الشركة',
-                def_tab_eta: 'إعدادات الضرائب',
+                def_tab_tax: 'إعدادات الضرائب',
                 stat_stock_tickets: 'تذاكر بالخزينة (العهدة)',
                 stat_sold_tickets: 'تذاكر تم تسليمها للعملاء',
                 stat_desk_cash_credit: 'مبيعات الكاش / الآجل',
@@ -8970,15 +8958,12 @@ body.printing-voucher{background:#fff !important}
                 fx_rates: 'Exchange Rates:',
                 manage_currencies: 'Currencies +',
                 search_placeholder: 'Global Search (PNR, Client Name, Ticket, Airline)...',
-                eta_status: '—',
                 master_badge: 'All',
                 welcome_tag: 'Company Name',
                 welcome_title_prefix: 'Welcome to Central ERP System,',
                 welcome_desc: 'Cloud ERP for Hajj & Umrah, GDS Flights, Hotels, Clients and Accounting.',
                 stat_active_files: 'Active Accounts',
                 stat_active_count: '42 Active Bookings',
-                stat_eta_match: 'ETA Invoicing',
-                stat_eta_val: '—',
                 kpi_sales: 'Total Gross Sales',
                 kpi_sales_growth: '',
                 kpi_profit: 'Net Operating Profit',
@@ -9009,7 +8994,7 @@ body.printing-voucher{background:#fff !important}
                 th_service: 'Service / Package',
                 th_sales: 'Sales',
                 th_profit: 'Net Profit',
-                th_eta: 'Actions',
+                th_actions: 'Actions',
                 bookings_view_title: 'Bookings & Tourism Management',
                 bookings_view_desc: 'Manage GDS flight reservations, Umrah & Hajj programs, and hotel bookings',
                 btn_new_booking_lg: '+ New Booking',
@@ -9042,7 +9027,6 @@ body.printing-voucher{background:#fff !important}
                 th_booking_perm: 'Booking Access',
                 th_profit_perm: 'Profit Access',
                 th_voucher_perm: 'Vouchers',
-                th_eta_perm: 'ETA Access',
                 th_status: 'Status',
                 th_actions: 'Actions',
                 def_view_title: 'Master Data & System Settings',
@@ -9051,7 +9035,7 @@ body.printing-voucher{background:#fff !important}
                 def_tab_accounts: 'Chart of Accounts',
                 def_tab_drawers: 'Cash Drawers & Payment Methods',
                 def_tab_company: 'Company Profile & Identity',
-                def_tab_eta: 'Tax Settings',
+                def_tab_tax: 'Tax Settings',
                 stat_stock_tickets: 'Tickets in Desk Stock',
                 stat_sold_tickets: 'Tickets Issued & Delivered',
                 stat_desk_cash_credit: 'Cash / Credit Ratio',
@@ -10921,7 +10905,7 @@ body.printing-voucher{background:#fff !important}
             };
             saveStateToLocalStorage();
             syncAllSystemFromDefinitions();
-            alert('✓ تم حفظ واعتماد نسب الضرائب وإعدادات الفاتورة الإلكترونية ETA وتحديثها في النظام بنجاح.');
+            alert('✓ تم حفظ نسب الضرائب وإعدادات الفاتورة وتحديثها في النظام بنجاح.');
         }
 
         // 🔄 MASTER SYSTEM-WIDE DEFINITIONS SYNCHRONIZER
@@ -11354,7 +11338,7 @@ body.printing-voucher{background:#fff !important}
                 let note = s.role === 'admin' ? (isEn ? 'Super Admin (Full Access)' : 'مدير عام (صلاحيات كاملة)') :
                            s.role === 'ticketing' ? (isEn ? 'Ticketing Agent' : 'حجز تذاكر (الأرباح محجوبة)') :
                            s.role === 'umrah' ? (isEn ? 'Umrah Supervisor' : 'تسكين وفنادق عمرة وحج') :
-                           (isEn ? 'Accountant & ETA' : 'محاسب (سندات واعتماد ETA)');
+                           (isEn ? 'Accountant' : 'محاسب (سندات واعتماد)');
                 return `
                     <button type="button" onclick="prefillLogin(ROLE_USERNAMES['${s.role}'] || '')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-gold-50 hover:border-gold-400 transition text-right cursor-pointer group">
                         <div class="font-extrabold text-slate-900 flex items-center justify-between">
@@ -11467,18 +11451,18 @@ body.printing-voucher{background:#fff !important}
             csv += `====================================================================================================\n`;
             csv += isEn ? `"[2] BOOKINGS & TOURISM PACKAGES REGISTER"\n` : `"[2] سجل حجوزات الطيران والبرامج السياحية والعمرة"\n`;
             csv += `====================================================================================================\n`;
-            csv += isEn ? `"#","PNR / File No.","Client / Account","Service / Package","Supplier / Airline","Sell Price","Cost Price","Net Profit","Currency","Tax Invoice (ETA)"\n`
-                        : `"م","رقم الملف / PNR","اسم العميل / الشركة","الخدمة / البرنامج السياحي","المورد / خطوط الطيران","سعر البيع","التكلفة","صافي الربح","العملة","الفاتورة الإلكترونية ETA"\n`;
+            csv += isEn ? `"#","PNR / File No.","Client / Account","Service / Package","Supplier / Airline","Sell Price","Cost Price","Net Profit","Currency"\n`
+                        : `"م","رقم الملف / PNR","اسم العميل / الشركة","الخدمة / البرنامج السياحي","المورد / خطوط الطيران","سعر البيع","التكلفة","صافي الربح","العملة"\n`;
             
             let sumBookSell = 0, sumBookCost = 0, sumBookProfit = 0;
             (state.bookings || []).forEach((b, idx) => {
                 sumBookSell += Number(b.sell || 0);
                 sumBookCost += Number(b.cost || 0);
                 sumBookProfit += Number(b.profit || 0);
-                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.service)},${escapeCsv(b.supplier)},"${b.sell}","${b.cost}","${b.profit}",${escapeCsv(b.currency)},${escapeCsv(b.eta)}\n`;
+                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.service)},${escapeCsv(b.supplier)},"${b.sell}","${b.cost}","${b.profit}",${escapeCsv(b.currency)}\n`;
             });
-            csv += isEn ? `"TOTALS (${(state.bookings||[]).length} Bookings)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}","",""\n\n`
-                        : `"المجموع والإجمالي (${(state.bookings||[]).length} حجز)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}","",""\n\n`;
+            csv += isEn ? `"TOTALS (${(state.bookings||[]).length} Bookings)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}",""\n\n`
+                        : `"المجموع والإجمالي (${(state.bookings||[]).length} حجز)","","","","","${sumBookSell}","${sumBookCost}","${sumBookProfit}",""\n\n`;
 
             // SECTION 3: DESK TICKET INVENTORY & SALES
             csv += `====================================================================================================\n`;
@@ -11594,8 +11578,8 @@ body.printing-voucher{background:#fff !important}
             let csv = '\uFEFF';
             csv += `"${_cpName} - سجل حجوزات الطيران والبرامج السياحية الشامل"\n`;
             csv += `"تاريخ التصدير:","${new Date().toLocaleString(isEn ? 'en-US' : 'ar-EG')}"\n\n`;
-            csv += isEn ? `"#","PNR / Booking No","Client Name","Client Phone","Route (From - To)","Travel Date","Supplier / Airline","Trip Status","Selling Price","Purchase Price","Paid Amount","Remaining Due","Net Profit","Currency","ETA Invoice"\n`
-                        : `"م","رقم الحجز / PNR","اسم العميل","رقم العميل","خط السير (من وإلى)","تاريخ السفر","اسم المورد","حالة الرحلة","سعر البيع","سعر الشراء","المسدد","المتبقي","صافي الربح","العملة","الفاتورة ETA"\n`;
+            csv += isEn ? `"#","PNR / Booking No","Client Name","Client Phone","Route (From - To)","Travel Date","Supplier / Airline","Trip Status","Selling Price","Purchase Price","Paid Amount","Remaining Due","Net Profit","Currency"\n`
+                        : `"م","رقم الحجز / PNR","اسم العميل","رقم العميل","خط السير (من وإلى)","تاريخ السفر","اسم المورد","حالة الرحلة","سعر البيع","سعر الشراء","المسدد","المتبقي","صافي الربح","العملة"\n`;
             
             let sumSell = 0, sumCost = 0, sumPaid = 0, sumRemaining = 0, sumProfit = 0;
             (state.bookings || []).forEach((b, idx) => {
@@ -11611,10 +11595,10 @@ body.printing-voucher{background:#fff !important}
                 sumRemaining += remNum;
                 sumProfit += profitNum;
 
-                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.clientPhone || '')},${escapeCsv(b.fromTo || b.service)},${escapeCsv(b.travelDate || '')},${escapeCsv(b.supplier)},${escapeCsv(b.tripStatus || 'مؤكد')},"${sellNum}","${costNum}","${paidNum}","${remNum}","${profitNum}",${escapeCsv(b.currency || 'ج.م')},${escapeCsv(b.eta || '')}\n`;
+                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.clientPhone || '')},${escapeCsv(b.fromTo || b.service)},${escapeCsv(b.travelDate || '')},${escapeCsv(b.supplier)},${escapeCsv(b.tripStatus || 'مؤكد')},"${sellNum}","${costNum}","${paidNum}","${remNum}","${profitNum}",${escapeCsv(b.currency || 'ج.م')}\n`;
             });
-            csv += isEn ? `"TOTALS","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}","",""\n`
-                        : `"الإجمالي العام","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}","",""\n`;
+            csv += isEn ? `"TOTALS","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}",""\n`
+                        : `"الإجمالي العام","","","","","","","","${sumSell}","${sumCost}","${sumPaid}","${sumRemaining}","${sumProfit}",""\n`;
 
             downloadCsv(csv, `Alharamain_Bookings_${new Date().toISOString().split('T')[0]}.csv`);
         }
@@ -11873,7 +11857,6 @@ body.printing-voucher{background:#fff !important}
                         cost: parseFloat(cols[6]) || 0,
                         profit: parseFloat(cols[7]) || 0,
                         currency: cols[8] || 'ج.م',
-                        eta: cols[9] || 'معتمدة'
                     });
                 } else if (currentSection === 'tickets' && cols[1]) {
                     parsedData.ticketInventory.push({
