@@ -4285,6 +4285,16 @@ body.printing-voucher{background:#fff !important}
             </div>
             <form id="manageStaffForm" onsubmit="handleSaveStaff(event)" class="space-y-3 text-xs">
                 <input type="hidden" id="stfIndex">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم المستخدم (للدخول)</label>
+                        <input type="text" id="stfUsername" autocomplete="off" placeholder="sara" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold font-mono dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100" dir="ltr">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">كلمة المرور (8 أحرف+)</label>
+                        <input type="password" id="stfPassword" autocomplete="new-password" placeholder="فاضية = بدون تغيير" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100" dir="ltr">
+                    </div>
+                </div>
                 <div class="grid grid-cols-3 gap-2">
                     <div class="col-span-2">
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الموظف / المستخدم</label>
@@ -6687,6 +6697,11 @@ body.printing-voucher{background:#fff !important}
             renderDefinitionsTables();
             document.getElementById('vType').value = type;
             if (party) document.getElementById('vParty').value = party;
+            try {
+                const accEl = document.getElementById('vAccount');
+                const names = (state.cashDrawers || []).concat(state.bankAccounts || []).map(a => a.name).filter(Boolean);
+                if (accEl && names.length) accEl.innerHTML = names.map(n => '<option value="' + String(n).replace(/"/g, '&quot;') + '">' + n + '</option>').join('');
+            } catch (e) {}
             document.getElementById('voucherModal').classList.remove('hidden');
         }
         function closeVoucherModal() {
@@ -6713,6 +6728,7 @@ body.printing-voucher{background:#fff !important}
                 }
             }
 
+            if (amt > 0 && acc) { applyExpenseBalanceDelta(acc, type === 'receipt' ? amt : -amt); }
             saveStateToLocalStorage();
             closeVoucherModal();
             document.getElementById('voucherForm').reset();
@@ -11252,7 +11268,7 @@ body.printing-voucher{background:#fff !important}
             if (idx !== null && state.staff[idx]) {
                 const s = state.staff[idx];
                 document.getElementById('stfIndex').value = idx;
-                document.getElementById('stfName').value = s.name;
+                document.getElementById('stfName').value = s.name; document.getElementById('stfUsername').value = s.username || '';
                 document.getElementById('stfAvatar').value = s.avatar || '👨‍💼';
                 document.getElementById('stfRoleLabel').value = s.roleLabel;
                 document.getElementById('stfRoleKey').value = s.role;
@@ -11275,7 +11291,34 @@ body.printing-voucher{background:#fff !important}
             if (modal) modal.classList.add('hidden');
         }
 
-        function handleSaveStaff(e) {
+        async function handleSaveStaff(e) {
+            e.preventDefault();
+            const idx = document.getElementById('stfIndex').value;
+            const uname = (document.getElementById('stfUsername').value || '').trim().toLowerCase();
+            const pw = document.getElementById('stfPassword').value || '';
+            const role = document.getElementById('stfRoleKey').value;
+            const active = document.getElementById('stfStatus').value === 'نشط';
+            const old = idx !== '' ? state.staff[parseInt(idx)] : null;
+            if (sb && myProfile) {
+                try {
+                    if (!old || !old.username) {
+                        if (uname || pw) {
+                            if (!uname || pw.length < 8) { alert('اكتب اسم مستخدم وكلمة مرور 8 أحرف على الأقل.'); return; }
+                            const { error } = await sb.rpc('admin_create_user', { p_username: uname, p_full_name: document.getElementById('stfName').value.trim(), p_role: role, p_password: pw, p_role_label: document.getElementById('stfRoleLabel').value.trim() });
+                            if (error) { alert('تعذر إنشاء المستخدم: ' + error.message); return; }
+                            window.__newStaffUsername = uname;
+                        }
+                    } else {
+                        if (pw && pw.length < 8) { alert('كلمة المرور 8 أحرف على الأقل.'); return; }
+                        const { error } = await sb.rpc('admin_update_user', { p_username: old.username, p_active: active, p_role: role, p_password: pw || null });
+                        if (error) { alert('تعذر تحديث المستخدم: ' + error.message); return; }
+                    }
+                } catch (err) { alert('خطأ: ' + (err.message || err)); return; }
+            }
+            document.getElementById('stfPassword').value = '';
+            return _handleSaveStaffLocal(e);
+        }
+        function _handleSaveStaffLocal(e) {
             e.preventDefault();
             const idx = document.getElementById('stfIndex').value;
             const name = document.getElementById('stfName').value.trim();
@@ -11290,6 +11333,7 @@ body.printing-voucher{background:#fff !important}
 
             const staffObj = {
                 id: idx !== '' && state.staff[idx] ? state.staff[idx].id : 'stf_' + Date.now(),
+                username: (idx !== '' && state.staff[idx] && state.staff[idx].username) || window.__newStaffUsername || undefined,
                 name,
                 avatar,
                 roleLabel,
@@ -11333,6 +11377,7 @@ body.printing-voucher{background:#fff !important}
                 return;
             }
             if (confirm(`هل أنت متأكد من حذف الموظف (${s.name}) وسحب كافة صلاحياته من النظام نهائياً؟`)) {
+                if (s.username && sb && myProfile) { sb.rpc('admin_update_user', { p_username: s.username, p_active: false }).then(r => { if (r.error) alert('تعذر إيقاف الدخول: ' + r.error.message); }); }
                 state.staff.splice(idx, 1);
                 saveStateToLocalStorage();
                 renderStaffTable();
@@ -12443,6 +12488,7 @@ body.printing-voucher{background:#fff !important}
         }
         let lastProfitMap = null;
         const pendingCalc = [];
+        const pendingCash = [];
         function canSeeProfit() { return myRoleCan(KEY_READ, 'profit'); }
         const knownIds = { b: new Set(), t: new Set() };
         function rememberIds() {
@@ -12496,6 +12542,12 @@ body.printing-voucher{background:#fff !important}
                         lastSynced.profitPatch = str;
                     }
                 }
+                while (pendingCash.length) {
+                    const m = pendingCash[0];
+                    const { error } = await sb.rpc('post_cash_movement', { p_name: m.name, p_delta: m.delta });
+                    if (error) { if (/not found|no treasury/.test(error.message || '')) { pendingCash.shift(); continue; } throw error; }
+                    pendingCash.shift();
+                }
                 while (pendingCalc.length) {
                     const c = pendingCalc[0];
                     const { error } = await sb.rpc('calc_profit', { p_booking: String(c.id), p_service: c.service || '', p_ticket: c.ticket || '', p_sell: c.sell });
@@ -12527,6 +12579,18 @@ body.printing-voucher{background:#fff !important}
             Object.keys(KEY_FIELDS).forEach(k => {
                 if (!myRoleCan(KEY_READ, k)) (KEY_FIELDS[k] || []).forEach(f => { state[f] = Array.isArray(state[f]) ? [] : {}; });
             });
+            if (!myRoleCan(KEY_READ, 'bank')) {
+                try {
+                    const r = await sb.rpc('list_cash_accounts');
+                    if (!r.error && r.data) {
+                        const mk = (a) => { let v = 1e12; const o = { id: a.id, name: a.name, cur: a.cur || 'ج.م' };
+                            Object.defineProperty(o, 'bal', { enumerable: false, get() { return v; }, set(nv) { const d = Number(nv) - v; v = Number(nv); if (d) { pendingCash.push({ name: a.name, delta: d }); } } });
+                            return o; };
+                        state.cashDrawers = (r.data.drawers || []).map(mk);
+                        state.bankAccounts = (r.data.banks || []).map(mk);
+                    }
+                } catch (e) { console.error(e); }
+            }
             return got;
         }
 
