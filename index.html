@@ -766,7 +766,7 @@ body.printing-voucher{background:#fff !important}
                 <p class="text-xs text-gold-400 font-bold mt-1" id="gatewayCompanySub">شركة الحرمين للسياحة والسفر وخدمات الحج والعمرة | بوابة الدخول الموحدة</p>
                 <p class="text-[11px] text-slate-300 mt-0.5">إدارة برامج العمرة والحج، تذاكر الطيران، الفنادق، والمنظومة المالية</p>
                 
-                <div class="mt-3.5 inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-inner">
+                <div id="gatewayLicenseBadge" class="mt-3.5 inline-flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold px-3.5 py-1 rounded-full shadow-inner">
                     <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span id="gatewayCompanyLicense">ترخيص وزارة السياحة والآثار فئة (أ) رقم 1842</span>
                 </div>
@@ -2283,7 +2283,7 @@ body.printing-voucher{background:#fff !important}
                                 </h4>
                                 <p class="text-xs text-slate-500 mt-0.5">تظهر هذه البيانات تلقائياً على كل الفواتير المعتمدة، إيصالات القبض، وسندات الصرف والتقارير</p>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 text-xs font-extrabold px-3 py-1.5 rounded-xl border border-emerald-300">
+                            <span id="cpLicenseBadge" class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 text-xs font-extrabold px-3 py-1.5 rounded-xl border border-emerald-300">
                                 <i class="fa-solid fa-certificate text-emerald-600"></i>
                                 <span>ترخيص وزارة السياحة فئة (أ) ساري</span>
                             </span>
@@ -2304,32 +2304,32 @@ body.printing-voucher{background:#fff !important}
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
                                     <label class="block text-slate-700 mb-1.5">رقم ترخيص وزارة السياحة</label>
-                                    <input type="text" id="cpLicense" required class="w-full bg-slate-50 border rounded-xl p-3 font-extrabold text-slate-900">
+                                    <input type="text" id="cpLicense" class="w-full bg-slate-50 border rounded-xl p-3 font-extrabold text-slate-900">
                                 </div>
                                 <div>
                                     <label class="block text-slate-700 mb-1.5">رقم السجل التجاري</label>
-                                    <input type="text" id="cpCr" required class="w-full bg-slate-50 border rounded-xl p-3 font-extrabold text-slate-900">
+                                    <input type="text" id="cpCr" class="w-full bg-slate-50 border rounded-xl p-3 font-extrabold text-slate-900">
                                 </div>
                                 <div>
                                     <label class="block text-slate-700 mb-1.5">رقم البطاقة الضريبية</label>
-                                    <input type="text" id="cpTaxId" required class="w-full bg-slate-50 border rounded-xl p-3 font-extrabold text-slate-900">
+                                    <input type="text" id="cpTaxId" class="w-full bg-slate-50 border rounded-xl p-3 font-extrabold text-slate-900">
                                 </div>
                             </div>
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
                                     <label class="block text-slate-700 mb-1.5">أرقام هواتف الإدارة والخط الساخن</label>
-                                    <input type="text" id="cpPhone" required class="w-full bg-slate-50 border rounded-xl p-3 font-bold text-slate-900">
+                                    <input type="text" id="cpPhone" class="w-full bg-slate-50 border rounded-xl p-3 font-bold text-slate-900">
                                 </div>
                                 <div>
                                     <label class="block text-slate-700 mb-1.5">البريد الإلكتروني الرسمي</label>
-                                    <input type="email" id="cpEmail" required class="w-full bg-slate-50 border rounded-xl p-3 font-bold text-slate-900">
+                                    <input type="email" id="cpEmail" class="w-full bg-slate-50 border rounded-xl p-3 font-bold text-slate-900">
                                 </div>
                             </div>
 
                             <div>
                                 <label class="block text-slate-700 mb-1.5">عنوان المقر الرئيسي والفروع</label>
-                                <input type="text" id="cpAddress" required class="w-full bg-slate-50 border rounded-xl p-3 font-bold text-slate-900">
+                                <input type="text" id="cpAddress" class="w-full bg-slate-50 border rounded-xl p-3 font-bold text-slate-900">
                             </div>
 
                             <div class="pt-3 flex justify-end">
@@ -4382,15 +4382,15 @@ body.printing-voucher{background:#fff !important}
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم ترخيص وزارة السياحة:</label>
-                        <input type="text" id="modalCpLicense" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                        <input type="text" id="modalCpLicense" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
                     </div>
                     <div>
                         <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم السجل التجاري:</label>
-                        <input type="text" id="modalCpCr" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                        <input type="text" id="modalCpCr" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
                     </div>
                     <div>
                         <label class="block text-slate-700 dark:text-slate-300 mb-1.5">رقم البطاقة الضريبية:</label>
-                        <input type="text" id="modalCpTaxId" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                        <input type="text" id="modalCpTaxId" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-extrabold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
                     </div>
                 </div>
 
@@ -4399,17 +4399,17 @@ body.printing-voucher{background:#fff !important}
                     </div>
                     <div>
                         <label class="block text-slate-700 dark:text-slate-300 mb-1.5">أرقام الهواتف والخط الساخن:</label>
-                        <input type="text" id="modalCpPhone" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                        <input type="text" id="modalCpPhone" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
                     </div>
                     <div>
                         <label class="block text-slate-700 dark:text-slate-300 mb-1.5">البريد الإلكتروني الرسمي:</label>
-                        <input type="email" id="modalCpEmail" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                        <input type="email" id="modalCpEmail" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
                     </div>
                 </div>
 
                 <div>
                     <label class="block text-slate-700 dark:text-slate-300 mb-1.5">العنوان الرسمي للمقر الرئيسي والفروع:</label>
-                    <input type="text" id="modalCpAddress" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
+                    <input type="text" id="modalCpAddress" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-bold text-slate-900 dark:text-slate-100 focus:outline-hidden focus:border-gold-500">
                 </div>
 
                 <div class="pt-4 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
@@ -6522,9 +6522,15 @@ body.printing-voucher{background:#fff !important}
             const vcName = document.getElementById('vouchCompanyName');
             if (vcName) vcName.textContent = cp.name || 'اسم الشركة';
             const vcCr = document.getElementById('vouchCompanyCrLicense');
-            if (vcCr) vcCr.textContent = 'سجل تجاري: ' + (cp.cr || '—') + ' | ' + (cp.license || '—');
+            const _crParts = [];
+            if (cp.cr) _crParts.push('سجل تجاري: ' + cp.cr);
+            if (cp.license) _crParts.push(cp.license);
+            if (vcCr) { vcCr.textContent = _crParts.join(' | '); vcCr.style.display = _crParts.length ? '' : 'none'; }
             const vcContact = document.getElementById('vouchCompanyContact');
-            if (vcContact) vcContact.textContent = (cp.address || '—') + ' | هاتف: ' + (cp.phone || '—');
+            const _ctParts = [];
+            if (cp.address) _ctParts.push(cp.address);
+            if (cp.phone) _ctParts.push('هاتف: ' + cp.phone);
+            if (vcContact) { vcContact.textContent = _ctParts.join(' | '); vcContact.style.display = _ctParts.length ? '' : 'none'; }
 
             const setTxt = (elId, val) => { const el = document.getElementById(elId); if (el) el.textContent = val; };
             setTxt('vouchPnr', b.pnr || '—');
@@ -10624,7 +10630,11 @@ body.printing-voucher{background:#fff !important}
             const gwSub = document.getElementById('gatewayCompanySub');
             if (gwSub) gwSub.textContent = brandText + ' | ' + (isEn ? 'Unified Access Gateway' : 'بوابة الدخول الموحدة');
             const gwLic = document.getElementById('gatewayCompanyLicense');
-            if (gwLic) gwLic.textContent = cp.license || 'ترخيص وزارة السياحة والآثار فئة (أ) رقم 1842';
+            if (gwLic) {
+                gwLic.textContent = cp.license || '';
+                const _badge = document.getElementById('gatewayLicenseBadge');
+                if (_badge) _badge.style.display = cp.license ? '' : 'none';
+            }
             const gwFooter = document.getElementById('gatewayFooterCopyright');
             if (gwFooter) gwFooter.textContent = nameText + ' © 2026 | تطوير Sanad Digital';
 
@@ -10635,9 +10645,18 @@ body.printing-voucher{background:#fff !important}
             const vName = document.getElementById('vouchCompanyName');
             if (vName) vName.textContent = nameText;
             const vCr = document.getElementById('vouchCompanyCrLicense');
-            if (vCr) vCr.textContent = (isEn ? 'CR: ' : 'سجل تجاري: ') + (cp.cr || '—') + ' | ' + (cp.license || '—');
+            const _crParts = [];
+            if (cp.cr) _crParts.push((isEn ? 'CR: ' : 'سجل تجاري: ') + cp.cr);
+            if (cp.license) _crParts.push(cp.license);
+            if (vCr) { vCr.textContent = _crParts.join(' | '); vCr.style.display = _crParts.length ? '' : 'none'; }
             const vContact = document.getElementById('vouchCompanyContact');
-            if (vContact) vContact.textContent = (cp.address || '—') + (isEn ? ' | Phone: ' : ' | هاتف: ') + (cp.phone || '—');
+            const _ctParts = [];
+            if (cp.address) _ctParts.push(cp.address);
+            if (cp.phone) _ctParts.push((isEn ? 'Phone: ' : 'هاتف: ') + cp.phone);
+            if (vContact) { vContact.textContent = _ctParts.join(' | '); vContact.style.display = _ctParts.length ? '' : 'none'; }
+            // شارة الترخيص بتظهر بس لو رقم الترخيص متسجل فعلاً
+            const _licBadge = document.getElementById('cpLicenseBadge');
+            if (_licBadge) _licBadge.style.display = cp.license ? '' : 'none';
 
             // 5. Definition Tab Inputs
             if (document.getElementById('cpName')) document.getElementById('cpName').value = cp.name || '';
@@ -11828,9 +11847,14 @@ body.printing-voucher{background:#fff !important}
             csv += isEn 
                 ? `"Central ERP - Comprehensive System Backup & Multi-Currency Ledger Database"\n`
                 : `"نظام المركزي لإدارة السياحة والطيران - النسخة الاحتياطية الشاملة لكافة السجلات والحسابات"\n`;
-            csv += isEn
-                ? `"Export Date:","${dateStr} ${timeStr}","Exported By:","${currentUser}","License / CR:","${profile.license || ''} | ${profile.cr || ''}"\n\n`
-                : `"تاريخ التصدير:","${dateStr} ${timeStr}","المسؤول المستخرج:","${currentUser}","بيانات الترخيص والسجل:","${profile.license || ''} | ${profile.cr || ''}"\n\n`;
+            const _licCr = [profile.license, profile.cr].filter(Boolean).join(' | ');
+            csv += _licCr
+                ? (isEn
+                    ? `"Export Date:","${dateStr} ${timeStr}","Exported By:","${currentUser}","License / CR:","${_licCr}"\n\n`
+                    : `"تاريخ التصدير:","${dateStr} ${timeStr}","المسؤول المستخرج:","${currentUser}","بيانات الترخيص والسجل:","${_licCr}"\n\n`)
+                : (isEn
+                    ? `"Export Date:","${dateStr} ${timeStr}","Exported By:","${currentUser}"\n\n`
+                    : `"تاريخ التصدير:","${dateStr} ${timeStr}","المسؤول المستخرج:","${currentUser}"\n\n`);
 
             // SECTION 1: FINANCIAL OVERVIEW & LIQUIDITY
             csv += `====================================================================================================\n`;
