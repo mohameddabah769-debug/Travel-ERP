@@ -1,12 +1,12 @@
 name: Supabase keep-alive
 
-# One real database read a day so the Free-plan project never looks inactive
+# A real database read every 6 hours so the Free-plan project never looks inactive
 # and never gets paused. Uses the same public key the app ships with in
 # index.html, so there is no secret to store or rotate.
 
 on:
   schedule:
-    - cron: "17 4 * * *" # daily, 04:17 UTC = 06:17 Cairo
+    - cron: "17 */6 * * *" # every 6 hours: 00:17, 06:17, 12:17, 18:17 UTC
   workflow_dispatch:
 
 permissions:
