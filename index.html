@@ -3603,6 +3603,7 @@ body.printing-voucher{background:#fff !important}
                             <option value="umrah">مسؤول برامج عمرة وحج (Umrah)</option>
                             <option value="accountant">رئيس حسابات وضرائب (Accountant)</option>
                             <option value="sales">موظف مبيعات وسياحة (Sales)</option>
+                            <option value="viewer">عرض فقط — حساب العميل (Viewer)</option>
                         </select>
                     </div>
                 </div>
@@ -4714,6 +4715,8 @@ body.printing-voucher{background:#fff !important}
         // الأرباح والتقارير والخزائن والبنوك وصلاحيات الفريق للمدير العام بس.
         const ROLE_VIEWS = {
             admin: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports', 'definitions', 'permissions'],
+            // حساب العرض فقط: بيشوف كل شاشات التشغيل والتقارير، من غير التعريفات وصلاحيات الفريق
+            viewer: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports'],
             ticketing: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers'],
             umrah: ['dashboard', 'bookings', 'clients', 'suppliers', 'umrah'],
             accountant: ['dashboard', 'bookings', 'clients', 'suppliers', 'expenses', 'definitions'],
@@ -4754,6 +4757,80 @@ body.printing-voucher{background:#fff !important}
             const active = document.querySelector('.section-view.active');
             const activeId = active ? (active.id || '').replace('view-', '') : 'dashboard';
             if (!canView(activeId)) navTo(allowedViews()[0]);
+            // 5) حساب العرض فقط: إخفاء أزرار الإضافة والتعديل والحذف
+            applyReadOnlyHiding();
+        }
+
+        // ==========================================
+        // 👁️ حساب العرض فقط (Viewer) — قراءة بس، مفيش أي تعديل
+        // ==========================================
+        function isReadOnlyRole() {
+            const r = (myProfile && myProfile.role) || (state.user && state.user.role) || '';
+            return r === 'viewer';
+        }
+        // كل دالة بتغيّر بيانات: الحفظ، الإضافة، الحذف، السندات، الحركات المالية
+        const READ_ONLY_GUARDED = [
+            'handleNewBooking', 'handleSaveEditBooking', 'deleteBooking', 'submitBookingAction',
+            'handleVoucherSubmit', 'deleteVoucher', 'handleBankTxSubmit', 'handleSaveBank', 'deleteBank',
+            'handleSaveClient', 'deleteClient', 'handleSaveSupplier', 'deleteSupplier',
+            'handleSaveAllCurrencyRates', 'handleAddNewCurrency', 'deleteCurrency',
+            'handleSaveLedgerEntry', 'handleExecuteDeskSale', 'handleSaveTicketInventory',
+            'handleSaveCompany', 'deleteCompany', 'handleSaveRetailCustomer', 'deleteRetailCustomer',
+            'handleSaveCurrencyDef', 'handleSaveService', 'deleteService',
+            'handleSaveAccountItem', 'deleteAccountItem', 'handleSaveCashDrawer', 'deleteCashDrawer',
+            'handleSaveCompanyProfileModal', 'handleSaveCompanyProfile', 'handleSaveTaxSettings',
+            'handleSaveNewExpense', 'handleQuickAddExpense', 'deleteExpense',
+            'handleSaveStaff', 'deleteStaff', 'saveRolePerms', 'handleSaveProfile', 'handleSavePassword',
+            'handleExecuteSystemReset', 'handleImportBackup', 'collectClientDebt',
+            'umrahNewGroup', 'umrahAddRoom', 'umrahDeleteRoom', 'umrahDeletePilgrim',
+            'umrahDeleteGroup', 'umrahCollect', 'umrahApplyCollection'
+        ];
+        // أزرار بتفتح نوافذ إضافة أو تعديل — بتتشال من الشاشة خالص لحساب العرض
+        const READ_ONLY_OPENERS = [
+            'openBookingModal', 'openEditBooking', 'openNewExpenseModal', 'openVoucherModal',
+            'openManageStaffModal', 'openManageBankModal', 'openManageCashDrawerModal',
+            'openManageAccountItemModal', 'openManageServiceModal', 'openManageCurrencyDefModal',
+            'openManageCompanyModal', 'openManageSupplierModal', 'openManageRetailCustomerModal',
+            'openBankTxModal', 'openDeskSaleModal', 'openCompanyProfileModal', 'openFxModal',
+            'openChangePasswordModal', 'openProfileEditModal', 'openSystemResetModal',
+            'openBookingAction', 'umrahPilgrimForm'
+        ];
+        function applyReadOnlyHiding() {
+            const ro = isReadOnlyRole();
+            const hideList = READ_ONLY_OPENERS.concat(READ_ONLY_GUARDED);
+            document.querySelectorAll('[onclick]').forEach(el => {
+                const raw = el.getAttribute('onclick') || '';
+                const m = raw.match(/^\s*(?:event\.[A-Za-z]+\(\);?)?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
+                if (!m || hideList.indexOf(m[1]) === -1) return;
+                el.style.display = ro ? 'none' : '';
+            });
+        }
+        function installReadOnlyGuards() {
+            READ_ONLY_GUARDED.forEach(name => {
+                const orig = window[name];
+                if (typeof orig !== 'function' || orig.__readOnlyGuard) return;
+                const wrapped = function () {
+                    if (isReadOnlyRole()) {
+                        const isEn = document.documentElement.lang === 'en';
+                        alert(isEn ? 'View-only account: nothing can be changed or saved.' : 'الحساب ده للعرض فقط — مفيش أي تعديل بيتحفظ.');
+                        return;
+                    }
+                    return orig.apply(this, arguments);
+                };
+                wrapped.__readOnlyGuard = true;
+                window[name] = wrapped;
+            });
+            // الجداول بتترسم من جديد وترجّع أزرار التعديل — نخفيها تاني بعد كل رسم
+            const rt = window.renderTables;
+            if (typeof rt === 'function' && !rt.__readOnlyHook) {
+                const wrappedRender = function () {
+                    const r = rt.apply(this, arguments);
+                    try { applyReadOnlyHiding(); } catch (e) {}
+                    return r;
+                };
+                wrappedRender.__readOnlyHook = true;
+                window.renderTables = wrappedRender;
+            }
         }
 
         function navTo(viewId) {
@@ -11277,7 +11354,8 @@ body.printing-voucher{background:#fff !important}
             accountant: { booking: 'full',  profit: false, voucher: 'full',    collect: true },
             ticketing:  { booking: 'air',   profit: false, voucher: 'deposit', collect: true },
             umrah:      { booking: 'hotel', profit: false, voucher: 'deposit', collect: true },
-            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true }
+            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true },
+            viewer:     { booking: 'view',  profit: true,  voucher: 'none',    collect: false }
         };
         function rolePerms(role) {
             const d = ROLE_PERM_DEFAULTS[role] || ROLE_PERM_DEFAULTS.ticketing;
@@ -12527,7 +12605,8 @@ body.printing-voucher{background:#fff !important}
             bank: ['bankAccounts', 'cashDrawers'],
             accounting: ['expenses', 'chartOfAccounts']
         };
-        const KEY_READ = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin','ticketing','umrah','accountant','sales'], team: ['admin','ticketing','umrah','accountant','sales'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
+        // حساب العرض فقط (viewer) بيقرأ كل حاجة ومش بيكتب أي حاجة — عشان كده مش موجود في KEY_WRITE خالص
+        const KEY_READ = { core: ['admin','ticketing','umrah','accountant','sales','viewer'], settings: ['admin','ticketing','umrah','accountant','sales','viewer'], team: ['admin','ticketing','umrah','accountant','sales','viewer'], bank: ['admin','viewer'], accounting: ['admin','accountant','viewer'], profit: ['admin','viewer'] };
         const KEY_WRITE = { core: ['admin','ticketing','umrah','accountant','sales'], settings: ['admin'], team: ['admin'], bank: ['admin'], accounting: ['admin','accountant'], profit: ['admin'] };
         function myRoleCan(map, key) { return !!(myProfile && map[key] && map[key].indexOf(myProfile.role) !== -1); }
 
@@ -12703,6 +12782,7 @@ body.printing-voucher{background:#fff !important}
 
         function scheduleCloudPush() {
             if (isApplyingRemoteState || !sb || !authSession || !myProfile) return;
+            if (myProfile.role === 'viewer') return; // حساب عرض فقط: مفيش رفع للسيرفر
             clearTimeout(cloudPushTimer);
             cloudPushTimer = setTimeout(() => { pushAllStateToCloud(false); }, 350);
         }
@@ -12772,6 +12852,7 @@ body.printing-voucher{background:#fff !important}
 
         async function pushAllStateToCloud(showAlertMsg = false) {
             if (!sb || !authSession || !myProfile) return false;
+            if (myProfile.role === 'viewer') return false; // حساب عرض فقط: مفيش أي كتابة على السيرفر
             ensureRecordIds();
             try {
                 updateCloudStatusUI('syncing');
@@ -12958,6 +13039,7 @@ body.printing-voucher{background:#fff !important}
 
 // Initialize on DOM Ready
         window.addEventListener('DOMContentLoaded', () => {
+            try { installReadOnlyGuards(); } catch (e) { console.error('read-only guards:', e); }
             initTheme();
             initLanguage();
             syncCurrentUserUI();
