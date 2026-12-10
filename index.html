@@ -6103,11 +6103,8 @@ body.printing-voucher{background:#fff !important}
         function recalculateTotals() {
             let s = 0, p = 0;
             state.bookings.forEach(b => {
-                let rate = 1.0;
-                if (state.currencies) {
-                    const c = state.currencies.find(cur => cur.symbol === b.currency || cur.code === b.currency);
-                    if (c && c.rate) rate = c.rate;
-                }
+                // سعر الصرف المجمّد على الحجز نفسه — مش السعر الحالي في جدول العملات
+                const rate = bookingFxRate(b);
                 s += ((Number(b.sell) || 0) * rate);
                 p += (bookingProfit(b) * rate);
             });
