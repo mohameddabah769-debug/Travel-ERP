@@ -1,0 +1,74 @@
+name: Supabase keep-alive
+
+# One real database read a day so the Free-plan project never looks inactive
+# and never gets paused. Uses the same public key the app ships with in
+# index.html, so there is no secret to store or rotate.
+
+on:
+  schedule:
+    - cron: "17 4 * * *" # daily, 04:17 UTC = 06:17 Cairo
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: supabase-keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Read one row from the database
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query the database
+        run: |
+          set -u
+          URL="https://tblvnfpwwxuolyckkzub.supabase.co"
+          KEY="sb_publishable_TvL3f6YwQypUOOL9I-DjBA_TEyqzxZH"
+          BODY=$(mktemp)
+          CODE=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors \
+            -o "$BODY" -w '%{http_code}' \
+            "$URL/rest/v1/keepalive?select=pinged_at&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "HTTP status: $CODE"
+          echo "Response body:"
+          cat "$BODY"
+          echo
+          if [ "$CODE" = "540" ]; then
+            echo "::error::Project is paused (HTTP 540). Restore it from the Supabase dashboard."
+            exit 1
+          fi
+          if [ "$CODE" != "200" ]; then
+            echo "::error::Keep-alive query failed with HTTP $CODE"
+            exit 1
+          fi
+          echo "OK: database answered and returned a row."
+
+      # GitHub turns off scheduled workflows in a public repo after 60 days
+      # without repository activity. This refreshes the repo only when it has
+      # been quiet for 45 days, so the schedule keeps running with nobody
+      # touching the repository by hand.
+      - name: Keep the schedule from being auto-disabled
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Refresh repository activity if the repo has gone quiet
+        run: |
+          set -u
+          last=$(git log -1 --format=%ct)
+          now=$(date +%s)
+          days=$(( (now - last) / 86400 ))
+          echo "Last commit was $days day(s) ago."
+          if [ "$days" -lt 45 ]; then
+            echo "Recent activity in the repo, nothing to do."
+            exit 0
+          fi
+          mkdir -p .github
+          date -u +%Y-%m-%dT%H:%M:%SZ > .github/keepalive-stamp.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/keepalive-stamp.txt
+          git commit -m "chore: refresh repo activity so the keep-alive schedule stays enabled"
+          git push
