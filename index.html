@@ -4674,6 +4674,13 @@ body.printing-voucher{background:#fff !important}
             const r = c ? Number(c.rate) : NaN;
             return (isFinite(r) && r > 0) ? r : 1;
         }
+        // سعر الصرف المجمّد على الحجز: بيتسجل مرة واحدة وقت الحفظ وبيفضل ثابت مع الحجز.
+        // تحديث جدول أسعار الصرف بعد كده مش بيغيّر معادل الجنيه لحجز قديم — التقارير والأرباح بتستخدم المخزّن.
+        function bookingFxRate(b) {
+            const r = b ? Number(b.fxRate) : NaN;
+            if (isFinite(r) && r > 0) return r;
+            return fxRateOf((b && b.currency) || 'ج.م') || 1;
+        }
         function accountByName(name) {
             return (state.cashDrawers || []).find(d => d.name === name)
                 || (state.bankAccounts || []).find(b => b.name === name)
@@ -4915,7 +4922,7 @@ body.printing-voucher{background:#fff !important}
                 // كل الأرقام بتحوّل لمعادل الجنيه المصري — نفس طريقة لوحة المؤشرات
                 let totalS = 0, totalP = 0, totalProf = 0;
                 (state.bookings || []).forEach(b => {
-                    const rate = fxRateOf(b.currency || 'ج.م') || 1;
+                    const rate = bookingFxRate(b);
                     totalS += (Number(b.sell) || 0) * rate;
                     totalP += (Number(b.paid) || 0) * rate;
                     totalProf += bookingProfit(b) * rate;
@@ -5622,6 +5629,7 @@ body.printing-voucher{background:#fff !important}
                 cost: costFinal,
                 paid: paid,
                 currency: cur,
+                fxRate: fxRateOf(cur) || 1,
                 profit: profit,
                 receiptAccount: receiptAccount || '',
                 tax: taxBreakdown(sell),
@@ -5708,7 +5716,7 @@ body.printing-voucher{background:#fff !important}
             const p = bookingParty(b.client, true, { phone: b.clientPhone, currency: b.currency, service: b.service });
             if (!p) return;
             const rec = p.rec;
-            const rate = fxRateOf(b.currency || 'ج.م') || 1;
+            const rate = bookingFxRate(b);
             const sell = Number(b.sell) || 0;
             const paid = Number(paidAmount) || 0;
             rec.sales = Number(rec.sales || 0) + (sell * rate);
@@ -5744,13 +5752,13 @@ body.printing-voucher{background:#fff !important}
             b.partyType = p.partyType;
         }
         // تعديل حجز: بنحرّك حساب العميل بالفرق بس (سعر أو مسدد) عشان مايتضاعفش
-        function adjustBookingParty(b, oldSell, oldPaid, oldCur) {
+        function adjustBookingParty(b, oldSell, oldPaid, oldCur, oldFxRate) {
             if (!b || b.cancel || b.tripStatus === 'ملغي') return;
             const p = bookingParty(b.client, false);
             if (!p) return;
             const rec = p.rec;
-            const newRate = fxRateOf(b.currency || 'ج.م') || 1;
-            const oldRate = fxRateOf(oldCur || b.currency || 'ج.م') || 1;
+            const newRate = bookingFxRate(b);
+            const oldRate = (oldCur === (b.currency || 'ج.م')) ? newRate : (Number(oldFxRate) > 0 ? Number(oldFxRate) : (fxRateOf(oldCur || b.currency || 'ج.م') || 1));
             const dSell = ((Number(b.sell) || 0) * newRate) - ((Number(oldSell) || 0) * oldRate);
             const dPaid = ((Number(b.paid) || 0) * newRate) - ((Number(oldPaid) || 0) * oldRate);
             if (Math.abs(dSell) < 0.005 && Math.abs(dPaid) < 0.005) return;
@@ -5783,7 +5791,7 @@ body.printing-voucher{background:#fff !important}
             const p = bookingParty(b.client, false);
             if (!p) return;
             const rec = p.rec;
-            const rate = fxRateOf(b.currency || 'ج.م') || 1;
+            const rate = bookingFxRate(b);
             const cleared = Number(b.cancel.clearedDue || 0);
             if (!(cleared > 0)) return;
             rec.due = Math.max(0, Number(rec.due || 0) - (cleared * rate));
@@ -6653,6 +6661,7 @@ body.printing-voucher{background:#fff !important}
             const oldSell = Number(b.sell || 0);
             const oldPaid = Number(b.paid || 0);
             const oldCur = b.currency || 'ج.م';
+            const oldFxRate = bookingFxRate(b);
 
             b.client = document.getElementById('ebClient').value.trim();
             b.clientPhone = document.getElementById('ebClientPhone').value.trim();
@@ -6682,6 +6691,8 @@ body.printing-voucher{background:#fff !important}
             }
             b.paid = convMoney(typedPaid);
             b.currency = newCur;
+            // العملة اتغيرت → السعر المجمّد بيتحدث لعملة الحجز الجديدة، وإلا السعر الأصلي بيفضل ثابت
+            if (newCur !== oldCur || !(Number(b.fxRate) > 0)) b.fxRate = fxRateOf(newCur) || 1;
 
             // تعديل المبلغ المسدد أو العملة لازم يتحرك على الخزينة/البنك ويتصلح معاه سند القبض
             const newPaid = Number(b.paid || 0);
@@ -6720,7 +6731,7 @@ body.printing-voucher{background:#fff !important}
             b.tax = taxBreakdown(Number(b.sell || 0));
 
             // أي تعديل في السعر أو المسدد بيتحرك على حساب العميل بنفس الفرق
-            adjustBookingParty(b, oldSell, oldPaid, oldCur);
+            adjustBookingParty(b, oldSell, oldPaid, oldCur, oldFxRate);
 
             saveStateToLocalStorage();
             renderTables();
@@ -7044,7 +7055,7 @@ body.printing-voucher{background:#fff !important}
             const p = bookingParty(b.client, false);
             if (!p) return;
             const rec = p.rec;
-            const rate = fxRateOf(b.currency || 'ج.م') || 1;
+            const rate = bookingFxRate(b);
             const sell = Number(b.sell) || 0;
             const paid = Number(b.paid) || 0;
             if (sell <= 0 && paid <= 0) return;
@@ -7083,7 +7094,7 @@ body.printing-voucher{background:#fff !important}
                     state.vouchers = state.vouchers.filter(x => x.id !== _v.id);
                 } else if (b.receiptAccount && _paid > 0) {
                     const accCur = accountCurrency(b.receiptAccount) || b.currency || 'ج.م';
-                    const amtInAcc = (b.currency && b.currency !== accCur) ? (_paid * fxRateOf(b.currency)) / fxRateOf(accCur) : _paid;
+                    const amtInAcc = (b.currency && b.currency !== accCur) ? (_paid * bookingFxRate(b)) / fxRateOf(accCur) : _paid;
                     applyExpenseBalanceDelta(b.receiptAccount, -amtInAcc);
                 }
                 markDeleted('bookings', bId);
@@ -8061,8 +8072,8 @@ body.printing-voucher{background:#fff !important}
             if (crEl) {
                 let cash = 0, credit = 0;
                 (state.bookings || []).forEach(b => {
-                    const s = Number(b.sell || 0) * fxRateOf(b.currency);
-                    const p = Math.min(Number(b.paid || 0) * fxRateOf(b.currency), s);
+                    const s = Number(b.sell || 0) * bookingFxRate(b);
+                    const p = Math.min(Number(b.paid || 0) * bookingFxRate(b), s);
                     cash += p;
                     credit += Math.max(0, s - p);
                 });
@@ -8078,9 +8089,9 @@ body.printing-voucher{background:#fff !important}
             if (dmEl) {
                 let mSell = 0, mProf = 0;
                 (state.bookings || []).forEach(b => {
-                    const sv = Number(b.sell || 0) * fxRateOf(b.currency);
+                    const sv = Number(b.sell || 0) * bookingFxRate(b);
                     mSell += sv;
-                    mProf += bookingProfit(b) * fxRateOf(b.currency);
+                    mProf += bookingProfit(b) * bookingFxRate(b);
                 });
                 dmEl.innerText = mSell > 0
                     ? (isEn ? 'Average profit margin ' : 'متوسط هامش الربح ') + Math.round((mProf / mSell) * 1000) / 10 + '%'
@@ -8681,6 +8692,7 @@ body.printing-voucher{background:#fff !important}
                 sell: sellPrice,
                 cost: netCost,
                 currency: ticket.cur || 'ج.م',
+                fxRate: fxRateOf(ticket.cur || 'ج.م') || 1,
                 profit: profit,
                 createdBy: (state.user && state.user.name) || ''
             });
@@ -9688,8 +9700,8 @@ body.printing-voucher{background:#fff !important}
             if (b && b.at) { const d = new Date(b.at); if (!isNaN(d.getTime())) return d.getHours(); }
             return null;
         }
-        function repSales(b) { return Number(b.sell || 0) * fxRateOf(b.currency); }
-        function repProfit(b) { return bookingProfit(b) * fxRateOf(b.currency); }
+        function repSales(b) { return Number(b.sell || 0) * bookingFxRate(b); }
+        function repProfit(b) { return bookingProfit(b) * bookingFxRate(b); }
         function repCard(label, value, sub, cls) {
             return '<div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">' +
                 '<div class="text-xs font-bold text-slate-500 mb-2">' + label + '</div>' +
@@ -10000,8 +10012,8 @@ body.printing-voucher{background:#fff !important}
             let totalSales = 0;
             let totalProfit = 0;
             (state.bookings || []).forEach(b => {
-                totalSales += Number(b.sell || 0) * fxRateOf(b.currency);
-                totalProfit += bookingProfit(b) * fxRateOf(b.currency);
+                totalSales += Number(b.sell || 0) * bookingFxRate(b);
+                totalProfit += bookingProfit(b) * bookingFxRate(b);
             });
             const bCount = (state.bookings || []).length;
             const roundSales = Math.round(totalSales);
@@ -11170,7 +11182,7 @@ body.printing-voucher{background:#fff !important}
 
             let flightProf = 0, umrahProf = 0, hotelProf = 0;
             (state.bookings || []).forEach(b => {
-                const p = bookingProfit(b) * fxRateOf(b.currency);
+                const p = bookingProfit(b) * bookingFxRate(b);
                 const s = (b.service || '').toLowerCase();
                 if (s.includes('طيران') || s.includes('تذكرة')) flightProf += p;
                 else if (s.includes('عمرة') || s.includes('حج')) umrahProf += p;
@@ -11895,7 +11907,7 @@ body.printing-voucher{background:#fff !important}
             
             let sumBookSell = 0, sumBookCost = 0, sumBookProfit = 0;
             (state.bookings || []).forEach((b, idx) => {
-                const _r = fxRateOf(b.currency || 'ج.م') || 1;
+                const _r = bookingFxRate(b);
                 sumBookSell += Number(b.sell || 0) * _r;
                 sumBookCost += Number(b.cost || 0) * _r;
                 sumBookProfit += bookingProfit(b) * _r;
@@ -12029,7 +12041,7 @@ body.printing-voucher{background:#fff !important}
                 const paidNum = Number(b.paid || 0);
                 const remNum = bookingRemaining(b);
                 const profitNum = bookingProfit(b);
-                const rate = fxRateOf(b.currency || 'ج.م') || 1;
+                const rate = bookingFxRate(b);
 
                 sumSell += sellNum * rate;
                 sumCost += costNum * rate;
