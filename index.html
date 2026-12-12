@@ -3310,6 +3310,7 @@ body.printing-voucher{background:#fff !important}
                     <div>
                         <div class="text-xs font-bold text-amber-800">إجمالي المديونيات المستحقة للشركة طرف العملاء</div>
                         <div class="text-2xl font-black text-amber-700" id="debtsModalTotalAmount">0 ج.م</div>
+                        <div class="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1 hidden" id="debtsModalSuppliersTotal">مستحق للموردين: <span class="font-black text-amber-800 dark:text-amber-300">0 ج.م</span></div>
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -9801,6 +9802,57 @@ body.printing-voucher{background:#fff !important}
                         </td>
                     </tr>
                 `;
+            }
+
+            // 3. مستحق للموردين (شركات الطيران والموردين) — منفصل تماماً عن مديونيات العملاء
+            normalizeSuppliers();
+            const supRows = (state.suppliers || []).filter(s => supNum(s.due) > 0);
+            const supTotalEl = document.getElementById('debtsModalSuppliersTotal');
+            if (supRows.length) {
+                if (count === 0) tbody.innerHTML = '';
+                const supSep = document.createElement('tr');
+                supSep.innerHTML = '<td colspan="6" class="p-2.5 bg-slate-100 dark:bg-slate-800 font-black text-slate-700 dark:text-slate-200 text-[11px]">مستحق للموردين (شركات الطيران والخدمات) — منفصل عن مديونيات العملاء</td>';
+                tbody.appendChild(supSep);
+                const supTotals = {};
+                supRows.forEach(sup => {
+                    const sCur = sup.cur || 'ج.م';
+                    const sDue = supNum(sup.due);
+                    supTotals[sCur] = (supTotals[sCur] || 0) + sDue;
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-amber-50/40 dark:hover:bg-amber-950/20 transition font-medium border-b border-slate-100 dark:border-slate-800 text-slate-800 dark:text-slate-200';
+                    tr.innerHTML = `
+                        <td class="p-3.5">
+                            <div class="font-extrabold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-1.5">
+                                <span class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-black px-1.5 py-0.5 rounded">مورد</span>
+                                <span>${sup.name}</span>
+                            </div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">${sup.type || 'مورد'} • ${sCur}</div>
+                        </td>
+                        <td class="p-3.5 font-mono font-bold text-slate-700 dark:text-slate-300">${sCur}</td>
+                        <td class="p-3.5 font-bold text-slate-600 dark:text-slate-400">${supNum(sup.total).toLocaleString()} ${sCur}</td>
+                        <td class="p-3.5 font-bold text-emerald-600 dark:text-emerald-400">${supNum(sup.paid).toLocaleString()} ${sCur}</td>
+                        <td class="p-3.5">
+                            <span class="inline-block bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-black px-3 py-1 rounded-xl text-sm border border-amber-300 dark:border-amber-800">
+                                ${sDue.toLocaleString()} ${sCur}
+                            </span>
+                        </td>
+                        <td class="p-3.5 text-center">
+                            <button onclick="closeDebtsModal(); openCurrentAccountLedger('SUPPLIER', '${String(sup.name || '').replace(/'/g, "\\'")}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer inline-flex items-center gap-1" title="كشف الحساب الجاري للمورد">
+                                <i class="fa-solid fa-file-invoice-dollar text-[10px]"></i>
+                                <span>كشف الحساب</span>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                if (supTotalEl) {
+                    const supTxt = Object.keys(supTotals).map(c => supTotals[c].toLocaleString() + ' ' + c).join(' + ');
+                    const supSpan = supTotalEl.querySelector('span');
+                    if (supSpan) supSpan.innerText = supTxt;
+                    supTotalEl.classList.remove('hidden');
+                }
+            } else if (supTotalEl) {
+                supTotalEl.classList.add('hidden');
             }
 
             const badge = document.getElementById('debtsModalCountBadge');
