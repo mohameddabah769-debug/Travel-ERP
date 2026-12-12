@@ -12825,7 +12825,7 @@ body.printing-voucher{background:#fff !important}
                         showAuthMessage('fpMsg', fpText('حصلت مشكلة وإحنا بنبعت الرسالة. جرب تاني بعد شوية.', 'Something went wrong while sending. Try again in a bit.'), 'err');
                     }
                 } else {
-                    showAuthMessage('fpMsg', fpText('شوف إيميلك — بعتنالك لينك تغيّر منه الباسورد. لو مش لاقيه بص في الـ Spam.', 'Check your inbox — we sent you a link to change your password. If it is not there, check Spam.'), 'ok');
+                    showAuthMessage('fpMsg', fpText('لو الإيميل ده مسجل عندنا، هتلاقي رسالة فيها لينك تغيير الباسورد. بص في الـ Spam كمان.', 'If this email is registered with us, you will get a message with a password reset link. Check Spam too.'), 'ok');
                     if (emailEl) emailEl.value = '';
                 }
             } catch (err) {
