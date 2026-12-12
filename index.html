@@ -3722,6 +3722,10 @@ body.printing-voucher{background:#fff !important}
                     </div>
                 </div>
 
+                <div id="stfOwnerNote" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">
+                    <i class="fa-solid fa-crown"></i> ده حساب مالك النظام — حذفه ممنوع من السيرفر نفسه.
+                </div>
+
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">سندات الصرف والقبض</label>
@@ -4934,7 +4938,43 @@ body.printing-voucher{background:#fff !important}
             }
         }
 
-        function navTo(viewId) {
+        // 🔁 استرجاع آخر شاشة وموضع التمرير بعد الريفريش. مش بنخزن أي بيانات دخول أو كلمات مرور —
+        // الجلسة نفسها في sessionStorage وبتفضل شغالة بعد الريفريش، والصلاحيات بتتحقق زي كل مرة.
+        const LAST_VIEW_KEY = 'alharamain_last_view';
+        const SCROLL_KEY = function (v) { return 'alharamain_scroll_' + v; };
+        let currentViewId = null;
+        function activeViewId() {
+            const a = document.querySelector('.section-view.active');
+            return a ? (a.id || '').replace('view-', '') : null;
+        }
+        function rememberScroll() {
+            const v = currentViewId || activeViewId();
+            if (!v) return;
+            try { localStorage.setItem(SCROLL_KEY(v), String(Math.round(window.pageYOffset || document.documentElement.scrollTop || 0))); } catch (e) {}
+        }
+        function restoreLastView() {
+            let v = null, y = 0;
+            try {
+                v = localStorage.getItem(LAST_VIEW_KEY);
+                if (v) y = parseInt(localStorage.getItem(SCROLL_KEY(v)) || '0', 10) || 0;
+            } catch (e) {}
+            if (!v || !canView(v)) return;
+            navTo(v, true);
+            if (y > 0) {
+                const go = function () { window.scrollTo({ top: y, behavior: 'auto' }); };
+                setTimeout(go, 80);
+                setTimeout(go, 450);
+            }
+        }
+        if (!window.__scrollMemoHook) {
+            window.__scrollMemoHook = true;
+            window.addEventListener('scroll', function () {
+                clearTimeout(window.__scrollMemoT);
+                window.__scrollMemoT = setTimeout(rememberScroll, 150);
+            }, { passive: true });
+        }
+
+        function navTo(viewId, keepScroll) {
             if (!canView(viewId)) {
                 alert('🔒 الشاشة دي مش ضمن صلاحياتك. كلّم مدير النظام لو محتاجها.');
                 return;
@@ -4957,8 +4997,15 @@ body.printing-voucher{background:#fff !important}
                 renderExpensesTable();
             }
 
+            currentViewId = viewId;
+            if (!window.__sessionStarting) {
+                try {
+                    localStorage.setItem(LAST_VIEW_KEY, viewId);
+                    if (!keepScroll) localStorage.setItem(SCROLL_KEY(viewId), '0');
+                } catch (e) {}
+            }
             if (typeof closeMobileSidebar === 'function') closeMobileSidebar();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (!keepScroll) window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function toggleMobileSidebar() {
@@ -11511,6 +11558,23 @@ body.printing-voucher{background:#fff !important}
             return Object.assign({}, d, c);
         }
         function isPermsOwner() { return !myProfile || myProfile.role === 'admin'; }
+
+        // 👑 مالك النظام: الصفة متخزنة في قاعدة البيانات (profiles.is_owner)، والسيرفر نفسه بيمنع حذف الحساب
+        let ownerUsernames = [];
+        async function loadOwnerFlags() {
+            ownerUsernames = [];
+            try {
+                if (!sb || !myProfile) return;
+                const { data } = await sb.from('profiles').select('username,is_owner').eq('tenant_id', myProfile.tenant_id).eq('is_owner', true);
+                ownerUsernames = (data || []).map(r => String(r.username || '').toLowerCase()).filter(Boolean);
+            } catch (e) { console.error(e); }
+        }
+        function isOwnerStaff(s) {
+            if (!s) return false;
+            if (s.owner === true) return true;
+            const u = String(s.username || '').toLowerCase();
+            return !!u && ownerUsernames.indexOf(u) !== -1;
+        }
         function staffPermsForRole(role) {
             const p = rolePerms(role);
             const bookingText = p.booking === 'air' ? '✓ طيران فقط'
@@ -11607,6 +11671,7 @@ body.printing-voucher{background:#fff !important}
                                     <div>
                                         <div class="font-extrabold text-slate-900">${s.name}</div>
                                         <div class="text-[10px] text-slate-400 font-mono">ID: #STF-${idx + 1}</div>
+                                        ${isOwnerStaff(s) ? `<span class="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 text-amber-800 border border-amber-300"><i class="fa-solid fa-crown"></i> ${isEn ? 'System owner — protected' : 'مالك النظام — محمي من الحذف'}</span>` : ''}
                                     </div>
                                 </div>
                             </td>
@@ -11636,9 +11701,11 @@ body.printing-voucher{background:#fff !important}
                                     <button onclick="openManageStaffModal(${idx})" class="p-1.5 text-slate-500 hover:text-gold-600 rounded-lg hover:bg-slate-100 cursor-pointer transition" title="${isEn ? 'Edit Staff' : 'تعديل الموظف والصلاحيات'}">
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
-                                    <button onclick="deleteStaff(${idx})" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-slate-100 cursor-pointer transition" title="${isEn ? 'Delete Staff' : 'حذف الموظف'}">
+                                    ${isOwnerStaff(s)
+                                        ? `<span class="p-1.5 text-amber-500 cursor-not-allowed" title="${isEn ? 'System owner — deletion is blocked on the server' : 'مالك النظام — الحذف ممنوع من السيرفر'}"><i class="fa-solid fa-lock"></i></span>`
+                                        : `<button onclick="deleteStaff(${idx})" class="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-slate-100 cursor-pointer transition" title="${isEn ? 'Delete Staff' : 'حذف الموظف'}">
                                         <i class="fa-solid fa-trash-can"></i>
-                                    </button>
+                                    </button>`}
                                 </div>
                             </td>
                         </tr>
@@ -11667,9 +11734,14 @@ body.printing-voucher{background:#fff !important}
                 document.getElementById('stfVoucherPerm').value = s.voucherPerm;
                 document.getElementById('stfStatus').value = s.status || 'نشط';
                 title.innerHTML = '<i class="fa-solid fa-user-pen text-gold-600"></i> <span>تعديل بيانات الموظف والصلاحيات</span>';
+                const ownerRow = isOwnerStaff(s);
+                const ownerNote = document.getElementById('stfOwnerNote');
+                if (ownerNote) ownerNote.classList.toggle('hidden', !ownerRow);
             } else {
                 document.getElementById('stfIndex').value = '';
                 document.getElementById('stfStatus').value = 'نشط';
+                const newOwnerNote = document.getElementById('stfOwnerNote');
+                if (newOwnerNote) newOwnerNote.classList.add('hidden');
                 title.innerHTML = '<i class="fa-solid fa-user-plus text-gold-600"></i> <span>إضافة موظف جديد وتحديد صلاحياته</span>';
             }
             syncStaffPermsFromRole();
@@ -11732,6 +11804,7 @@ body.printing-voucher{background:#fff !important}
                 voucherPerm,
                 status
             };
+            if (idx !== '' && state.staff[idx] && state.staff[idx].owner) staffObj.owner = true;
 
             if (isPermsOwner()) {
                 saveRolePerms(role, {
@@ -11768,6 +11841,10 @@ body.printing-voucher{background:#fff !important}
         function deleteStaff(idx) {
             const s = state.staff[idx];
             if (!s) return;
+            if (isOwnerStaff(s)) {
+                alert('حساب مالك النظام محمي — لا يمكن حذفه. الحماية مفعّلة من السيرفر نفسه، مش من الشاشة بس.');
+                return;
+            }
             if (state.staff.length <= 1) {
                 alert('لا يمكن حذف الموظف الوحيد في النظام للحفاظ على أمان وصلاحيات الإدارة.');
                 return;
@@ -13310,10 +13387,12 @@ body.printing-voucher{background:#fff !important}
         }
 
         async function startSession(session) {
+            window.__sessionStarting = true;
             authSession = session;
             const { data: prof, error } = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
             if (error || !prof || !prof.active) return false;
             myProfile = prof;
+            await loadOwnerFlags();
             await loadRolePerms();
             state.clients = [];
             let got;
@@ -13339,6 +13418,8 @@ body.printing-voucher{background:#fff !important}
                     else { applyKeyPayload(row.key, row.payload); lastSynced[row.key] = JSON.stringify(buildKeyPayload(row.key)); }
                     refreshAfterRemote();
                 }).subscribe();
+            restoreLastView();
+            window.__sessionStarting = false;
             return true;
         }
 
