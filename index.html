@@ -7595,9 +7595,13 @@ body.printing-voucher{background:#fff !important}
                 const sel = document.getElementById(id);
                 if (!sel) return;
                 const curVal = sel.value;
-                sel.innerHTML = state.currencies.map(c => `
-                    <option value="${c.symbol}">${c.flag} ${c.name} (${c.symbol} - ${c.code}) [${c.rate} ج.م]</option>
-                `).join('');
+                sel.innerHTML = state.currencies.map(c => {
+                    // اسم العملة ممكن يكون فيه الكود أصلاً (دينار كويتي (KWD)) — مش بنكرره
+                    const _nm = String(c.name || '').trim();
+                    const _code = String(c.code || '').trim();
+                    const _tail = (_code && _nm.indexOf('(' + _code + ')') === -1) ? ' (' + _code + ')' : '';
+                    return `<option value="${c.symbol}">${c.flag || ''} ${_nm}${_tail} [${c.rate} ج.م]</option>`;
+                }).join('');
                 if (curVal) {
                     if (state.currencies.some(c => c.symbol === curVal || c.code === curVal)) {
                         sel.value = curVal;
