@@ -4987,8 +4987,10 @@ body.printing-voucher{background:#fff !important}
 
         // 🔁 استرجاع آخر شاشة وموضع التمرير بعد الريفريش. مش بنخزن أي بيانات دخول أو كلمات مرور —
         // الجلسة نفسها في sessionStorage وبتفضل شغالة بعد الريفريش، والصلاحيات بتتحقق زي كل مرة.
-        const LAST_VIEW_KEY = 'alharamain_last_view';
-        const SCROLL_KEY = function (v) { return 'alharamain_scroll_' + v; };
+        // مفاتيح باسم مختلف عن alharamain_ لأن التطبيق بيمسح كل مفاتيح alharamain_ مع كل تحميل للصفحة
+        const VIEW_NS = function () { return 'erpui_' + (((myProfile && myProfile.username) || 'anon') + '').toLowerCase(); };
+        const LAST_VIEW_KEY = function () { return VIEW_NS() + '_last_view'; };
+        const SCROLL_KEY = function (v) { return VIEW_NS() + '_scroll_' + v; };
         let currentViewId = null;
         function activeViewId() {
             const a = document.querySelector('.section-view.active');
@@ -5002,7 +5004,7 @@ body.printing-voucher{background:#fff !important}
         function restoreLastView() {
             let v = null, y = 0;
             try {
-                v = localStorage.getItem(LAST_VIEW_KEY);
+                v = localStorage.getItem(LAST_VIEW_KEY());
                 if (v) y = parseInt(localStorage.getItem(SCROLL_KEY(v)) || '0', 10) || 0;
             } catch (e) {}
             if (!v || !canView(v)) return;
@@ -5051,7 +5053,7 @@ body.printing-voucher{background:#fff !important}
             currentViewId = viewId;
             if (!window.__sessionStarting) {
                 try {
-                    localStorage.setItem(LAST_VIEW_KEY, viewId);
+                    localStorage.setItem(LAST_VIEW_KEY(), viewId);
                     if (!keepScroll) localStorage.setItem(SCROLL_KEY(viewId), '0');
                 } catch (e) {}
             }
@@ -5658,6 +5660,7 @@ body.printing-voucher{background:#fff !important}
                 try {
                     Object.keys(localStorage).forEach(k => {
                         if (k.indexOf('alharamain_') === 0 && ['alharamain_theme','alharamain_lang','alharamain_last_username'].indexOf(k) === -1) localStorage.removeItem(k);
+                        if (k.indexOf('erpui_') === 0) localStorage.removeItem(k);
                     });
                     localStorage.removeItem('sanad_enterprise_user');
                 } catch (e) {}
