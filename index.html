@@ -2562,6 +2562,13 @@ body.printing-voucher{background:#fff !important}
                                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1" data-i18n="json_restore_desc">
                                         رفع واستيراد ملف JSON احتياطي سابق لاسترجاع كافة السجلات والحسابات بضغطة زر واحدة.
                                     </p>
+                                    <div class="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-[11px] font-bold text-amber-900 dark:text-amber-200 leading-relaxed">
+                                        <div class="flex items-center gap-1.5 mb-1">
+                                            <i class="fa-solid fa-triangle-exclamation"></i>
+                                            <span data-i18n="restore_warn_title">اقرأ قبل الاستعادة:</span>
+                                        </div>
+                                        <span data-i18n="restore_warn_body">الاستعادة الآمنة بملف JSON فقط. ملف Excel (CSV) للعرض والمراجعة: بيرجّع الحجوزات بأرقام جديدة، فربط السندات والتحصيلات بالحجوزات بيتقطع.</span>
+                                    </div>
                                 </div>
                                 <div>
                                     <input type="file" id="jsonBackupFileInput" accept=".json,.csv" class="hidden" onchange="handleImportBackup(event)">
@@ -9299,6 +9306,8 @@ body.printing-voucher{background:#fff !important}
                 topbar_backup_reset: 'النسخ والتصفير',
                 btn_export_bookings_excel: 'تصدير إكسل',
                 nav_umrah: 'برامج العمرة والحج',
+                restore_warn_title: 'اقرأ قبل الاستعادة:',
+                restore_warn_body: 'الاستعادة الآمنة بملف JSON فقط. ملف Excel (CSV) للعرض والمراجعة: بيرجّع الحجوزات بأرقام جديدة، فربط السندات والتحصيلات بالحجوزات بيتقطع.',
                 mob_nav_home: 'الرئيسية',
                 mob_nav_bookings: 'الحجوزات',
                 mob_nav_expenses: 'المصروفات',
@@ -9644,6 +9653,8 @@ body.printing-voucher{background:#fff !important}
                 topbar_backup_reset: 'Backup & Reset',
                 btn_export_bookings_excel: 'Export Excel',
                 nav_umrah: 'Umrah & Hajj Programs',
+                restore_warn_title: 'Read before restoring:',
+                restore_warn_body: 'Only a JSON file gives a safe restore. The Excel (CSV) file is for viewing and review: it re-creates bookings with new numbers, so voucher and collection links to bookings are lost.',
                 mob_nav_home: 'Home',
                 mob_nav_bookings: 'Bookings',
                 mob_nav_expenses: 'Expenses',
@@ -12371,7 +12382,7 @@ body.printing-voucher{background:#fff !important}
             (state.suppliers || []).forEach((s, idx) => {
                 const sDue = Number(s.due !== undefined ? s.due : (s.balance || 0));
                 sumSupDue += sDue;
-                csv += `"${idx + 1}",${escapeCsv(s.code || ('SUP-' + (idx+1)))},${escapeCsv(s.name)},${escapeCsv(s.service || s.category || '')},${escapeCsv(s.phone)},"${sDue}",${escapeCsv(s.cur || s.currency || 'ج.م')}\n`;
+                csv += `"${idx + 1}",${escapeCsv(s.code || ('SUP-' + (idx+1)))},${escapeCsv(s.name)},${escapeCsv(s.type || s.service || s.category || '')},${escapeCsv(s.phone)},"${sDue}",${escapeCsv(s.cur || s.currency || 'ج.م')}\n`;
             });
             csv += isEn ? `"TOTALS (${(state.suppliers||[]).length} Suppliers)","","","","","${sumSupDue}",""\n\n`
                         : `"المجموع والإجمالي (${(state.suppliers||[]).length} مورد)","","","","","${sumSupDue}",""\n\n`;
@@ -12771,6 +12782,7 @@ body.printing-voucher{background:#fff !important}
                         name: cols[2] || '',
                         service: cols[3] || '',
                         category: cols[3] || '',
+                        type: cols[3] || '',
                         phone: cols[4] || '',
                         due: parseFloat(cols[5]) || 0,
                         balance: parseFloat(cols[5]) || 0,
