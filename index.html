@@ -1695,63 +1695,21 @@ body.printing-voucher{background:#fff !important}
                             <i class="fa-solid fa-vault text-gold-600"></i>
                             <span data-i18n="treasury_view_title">إدارة الخزائن وتعدد العملات وفروق سعر الصرف</span>
                         </h3>
-                        <p class="text-xs text-slate-500 mt-0.5" data-i18n="treasury_view_desc">خزائن الجنيه والريال والدولار مع إعادة التقييم اللحظي للأرصدة واحتساب فروق الصرف</p>
+                        <p class="text-xs text-slate-500 mt-0.5" data-i18n="treasury_view_desc">خزائن كل العملات مع إعادة التقييم اللحظي للأرصدة واحتساب فروق الصرف</p>
                     </div>
 
-                    <!-- 3 Vaults -->
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <!-- كارت الإجمالي + كارت لكل عملة موجودة فعلاً في الخزائن (بيتبني من البيانات، مش قائمة ثابتة) -->
+                    <div class="grid grid-cols-1 gap-4 mb-6">
                         <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40">
                             <div class="flex justify-between items-center text-xs font-bold text-emerald-800">
                                 <span>إجمالي أرصدة الخزائن (معادل ج.م)</span>
-                                <span class="text-lg">🇪🇬</span>
+                                <span class="text-lg">🏦</span>
                             </div>
                             <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgp">0 ج.م</h4>
                             <p class="text-[11px] text-slate-500 mt-1">مجموع كل الخزائن محوّل بسعر صرف عملتها (مش رصيد الخزينة المصرية لوحدها)</p>
                         </div>
-                        <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50">
-                            <div class="flex justify-between items-center text-xs font-bold text-slate-700">
-                                <span>خزائن الجنيه المصري</span>
-                                <span class="text-lg">💵</span>
-                            </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgpCash">0 ج.م</h4>
-                            <div class="text-[11px] text-slate-500 mt-1 font-semibold" id="vaultEgpList">—</div>
-                        </div>
-                        <div class="p-5 rounded-2xl border border-amber-200 bg-amber-50/40">
-                            <div class="flex justify-between items-center text-xs font-bold text-amber-800">
-                                <span>خزينة الريال السعودي (عمرة وحج)</span>
-                                <span class="text-lg">🇸🇦</span>
-                            </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultSar">0 ر.س</h4>
-                            <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
-                                <span id="vaultSarRate">سعر الصرف: 13.20</span>
-                                <span class="text-emerald-700" id="vaultSarEgp">0 ج.م</span>
-                            </div>
-                        </div>
-                        <div class="p-5 rounded-2xl border border-blue-200 bg-blue-50/40">
-                            <div class="flex justify-between items-center text-xs font-bold text-blue-800">
-                                <span>خزينة الدولار الأمريكي (طيران دولي)</span>
-                                <span class="text-lg">🇺🇸</span>
-                            </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultUsd">0 $</h4>
-                            <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
-                                <span id="vaultUsdRate">سعر الصرف: 49.50</span>
-                                <span class="text-emerald-700" id="vaultUsdEgp">0 ج.م</span>
-                            </div>
-                        </div>
-                        <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40">
-                            <div class="flex justify-between items-center text-xs font-bold text-emerald-900">
-                                <span>خزينة الدينار الكويتي</span>
-                                <span class="text-lg">🇰🇼</span>
-                            </div>
-                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultKwd">0 د.ك</h4>
-                            <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
-                                <span id="vaultKwdRate">سعر الصرف: —</span>
-                                <span class="text-emerald-700" id="vaultKwdEgp">0 ج.م</span>
-                            </div>
-                        </div>
                     </div>
-                    <!-- خزائن باقي العملات: كارت لكل عملة موجودة فعلاً في الخزائن -->
-                    <div id="vaultFxCards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"></div>
+                    <div id="vaultCurrencyCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6"></div>
 
                 </div>
 
@@ -6499,19 +6457,28 @@ body.printing-voucher{background:#fff !important}
             if (countEl) countEl.innerText = isEn ? `${debtsCount} corporate & retail accounts with dues` : `${debtsCount} جهات وعملاء بأرصدة مدينة وأقساط`;
 
             // أرصدة الخزائن: كل عملة بتتحوّل بسعرها — مفيش عملة بتتجمّع كأنها جنيه
-            let totalSar = 0, totalUsd = 0, totalKwd = 0, totalEgp = 0;
-            const fxByCur = {};
+            // أرصدة الخزائن: كل عملة بتتحوّل بسعرها، والتجميع بيتعمل من الخزائن اللي موجودة فعلاً
+            const byCur = {};
+            let totalEgp = 0;
             (state.cashDrawers || []).forEach(cd => {
+                const rawCur = cd.cur || 'ج.م';
+                const code = String(currencyCodeOf(rawCur));
+                const rate = Number(fxRateOf(rawCur)) || 1;
                 const bal = Number(cd.bal || 0);
-                const code = currencyCodeOf(cd.cur || 'ج.م');
-                totalEgp += bal * (fxRateOf(cd.cur || 'ج.م') || 1);
-                if (code === 'SAR') totalSar += bal;
-                else if (code === 'USD') totalUsd += bal;
-                else if (code === 'KWD') totalKwd += bal;
-                else if (code !== 'EGP') {
-                    fxByCur[code] = fxByCur[code] || { cur: cd.cur || code, bal: 0 };
-                    fxByCur[code].bal += bal;
-                }
+                totalEgp += bal * rate;
+                const meta = (state.currencies || []).find(c => String(c.code) === code) || {};
+                const info = byCur[code] || (byCur[code] = {
+                    code: code,
+                    name: String(meta.name || rawCur),
+                    symbol: String(meta.symbol || rawCur),
+                    flag: String(meta.flag || '💱'),
+                    isBase: !!meta.isBase || code === 'EGP',
+                    rate: rate,
+                    bal: 0,
+                    drawers: []
+                });
+                info.bal += bal;
+                info.drawers.push(cd);
             });
 
             // كروت الخزائن بتتبني من الخزائن الحقيقية بأسمائها وأمينها وعملتها
@@ -6533,60 +6500,31 @@ body.printing-voucher{background:#fff !important}
                 }
             }
 
-            const sarCur = (state.currencies || []).find(c => c.code === 'SAR');
-            const usdCur = (state.currencies || []).find(c => c.code === 'USD');
-            const sarRate = sarCur ? Number(sarCur.rate || 13.20) : 13.20;
-            const usdRate = usdCur ? Number(usdCur.rate || 49.50) : 49.50;
-
-            const vSar = document.getElementById('vaultSar');
-            if (vSar) vSar.innerText = totalSar.toLocaleString() + ' ر.س';
-            const vSarRate = document.getElementById('vaultSarRate');
-            if (vSarRate) vSarRate.innerText = 'سعر الصرف: ' + sarRate.toFixed(2);
-            const vSarEgp = document.getElementById('vaultSarEgp');
-            if (vSarEgp) vSarEgp.innerText = Math.round(totalSar * sarRate).toLocaleString() + ' ج.م';
-
-            const vUsd = document.getElementById('vaultUsd');
-            if (vUsd) vUsd.innerText = totalUsd.toLocaleString() + ' $';
-            const vUsdRate = document.getElementById('vaultUsdRate');
-            if (vUsdRate) vUsdRate.innerText = 'سعر الصرف: ' + usdRate.toFixed(2);
-            const vUsdEgp = document.getElementById('vaultUsdEgp');
-            if (vUsdEgp) vUsdEgp.innerText = Math.round(totalUsd * usdRate).toLocaleString() + ' ج.م';
-
             const vEgp = document.getElementById('vaultEgp');
             if (vEgp) vEgp.innerText = Math.round(totalEgp).toLocaleString() + ' ج.م';
 
-            // الدينار الكويتي: الكارت بيقرأ سعره من شاشة العملات — مفيش رقم ثابت في الكود
-            const kwdCur = (state.currencies || []).find(c => c.code === 'KWD');
-            const kwdRate = kwdCur ? Number(kwdCur.rate) : NaN;
-            const vKwd = document.getElementById('vaultKwd');
-            if (vKwd) vKwd.innerText = totalKwd.toLocaleString() + ' د.ك';
-            const vKwdRate = document.getElementById('vaultKwdRate');
-            if (vKwdRate) vKwdRate.innerText = (isFinite(kwdRate) && kwdRate > 0) ? ('سعر الصرف: ' + kwdRate.toFixed(2)) : 'حدد سعر الصرف من شاشة العملات';
-            const vKwdEgp = document.getElementById('vaultKwdEgp');
-            if (vKwdEgp) vKwdEgp.innerText = (isFinite(kwdRate) && kwdRate > 0) ? (Math.round(totalKwd * kwdRate).toLocaleString() + ' ج.م') : '—';
-
-            // كارت لخزائن الجنيه نفسها (الرصيد الفعلي اللي في الدرج)
-            const egpDrawers = (state.cashDrawers || []).filter(d => currencyCodeOf(d.cur || 'ج.م') === 'EGP');
-            const egpCash = egpDrawers.reduce((a, d) => a + Number(d.bal || 0), 0);
-            const vEgpCash = document.getElementById('vaultEgpCash');
-            if (vEgpCash) vEgpCash.innerText = Math.round(egpCash).toLocaleString() + ' ج.م';
-            const vEgpList = document.getElementById('vaultEgpList');
-            if (vEgpList) vEgpList.innerText = egpDrawers.length
-                ? egpDrawers.map(d => String(d.name || '') + ': ' + Number(d.bal || 0).toLocaleString()).join(' • ')
-                : 'مفيش خزينة جنيه معرّفة';
-
-            const fxCardsEl = document.getElementById('vaultFxCards');
-            if (fxCardsEl) {
-                const codes = Object.keys(fxByCur);
-                fxCardsEl.innerHTML = codes.map(code => {
-                    const info = fxByCur[code];
-                    const rate = fxRateOf(info.cur) || 1;
-                    return '<div class="p-5 rounded-2xl border border-slate-200 bg-slate-50">'
-                        + '<div class="flex justify-between items-center text-xs font-bold text-slate-700"><span>خزينة ' + String(info.cur).replace(/</g, '&lt;') + '</span><span class="text-lg">💱</span></div>'
-                        + '<h4 class="text-2xl font-black text-slate-900 mt-2">' + info.bal.toLocaleString() + ' ' + String(info.cur).replace(/</g, '&lt;') + '</h4>'
-                        + '<div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold"><span>سعر الصرف: ' + Number(rate).toFixed(2) + '</span>'
-                        + '<span class="text-emerald-700">' + Math.round(info.bal * rate).toLocaleString() + ' ج.م</span></div></div>';
-                }).join('');
+            // كارت لكل عملة فيها خزينة — بيتولد لوحده لما يضيف خزينة جديدة بأي عملة
+            const curCardsEl = document.getElementById('vaultCurrencyCards');
+            if (curCardsEl) {
+                const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const cards = Object.keys(byCur).map(k => byCur[k])
+                    .sort((a, b) => (b.bal * b.rate) - (a.bal * a.rate));
+                if (!cards.length) {
+                    curCardsEl.innerHTML = '<div class="p-5 rounded-2xl border border-dashed border-slate-300 text-slate-400 font-bold">مفيش خزائن معرّفة — ضيف خزينة من شاشة التعريفات، وكارت عملتها هيظهر هنا لوحده.</div>';
+                } else {
+                    curCardsEl.innerHTML = cards.map(info => {
+                        const eq = Math.round(info.bal * info.rate).toLocaleString() + ' ج.م';
+                        const rateTxt = info.isBase ? 'العملة الأساسية' : ('سعر الصرف: ' + Number(info.rate).toFixed(2));
+                        const listTxt = info.drawers.map(d => esc(d.name || 'خزينة') + ': ' + Number(d.bal || 0).toLocaleString()).join(' • ');
+                        return '<div class="p-5 rounded-2xl border border-slate-200 bg-slate-50">'
+                            + '<div class="flex justify-between items-center text-xs font-bold text-slate-700"><span>خزائن ' + esc(info.name) + '</span><span class="text-lg">' + esc(info.flag) + '</span></div>'
+                            + '<h4 class="text-2xl font-black text-slate-900 mt-2">' + info.bal.toLocaleString() + ' ' + esc(info.symbol) + '</h4>'
+                            + '<div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold"><span>' + rateTxt + '</span>'
+                            + '<span class="text-emerald-700">' + eq + '</span></div>'
+                            + '<div class="text-[11px] text-slate-500 mt-2 font-semibold leading-relaxed">' + listTxt + '</div>'
+                            + '</div>';
+                    }).join('');
+                }
             }
         }
 
