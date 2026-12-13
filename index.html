@@ -1755,7 +1755,7 @@ body.printing-voucher{background:#fff !important}
                             <thead class="bg-slate-50 text-slate-700 uppercase font-bold text-[11px] border-b border-slate-200">
                                 <tr>
                                     <th class="p-3 rounded-r-xl">رقم السند</th>
-                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3 hidden md:table-cell">التاريخ</th>
                                     <th class="p-3">النوع</th>
                                     <th class="p-3">الطرف</th>
                                     <th class="p-3 hidden md:table-cell">الحساب</th>
@@ -6270,9 +6270,9 @@ body.printing-voucher{background:#fff !important}
             tbody.innerHTML = list.map(v => `
                 <tr class="hover:bg-slate-50">
                     <td class="p-3 font-mono font-bold text-slate-800">${v.no}</td>
-                    <td class="p-3 font-mono text-slate-600">${v.date}</td>
+                    <td class="p-3 font-mono text-slate-600 hidden md:table-cell">${v.date}</td>
                     <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${v.type === 'receipt' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${v.type === 'receipt' ? 'قبض' : 'صرف'}</span></td>
-                    <td class="p-3 font-bold text-slate-800">${v.party || '—'}</td>
+                    <td class="p-3 font-bold text-slate-800 max-w-[104px] truncate">${v.party || '—'}</td>
                     <td class="p-3 text-slate-600 hidden md:table-cell">${v.account || '—'}</td>
                     <td class="p-3 font-mono font-black ${v.type === 'receipt' ? 'text-emerald-600' : 'text-rose-600'}">${Number(v.amount || 0).toLocaleString()} ${v.currency || ''}${v.tax && (Number(v.tax.vatRate) > 0 || Number(v.tax.whtRate) > 0) ? `<div class="text-[10px] font-bold text-amber-600">ض.ق.م ${Number(v.tax.vat || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}${Number(v.tax.whtRate) > 0 ? ' | خصم ' + Number(v.tax.wht || 0).toLocaleString(undefined, { maximumFractionDigits: 2 }) : ''}</div>` : ''}</td>
                     <td class="p-3 text-slate-500 max-w-[220px] truncate hidden md:table-cell">${v.notes || (v.auto ? 'تحصيل تلقائي مع الحجز' : '—')}</td>
