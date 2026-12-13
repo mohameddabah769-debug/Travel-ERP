@@ -5289,18 +5289,18 @@ body.printing-voucher{background:#fff !important}
                         </td>
                         <!-- 12. الفاتورة والإجراءات -->
                         <td class="p-3.5 text-center flex items-center justify-center gap-1.5">
-                            <button onclick="viewBookingVoucher(${b.id})" class="text-gold-600 hover:text-gold-800 p-1 text-sm cursor-pointer" title="${isEn ? 'View Detailed Voucher' : 'عرض السند والفاتورة'}">
-                                <i class="fa-solid fa-file-invoice"></i>
+                            <button onclick="viewBookingVoucher(${b.id})" class="text-gold-600 hover:text-gold-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'View Detailed Voucher' : 'عرض السند والفاتورة'}">
+                                <i class="fa-solid fa-file-invoice"></i><span class="text-[9px] mt-0.5 font-bold">سند</span>
                             </button>
-                            <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
-                                <i class="fa-solid fa-pen-to-square"></i>
+                            <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
+                                <i class="fa-solid fa-pen-to-square"></i><span class="text-[9px] mt-0.5 font-bold">تعديل</span>
                             </button>
                             <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
                                 <i class="fa-solid fa-calendar-day"></i><span class="text-[9px] mt-0.5 font-bold">موعد</span>
                             </button>
                             ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i><span class="text-[9px] mt-0.5 font-bold">إلغاء</span></button>` : ''}
-                            <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
-                                <i class="fa-solid fa-trash-can"></i>
+                            <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
+                                <i class="fa-solid fa-trash-can"></i><span class="text-[9px] mt-0.5 font-bold">حذف</span>
                             </button>
                         </td>
                     </tr>
