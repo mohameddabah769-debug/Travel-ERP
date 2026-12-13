@@ -9026,7 +9026,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 <td colspan="4" style="padding:8px; text-align:left;">الإجمالي (${entries.length} حركة)</td>
                                 <td style="padding:8px; text-align:right; color:#d97706;">${Math.round(_totD).toLocaleString()} ج.م</td>
                                 <td style="padding:8px; text-align:right; color:#059669;">${Math.round(_totC).toLocaleString()} ج.م</td>
-                                <td style="padding:8px; text-align:right;">${Math.round(_closing).toLocaleString()} ج.م</td>
+                                <td style="padding:8px; text-align:right;"><bdi dir="ltr">${fmtSignedPrint(_closing)}</bdi> ج.م</td>
                             </tr>
                             <tr style="font-size:12px; font-weight:bold;">
                                 <td colspan="6" style="padding:8px; text-align:left;">${(activeLedgerParty && activeLedgerParty.partyType === 'SUPPLIER') ? ('الرصيد الختامي — ' + (Math.round(_closing) > 0 ? 'عليك له' : (Math.round(_closing) < 0 ? 'ليك عنده' : 'متصفّي'))) : ('الرصيد الختامي المستحق ' + (_closing >= 0 ? 'على الطرف' : 'للطرف'))}:</td>
