@@ -6749,19 +6749,20 @@ body.printing-voucher{background:#fff !important}
             return Math.round(amt * ((isFinite(rate) && rate > 0) ? rate : 1) * 100) / 100;
         }
         // بيخصم كلفة الحجز من رصيد المورد ويرجّع المبلغ اللي اتخصم فعلاً (بعملة المورد) عشان الرد يبقى بالمبلغ نفسه
+        // كلفة الحجز بتزوّد المستحق للمورد (إحنا اللي علينا الفلوس)، والحذف/التعديل بيرجع نفس المبلغ
         function chargeSupplierForBooking(supplierName, bookingCur, cost) {
             const sup = supplierForBooking(supplierName);
             if (!sup) return null;
             const amt = costInSupplierCurrency(cost, bookingCur, sup);
             if (!amt) return null;
-            sup.due = Math.round((supNum(sup.due) - amt) * 100) / 100;
+            sup.due = Math.round((supNum(sup.due) + amt) * 100) / 100;
             return { name: String(sup.name || '').trim(), amount: amt };
         }
         function releaseSupplierCharge(charge) {
             if (!charge || !charge.name || !Number(charge.amount)) return false;
             const sup = supplierForBooking(charge.name);
             if (!sup) return false;
-            sup.due = Math.round((supNum(sup.due) + Number(charge.amount)) * 100) / 100;
+            sup.due = Math.round((supNum(sup.due) - Number(charge.amount)) * 100) / 100;
             return true;
         }
         function openManageSupplierModal(idxOrId = null) {
@@ -7202,13 +7203,13 @@ body.printing-voucher{background:#fff !important}
                     if (_sup) {
                         const _amtSup = costInSupplierCurrency(supRefund, bookCur, _sup);
                         const _supRate = fxRateOf(_sup.cur || 'ج.م') || 1;
-                        _sup.due = Math.round((supNum(_sup.due) + _amtSup) * 100) / 100;
+                        _sup.due = Math.round((supNum(_sup.due) - _amtSup) * 100) / 100;
                         _sup.paid = Math.max(0, supNum(_sup.paid) - _amtSup);
                         pushLedgerRow({
                             partyType: 'SUPPLIER', partyId: _sup.id, partyName: _sup.name,
                             docType: 'استرداد من المورد عند إلغاء حجز', docRef: b.pnr,
                             cur: _sup.cur || 'ج.م', fxRate: _supRate,
-                            debitOriginal: 0, creditOriginal: _amtSup, debitBase: 0, creditBase: _amtSup * _supRate,
+                            debitOriginal: _amtSup, creditOriginal: 0, debitBase: _amtSup * _supRate, creditBase: 0,
                             notes: 'استرداد ' + supRefund.toLocaleString() + ' ' + bookCur + ' عند إلغاء الحجز ' + b.pnr
                         });
                     }
