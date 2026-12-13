@@ -5820,6 +5820,9 @@ body.printing-voucher{background:#fff !important}
             // الحجز بيتسجل على حساب العميل/الشركة (مدين البيع ودائن التحصيل)
             try { postBookingToParty(state.bookings[0], paid, receiptAccount); } catch (e) { console.warn('party link:', e && e.message); }
 
+            // كلفة الحجز بتتخصم من رصيد المورد (المستحق له)
+            try { adjustSupplierDueForBooking(supplier, cur, -Number(costFinal || 0)); } catch (e) { console.warn('supplier due:', e && e.message); }
+
             saveStateToLocalStorage();
             renderTables();
             closeBookingModal();
@@ -6555,6 +6558,30 @@ body.printing-voucher{background:#fff !important}
             if (typeof idOrIdx === 'number') return state.suppliers[idOrIdx];
             return (state.suppliers || []).find(x => String(x.id) === String(idOrIdx));
         }
+        // 💸 كلفة الحجز بتتخصم من رصيد المورد (المستحق له) — وبتترد لو الحجز اتحذف أو اتعدل
+        function supplierForBooking(name) {
+            const nm = String(name || '').trim();
+            if (!nm || nm === 'بدون مورد') return null;
+            normalizeSuppliers();
+            return (state.suppliers || []).find(x => String(x.name || '').trim() === nm) || null;
+        }
+        function costInSupplierCurrency(cost, bookingCur, sup) {
+            const amt = supNum(cost);
+            if (!amt) return 0;
+            const sc = (sup && sup.cur) ? sup.cur : 'ج.م';
+            const bc = bookingCur || 'ج.م';
+            const rate = (sc === bc) ? 1 : (fxRateOf(bc) / (fxRateOf(sc) || 1));
+            return Math.round(amt * ((isFinite(rate) && rate > 0) ? rate : 1) * 100) / 100;
+        }
+        // deltaCost بالسالب = خصم من رصيد المورد، وبالموجب = رد المبلغ. بيرجع true لو اتطبق على مورد موجود
+        function adjustSupplierDueForBooking(supplierName, bookingCur, deltaCost) {
+            const sup = supplierForBooking(supplierName);
+            if (!sup) return false;
+            const amt = costInSupplierCurrency(deltaCost, bookingCur, sup);
+            if (!amt) return false;
+            sup.due = Math.round((supNum(sup.due) + amt) * 100) / 100;
+            return true;
+        }
         function openManageSupplierModal(idxOrId = null) {
             const form = document.getElementById('manageSupplierForm');
             form.reset();
@@ -6799,6 +6826,8 @@ body.printing-voucher{background:#fff !important}
             if (!b) return;
 
             const _snap = JSON.stringify(b);
+            const oldSupplier = b.supplier || '';
+            const oldCost = Number(b.cost || 0);
             const oldSell = Number(b.sell || 0);
             const oldPaid = Number(b.paid || 0);
             const oldCur = b.currency || 'ج.م';
@@ -6873,6 +6902,15 @@ body.printing-voucher{background:#fff !important}
 
             // أي تعديل في السعر أو المسدد بيتحرك على حساب العميل بنفس الفرق
             adjustBookingParty(b, oldSell, oldPaid, oldCur, oldFxRate);
+
+            // رصيد المورد: نرجّع كلفة الحجز القديمة ونخصم الجديدة بالفرق بس (مش خصم مزدوج)
+            try {
+                const newCost = Number(b.cost || 0);
+                if (String(oldSupplier).trim() !== String(b.supplier || '').trim() || newCost !== oldCost || (b.currency || 'ج.م') !== oldCur) {
+                    adjustSupplierDueForBooking(oldSupplier, oldCur, oldCost);
+                    adjustSupplierDueForBooking(b.supplier, b.currency || 'ج.م', -newCost);
+                }
+            } catch (e) { console.warn('supplier due:', e && e.message); }
 
             saveStateToLocalStorage();
             renderTables();
@@ -7238,6 +7276,8 @@ body.printing-voucher{background:#fff !important}
                     const amtInAcc = (b.currency && b.currency !== accCur) ? (_paid * bookingFxRate(b)) / fxRateOf(accCur) : _paid;
                     applyExpenseBalanceDelta(b.receiptAccount, -amtInAcc);
                 }
+                // رصيد المورد بيرجع بكلفة الحجز المحذوف
+                try { adjustSupplierDueForBooking(b.supplier || '', b.currency || 'ج.م', Number(b.cost || 0)); } catch (e) { console.warn('supplier due:', e && e.message); }
                 markDeleted('bookings', bId);
                 if (_v) markDeleted('vouchers', _v.id);
                 // الحجز كان مسجل على حساب العميل/الشركة — لازم نعكسه زي ما عكسنا الخزينة والسند
