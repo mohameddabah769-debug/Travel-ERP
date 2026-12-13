@@ -13358,6 +13358,8 @@ body.printing-voucher{background:#fff !important}
                 updateCloudStatusUI('syncing');
                 // خريطة التكلفة والربح تتجمع قبل أي دمج، لأن دمج core بيرجّع نسخة من غيرهم
                 const pmBefore = buildProfitMap();
+                // لازم الخريطة المحفوظة تتحدث قبل الدمج، وإلا الدمج بيرجّع التكلفة والربح القديمين
+                if (canReadProfit()) lastProfitMap = Object.assign({}, lastProfitMap || {}, pmBefore);
                 const keys = ['core', 'settings', 'team', 'bank', 'accounting'];
                 for (const key of keys) {
                     if (!myRoleCan(KEY_WRITE, key)) continue;
