@@ -686,6 +686,12 @@
 <style id="voucherPrintCss">
 #vouchPrintFooter{display:none}
 #reportsSanadFoot{display:none}
+#suppliersPrintSheet{display:none}
+@media print{
+body.printing-suppliers > *:not(#suppliersPrintSheet){display:none !important}
+body.printing-suppliers #suppliersPrintSheet{display:block !important}
+body.printing-suppliers{background:#fff !important}
+}
 @media print{body.printing-report #reportsSanadFoot{display:block !important}}
 @media print{
 body.printing-voucher > *:not(#bookingVoucherModal){display:none !important}
@@ -1687,6 +1693,38 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 <span data-i18n="btn_pay_supplier">سند صرف</span>
                             </button>
                         </div>
+                    </div>
+
+                    <!-- ملخّص سريع: اللي عليّا، اللي ليّا، والصافي اللي هيتدفع -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
+                        <div class="rounded-2xl border border-red-200 bg-red-50 p-4 dark:bg-red-950/30 dark:border-red-800">
+                            <div class="text-[11px] font-black text-red-700 dark:text-red-300">إجمالي اللي عليك للموردين</div>
+                            <div id="supKpiOwed" class="text-xl font-black text-red-700 dark:text-red-300 mt-1 font-mono">—</div>
+                        </div>
+                        <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:bg-emerald-950/30 dark:border-emerald-800">
+                            <div class="text-[11px] font-black text-emerald-700 dark:text-emerald-300">إجمالي اللي ليك عندهم</div>
+                            <div id="supKpiMine" class="text-xl font-black text-emerald-700 dark:text-emerald-300 mt-1 font-mono">—</div>
+                        </div>
+                        <div class="rounded-2xl border border-slate-300 bg-slate-50 p-4 dark:bg-slate-800/60 dark:border-slate-700">
+                            <div class="text-[11px] font-black text-slate-700 dark:text-slate-200">الصافي اللي هتدفعه</div>
+                            <div id="supKpiNet" class="text-xl font-black text-slate-900 dark:text-slate-100 mt-1 font-mono">—</div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+                        عليك له = فلوس هتدفعها للمورد. ليك عنده = رصيد ليك عنده. متصفّي = مفيش بينكم حاجة.
+                        <span class="text-slate-400 font-semibold">الأرقام بالجنيه المصري على أسعار الصرف المسجّلة في النظام.</span>
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <button id="supFilterOwedBtn" onclick="toggleSupplierOwedFilter()" class="bg-white hover:bg-red-50 text-slate-700 border border-slate-300 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
+                            <i class="fa-solid fa-filter text-[11px]"></i>
+                            <span>اللي عليّا بس</span>
+                        </button>
+                        <span id="supFilterOwedTotal" class="hidden text-xs font-black text-red-700 dark:text-red-300"></span>
+                        <button onclick="printSuppliersList()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-print text-[11px]"></i>
+                            <span>طباعة القايمة</span>
+                        </button>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -9667,16 +9705,111 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             (state.suppliers || []).forEach(s => { if (s) s.total = supplierDealingsTotal(s); });
         }
 
+        // ===== ملخّص الموردين: اللي عليّا / اللي ليّا / الصافي (بالجنيه) =====
+        let supplierOwedOnly = false;
+        function supplierSummaryEgp() {
+            let owed = 0, mine = 0;
+            (state.suppliers || []).forEach(s => {
+                const e = supplierDueEgp(s);
+                if (e > 0) owed += e; else if (e < 0) mine += -e;
+            });
+            owed = Math.round(owed * 100) / 100;
+            mine = Math.round(mine * 100) / 100;
+            return { owed: owed, mine: mine, net: Math.round((owed - mine) * 100) / 100 };
+        }
+        function suppliersOwedSorted() {
+            return (state.suppliers || [])
+                .filter(s => supNum(s.due) > 0)
+                .slice()
+                .sort((a, b) => supplierDueEgp(b) - supplierDueEgp(a));
+        }
+        function renderSupplierSummary() {
+            const sum = supplierSummaryEgp();
+            const fmt = v => (v > 0 ? (v.toLocaleString() + ' ج.م') : '—');
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = val; };
+            set('supKpiOwed', fmt(sum.owed));
+            set('supKpiMine', fmt(sum.mine));
+            set('supKpiNet', sum.net > 0 ? (sum.net.toLocaleString() + ' ج.م') : (sum.owed === 0 && sum.mine === 0 ? '—' : 'مفيش صافي تدفعه'));
+            const btn = document.getElementById('supFilterOwedBtn');
+            if (btn) {
+                const cnt = suppliersOwedSorted().length;
+                btn.className = supplierOwedOnly
+                    ? 'bg-red-600 hover:bg-red-700 text-white border border-red-600 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer'
+                    : 'bg-white hover:bg-red-50 text-slate-700 border border-slate-300 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700';
+                btn.innerHTML = '<i class="fa-solid fa-filter text-[11px]"></i><span>' + (supplierOwedOnly ? 'عرض الكل' : 'اللي عليّا بس (' + cnt + ')') + '</span>';
+            }
+            const tot = document.getElementById('supFilterOwedTotal');
+            if (tot) {
+                if (supplierOwedOnly && sum.owed > 0) {
+                    tot.classList.remove('hidden');
+                    tot.innerText = 'إجمالي اللي عليّا: ' + sum.owed.toLocaleString() + ' ج.م';
+                } else {
+                    tot.classList.add('hidden');
+                    tot.innerText = '';
+                }
+            }
+        }
+        function toggleSupplierOwedFilter() {
+            supplierOwedOnly = !supplierOwedOnly;
+            renderSuppliersTable();
+        }
+        // طباعة قايمة الموردين (نفس ورقة النظام + فوتر سند ديجيتال)
+        function printSuppliersList() {
+            const owedOnly = supplierOwedOnly;
+            const list = owedOnly ? suppliersOwedSorted() : (state.suppliers || []).slice().sort((a, b) => supplierDueEgp(b) - supplierDueEgp(a));
+            const sum = supplierSummaryEgp();
+            const head = owedOnly ? 'قايمة الموردين — اللي عليّا بس' : 'قايمة الموردين وأرصدتهم';
+            const rows = list.map((s, i) => {
+                const b = supplierBalanceSide(s.due);
+                const label = b.side === 'payable' ? 'عليك له' : (b.side === 'receivable' ? 'ليك عنده' : 'متصفّي');
+                const amt = b.amount ? (b.amount.toLocaleString() + ' ' + (s.cur || 'ج.م')) : '—';
+                return '<tr><td style="text-align:center">' + (i + 1) + '</td>'
+                    + '<td style="text-align:right;font-weight:700">' + String(s.name || '') + '</td>'
+                    + '<td style="text-align:right">' + supplierTypeLabel(s.type) + '</td>'
+                    + '<td style="text-align:center;font-weight:800">' + amt + '</td>'
+                    + '<td style="text-align:center">' + label + '</td>'
+                    + '<td style="text-align:center">' + (supNum(s.total) > 0 ? (supNum(s.total).toLocaleString() + ' ' + (s.cur || 'ج.م')) : '—') + '</td></tr>';
+            }).join('');
+            const totalRow = '<tr><td colspan="3" style="text-align:right;font-weight:900;background:#f1f5f9">الإجمالي</td>'
+                + '<td colspan="3" style="text-align:center;font-weight:900;background:#f1f5f9">'
+                + (owedOnly ? ('عليك ' + sum.owed.toLocaleString() + ' ج.م') : ('عليك ' + sum.owed.toLocaleString() + ' ج.م — ليك ' + sum.mine.toLocaleString() + ' ج.م — الصافي ' + sum.net.toLocaleString() + ' ج.م'))
+                + '</td></tr>';
+            let sheet = document.getElementById('suppliersPrintSheet');
+            if (!sheet) { sheet = document.createElement('div'); sheet.id = 'suppliersPrintSheet'; document.body.appendChild(sheet); }
+            sheet.innerHTML = '<div style="padding:6px 2px">'
+                + '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px">'
+                + '<div style="font-size:15px;font-weight:900;color:#0f172a">' + head + '</div>'
+                + '<div style="font-size:10px;font-weight:700;color:#475569">التاريخ: ' + cairoToday() + '</div></div>'
+                + '<table style="width:100%;border-collapse:collapse;font-size:10.5px"><thead><tr style="background:#f1f5f9">'
+                + '<th style="border:1px solid #cbd5e1;padding:4px">#</th>'
+                + '<th style="border:1px solid #cbd5e1;padding:4px">المورد / شركة الطيران</th>'
+                + '<th style="border:1px solid #cbd5e1;padding:4px">النوع</th>'
+                + '<th style="border:1px solid #cbd5e1;padding:4px">المبلغ</th>'
+                + '<th style="border:1px solid #cbd5e1;padding:4px">الحالة</th>'
+                + '<th style="border:1px solid #cbd5e1;padding:4px">إجمالي التعامل</th>'
+                + '</tr></thead><tbody>' + rows + totalRow + '</tbody></table>'
+                + sanadPrintFooterHtml() + '</div>';
+            document.body.classList.add('printing-suppliers');
+            const done = () => {
+                document.body.classList.remove('printing-suppliers');
+                window.removeEventListener('afterprint', done);
+            };
+            window.addEventListener('afterprint', done);
+            window.print();
+            setTimeout(done, 1500);
+        }
+
         function renderSuppliersTable(customList = null) {
             try { refreshSupplierTotals(); } catch (e) {}
             const sBody = document.getElementById('suppliersTbody');
             if (!sBody) return;
             normalizeSuppliers();
-            const list = customList !== null ? customList : state.suppliers;
+            let list = customList !== null ? customList : (supplierOwedOnly ? suppliersOwedSorted() : state.suppliers);
             const isEn = document.documentElement.lang === 'en';
+            try { renderSupplierSummary(); } catch (e) {}
 
             if (list.length === 0) {
-                sBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">${isEn ? '🔍 No suppliers found matching your search' : '🔍 لم يتم العثور على شركات طيران أو موردين مطابقين للبحث'}</td></tr>`;
+                sBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">${isEn ? '🔍 No suppliers found matching your search' : (supplierOwedOnly ? '✅ مفيش أي مورد عليك له فلوس — كله متصفّي' : '🔍 لم يتم العثور على شركات طيران أو موردين مطابقين للبحث')}</td></tr>`;
                 return;
             }
 
