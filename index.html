@@ -1036,9 +1036,9 @@ body.printing-voucher{background:#fff !important}
                     <i class="fa-solid fa-key text-amber-500 text-xs"></i>
                     <span>كلمة السر</span>
                 </button>
-                <button type="button" data-admin-only onclick="openSystemResetModal(); closeMobileSidebar();" class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 flex flex-col items-center gap-1 text-[10px] font-bold cursor-pointer">
-                    <i class="fa-solid fa-rotate-left text-rose-500 text-xs"></i>
-                    <span>النسخ</span>
+                <button type="button" data-admin-only onclick="navTo('definitions'); switchDefTab('backup-reset'); closeMobileSidebar();" class="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 flex flex-col items-center gap-1 text-[10px] font-bold cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-down text-sky-600 text-xs"></i>
+                    <span>نسخة احتياطية</span>
                 </button>
             </div>
             <button onclick="triggerLogout()" class="logout-btn w-full py-2.5 rounded-xl transition flex items-center justify-center gap-2 text-xs font-bold cursor-pointer">
@@ -1688,7 +1688,7 @@ body.printing-voucher{background:#fff !important}
                     </div>
 
                     <!-- 3 Vaults -->
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                         <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40">
                             <div class="flex justify-between items-center text-xs font-bold text-emerald-800">
                                 <span>إجمالي أرصدة الخزائن (معادل ج.م)</span>
@@ -1696,6 +1696,14 @@ body.printing-voucher{background:#fff !important}
                             </div>
                             <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgp">0 ج.م</h4>
                             <p class="text-[11px] text-slate-500 mt-1">مجموع كل الخزائن محوّل بسعر صرف عملتها (مش رصيد الخزينة المصرية لوحدها)</p>
+                        </div>
+                        <div class="p-5 rounded-2xl border border-slate-200 bg-slate-50">
+                            <div class="flex justify-between items-center text-xs font-bold text-slate-700">
+                                <span>خزائن الجنيه المصري</span>
+                                <span class="text-lg">💵</span>
+                            </div>
+                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultEgpCash">0 ج.م</h4>
+                            <div class="text-[11px] text-slate-500 mt-1 font-semibold" id="vaultEgpList">—</div>
                         </div>
                         <div class="p-5 rounded-2xl border border-amber-200 bg-amber-50/40">
                             <div class="flex justify-between items-center text-xs font-bold text-amber-800">
@@ -1750,10 +1758,10 @@ body.printing-voucher{background:#fff !important}
                                     <th class="p-3">التاريخ</th>
                                     <th class="p-3">النوع</th>
                                     <th class="p-3">الطرف</th>
-                                    <th class="p-3">الحساب</th>
+                                    <th class="p-3 hidden md:table-cell">الحساب</th>
                                     <th class="p-3">المبلغ</th>
-                                    <th class="p-3">البيان</th>
-                                    <th class="p-3">بواسطة</th>
+                                    <th class="p-3 hidden md:table-cell">البيان</th>
+                                    <th class="p-3 hidden md:table-cell">بواسطة</th>
                                     <th class="p-3 rounded-l-xl text-center">حذف</th>
                                 </tr>
                             </thead>
@@ -5087,7 +5095,7 @@ body.printing-voucher{background:#fff !important}
         // أرقام الحجوزات بتتحدث دايمًا — حتى لو مفيش حجوزات (بدل ما تقرأ أرقام ثابتة في الصفحة)
         function updateBookingsKpis(isEn, isProfitHidden) {
             // Update Bookings KPI counters & live badges if elements exist
-            const totalBkLen = (state.bookings || []).length;
+            const totalBkLen = (state.bookings || []).filter(b => !(b.cancel || b.tripStatus === 'ملغي')).length;
             const sbBkCount = document.getElementById('sidebarBookingsCount');
             if (sbBkCount) sbBkCount.innerText = totalBkLen;
             const dashActiveEl = document.getElementById('dashStatActiveCount');
@@ -5146,7 +5154,7 @@ body.printing-voucher{background:#fff !important}
                 if (dBody) dBody.innerHTML = emptyRow;
                 if (fBody) fBody.innerHTML = emptyRow;
                 updateBookingsKpis(isEn, isProfitHidden);
-                const _n = (state.bookings || []).length;
+                const _n = (state.bookings || []).filter(b => !(b.cancel || b.tripStatus === 'ملغي')).length;
                 const _sb = document.getElementById('sidebarBookingsCount'); if (_sb) _sb.innerText = _n;
                 const _da = document.getElementById('dashStatActiveCount'); if (_da) _da.innerText = isEn ? `${_n} Active Bookings` : `${_n} ملف حجز نشط`;
                 const _db = document.getElementById('dashViewAllBookingsBtn'); if (_db) _db.innerText = isEn ? `View All Bookings (${_n})` : `عرض كل الحجوزات (${_n})`;
@@ -5996,10 +6004,34 @@ body.printing-voucher{background:#fff !important}
             });
         }
 
+        function partyOutstandingDue(name) {
+            const nm = String(name || '').trim();
+            if (!nm) return 0;
+            const comp = (state.companies || []).find(c => String(c.name || '').trim() === nm);
+            if (comp) return Math.max(0, Number(comp.due || 0));
+            const rc = (state.retailCustomers || []).find(r => String(r.name || '').trim() === nm);
+            if (rc) return Math.max(0, Number(rc.due || 0));
+            const cl = (state.clients || []).find(c => String(c.name || '').trim() === nm);
+            if (cl) return Math.max(0, parseFloat(String(cl.due || '').replace(/[^0-9.-]/g, '')) || 0);
+            const sup = (state.suppliers || []).find(s => String(s.name || '').trim() === nm);
+            if (sup) return Math.max(0, supNum(sup.due));
+            // عميل حجز لسه ملهوش حساب: مجموع المتبقي على حجوزاته المفتوحة
+            return (state.bookings || []).filter(b => String(b.client || '').trim() === nm && !(b.cancel || b.tripStatus === 'ملغي'))
+                .reduce((a, b) => a + bookingRemaining(b), 0);
+        }
+
         function openVoucherModal(type = 'receipt', party = '') {
             renderDefinitionsTables();
             document.getElementById('vType').value = type;
-            if (party) document.getElementById('vParty').value = party;
+            if (party) {
+                document.getElementById('vParty').value = party;
+                // المبلغ يبتدي بالمتبقي على الطرف، مش بسعر البيع الكامل
+                const _amtEl = document.getElementById('vAmount');
+                if (_amtEl) {
+                    const _due = partyOutstandingDue(party);
+                    _amtEl.value = _due > 0 ? (Math.round(_due * 100) / 100) : '';
+                }
+            }
             try {
                 const accEl = document.getElementById('vAccount');
                 const names = (state.cashDrawers || []).concat(state.bankAccounts || []).map(a => a.name).filter(Boolean);
@@ -6131,6 +6163,27 @@ body.printing-voucher{background:#fff !important}
                 });
             }
 
+            // سند القبض بيقلل المتبقي على حجز العميل نفسه كمان، مش المديونية بس
+            if (type === 'receipt') {
+                const _rateAcc = fxRateOf(accCur) || 1;
+                let _left = amountInAccount;
+                const _open = (state.bookings || [])
+                    .filter(b => String(b.client || '').trim() === party && !(b.cancel || b.tripStatus === 'ملغي') && bookingRemaining(b) > 0)
+                    .sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+                const _appliedBk = [];
+                for (const _b of _open) {
+                    if (_left <= 0.005) break;
+                    const _bRate = bookingFxRate(_b) || 1;
+                    const takeAcc = Math.min(bookingRemaining(_b) * (_bRate / _rateAcc), _left);
+                    const takeBook = Math.round((takeAcc * _rateAcc / _bRate) * 100) / 100;
+                    if (!(takeBook > 0)) continue;
+                    _b.paid = Math.round((Number(_b.paid || 0) + takeBook) * 100) / 100;
+                    _appliedBk.push({ bookingId: _b.id, amountAcc: Math.round(takeAcc * 100) / 100, amountBook: takeBook });
+                    _left = Math.round((_left - takeAcc) * 100) / 100;
+                }
+                if (_appliedBk.length) v.bookingApplied = _appliedBk;
+            }
+
             // سداد مورد: المبلغ بيقلّل المستحق عليه (بعملته) وبيتسجل في كشف حسابه
             if (type === 'payment') {
                 normalizeSuppliers();
@@ -6220,10 +6273,10 @@ body.printing-voucher{background:#fff !important}
                     <td class="p-3 font-mono text-slate-600">${v.date}</td>
                     <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-black ${v.type === 'receipt' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${v.type === 'receipt' ? 'قبض' : 'صرف'}</span></td>
                     <td class="p-3 font-bold text-slate-800">${v.party || '—'}</td>
-                    <td class="p-3 text-slate-600">${v.account || '—'}</td>
+                    <td class="p-3 text-slate-600 hidden md:table-cell">${v.account || '—'}</td>
                     <td class="p-3 font-mono font-black ${v.type === 'receipt' ? 'text-emerald-600' : 'text-rose-600'}">${Number(v.amount || 0).toLocaleString()} ${v.currency || ''}${v.tax && (Number(v.tax.vatRate) > 0 || Number(v.tax.whtRate) > 0) ? `<div class="text-[10px] font-bold text-amber-600">ض.ق.م ${Number(v.tax.vat || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}${Number(v.tax.whtRate) > 0 ? ' | خصم ' + Number(v.tax.wht || 0).toLocaleString(undefined, { maximumFractionDigits: 2 }) : ''}</div>` : ''}</td>
-                    <td class="p-3 text-slate-500 max-w-[220px] truncate">${v.notes || (v.auto ? 'تحصيل تلقائي مع الحجز' : '—')}</td>
-                    <td class="p-3 text-slate-500">${v.by || '—'}</td>
+                    <td class="p-3 text-slate-500 max-w-[220px] truncate hidden md:table-cell">${v.notes || (v.auto ? 'تحصيل تلقائي مع الحجز' : '—')}</td>
+                    <td class="p-3 text-slate-500 hidden md:table-cell">${v.by || '—'}</td>
                     <td class="p-3 text-center"><button onclick="deleteVoucher('${v.id}')" class="text-red-500 hover:text-red-700 cursor-pointer" title="حذف السند وعكس أثره على الرصيد"><i class="fa-solid fa-trash-can"></i></button></td>
                 </tr>
             `).join('');
@@ -6246,6 +6299,12 @@ body.printing-voucher{background:#fff !important}
             }
             // سند قبض كان بيزوّد المدفوع بالمبلغ كله وينقّص المديونية بالجزء اللي اتخصم بس — بنعكس الاتنين زي ما اتسجلوا
             // (السندات القديمة اللي مش مسجلة فيها dueApplied خالص مش بنلمس بيها مديونية حد)
+            if (v.type === 'receipt' && Array.isArray(v.bookingApplied)) {
+                v.bookingApplied.forEach(a => {
+                    const _bk = (state.bookings || []).find(b => String(b.id) === String(a.bookingId));
+                    if (_bk) _bk.paid = Math.max(0, Math.round((Number(_bk.paid || 0) - Number(a.amountBook || 0)) * 100) / 100);
+                });
+            }
             if (v.type === 'receipt' && v.party && v.dueApplied) {
                 const amtIn = Number(v.amount || 0);
                 const amt = Number(v.dueApplied.amount) > 0 ? Number(v.dueApplied.amount) : 0;
@@ -6330,7 +6389,9 @@ body.printing-voucher{background:#fff !important}
             state.bookings.forEach(b => {
                 // سعر الصرف المجمّد على الحجز نفسه — مش السعر الحالي في جدول العملات
                 const rate = bookingFxRate(b);
-                s += ((Number(b.sell) || 0) * rate);
+                // الحجز الملغي مايدخلش في المبيعات بقيمته الأصلية — بيدخل بس باللي اتحصل فعلاً وفضل بعد الاسترداد
+                if (b.cancel || b.tripStatus === 'ملغي') s += ((Number(b.cancel && b.cancel.netRevenue) || 0) * rate);
+                else s += ((Number(b.sell) || 0) * rate);
                 p += (bookingProfit(b) * rate);
             });
             state.totalSales = Math.round(s);
@@ -6436,6 +6497,16 @@ body.printing-voucher{background:#fff !important}
 
             const vEgp = document.getElementById('vaultEgp');
             if (vEgp) vEgp.innerText = Math.round(totalEgp).toLocaleString() + ' ج.م';
+
+            // كارت لخزائن الجنيه نفسها (الرصيد الفعلي اللي في الدرج)
+            const egpDrawers = (state.cashDrawers || []).filter(d => currencyCodeOf(d.cur || 'ج.م') === 'EGP');
+            const egpCash = egpDrawers.reduce((a, d) => a + Number(d.bal || 0), 0);
+            const vEgpCash = document.getElementById('vaultEgpCash');
+            if (vEgpCash) vEgpCash.innerText = Math.round(egpCash).toLocaleString() + ' ج.م';
+            const vEgpList = document.getElementById('vaultEgpList');
+            if (vEgpList) vEgpList.innerText = egpDrawers.length
+                ? egpDrawers.map(d => String(d.name || '') + ': ' + Number(d.bal || 0).toLocaleString()).join(' • ')
+                : 'مفيش خزينة جنيه معرّفة';
 
             const fxCardsEl = document.getElementById('vaultFxCards');
             if (fxCardsEl) {
@@ -10292,7 +10363,14 @@ body.printing-voucher{background:#fff !important}
             if (b && b.at) { const d = new Date(b.at); if (!isNaN(d.getTime())) return d.getHours(); }
             return null;
         }
-        function repSales(b) { return Number(b.sell || 0) * bookingFxRate(b); }
+        function repSales(b) {
+            if (!b) return 0;
+            if (b.cancel || b.tripStatus === 'ملغي') {
+                const nr = Number(b.cancel && b.cancel.netRevenue);
+                return (isFinite(nr) ? nr : 0) * bookingFxRate(b);
+            }
+            return Number(b.sell || 0) * bookingFxRate(b);
+        }
         function repProfit(b) { return bookingProfit(b) * bookingFxRate(b); }
         function repCard(label, value, sub, cls) {
             return '<div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200">' +
@@ -10355,6 +10433,7 @@ body.printing-voucher{background:#fff !important}
             if (!body) return;
 
             const dayBookings = (state.bookings || []).filter(b => repBookingDay(b) === selectedDate);
+            const dayActive = dayBookings.filter(b => !(b.cancel || b.tripStatus === 'ملغي')).length;
             let sales = 0, profit = 0;
             dayBookings.forEach(b => { sales += repSales(b); profit += repProfit(b); });
             const collected = repReceiptsSum(selectedDate, selectedDate);
@@ -10386,7 +10465,7 @@ body.printing-voucher{background:#fff !important}
             let html = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
                 repCard(isEn ? 'Sales on the selected day' : 'مبيعات اليوم المحدد', repMoney(sales), diffTxt) +
                 repCard(isEn ? 'Net operating profit' : 'صافي الربح التشغيلي', repMoney(profit), isEn ? 'From recorded bookings' : 'من الحجوزات المسجلة', 'text-emerald-600') +
-                repCard(isEn ? 'Bookings count' : 'عدد الحجوزات', dayBookings.length + (isEn ? '' : ' حجز'), isEn ? 'Bookings recorded on that day' : 'حجوزات مسجلة في نفس اليوم', 'text-purple-700') +
+                repCard(isEn ? 'Bookings count' : 'عدد الحجوزات', dayActive + (isEn ? '' : ' حجز'), isEn ? 'Bookings recorded on that day' : 'حجوزات مسجلة في نفس اليوم', 'text-purple-700') +
                 repCard(isEn ? 'Collections (receipt vouchers)' : 'التحصيلات (سندات قبض)', repMoney(collected), isEn ? 'Receipt vouchers dated that day' : 'سندات قبض بنفس التاريخ', 'text-amber-600') +
                 '</div>';
 
@@ -10477,8 +10556,8 @@ body.printing-voucher{background:#fff !important}
                 if (repBookingDay(b).slice(0, 7) !== month) return;
                 const slot = days.find(x => x.day === repBookingDay(b));
                 const s = repSales(b), pf = repProfit(b);
-                if (slot) { slot.value += s; slot.profit += pf; slot.count++; }
-                sales += s; profit += pf; count++;
+                if (slot) { slot.value += s; slot.profit += pf; if (!(b.cancel || b.tripStatus === 'ملغي')) slot.count++; }
+                sales += s; profit += pf; if (!(b.cancel || b.tripStatus === 'ملغي')) count++;
                 const key = b.service || (isEn ? 'Unspecified' : 'غير محدد');
                 byService[key] = (byService[key] || 0) + s;
             });
@@ -10526,10 +10605,10 @@ body.printing-voucher{background:#fff !important}
                 if (!slot) return;
                 slot.value += repSales(b);
                 slot.profit += repProfit(b);
-                slot.count++;
+                if (!(b.cancel || b.tripStatus === 'ملغي')) slot.count++;
                 sales += repSales(b);
                 profit += repProfit(b);
-                count++;
+                if (!(b.cancel || b.tripStatus === 'ملغي')) count++;
             });
             const best = months.slice().sort((a, b) => b.value - a.value)[0];
             let html = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
@@ -10883,8 +10962,9 @@ body.printing-voucher{background:#fff !important}
             const sellInp = document.getElementById('mSell');
             const costInp = document.getElementById('mCost');
             const curInp = document.getElementById('mCurrency');
-            if (sellInp) sellInp.value = srv.sell;
-            if (costInp) costInp.value = srv.cost !== undefined ? srv.cost : '';
+            // مفيش تعبئة تلقائية لسعر البيع أو التكلفة — المدير بيكتبهم بنفسه
+            if (sellInp) sellInp.value = '';
+            if (costInp) costInp.value = '';
             if (curInp) curInp.value = srv.cur;
 
             // Auto select matching supplier if possible
