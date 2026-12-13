@@ -3078,7 +3078,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">نوع الخدمة السياحية</label>
-                    <input type="text" id="msType" required placeholder="مثال: خطوط طيران GDS، فنادق مكة والمدينة، تأشيرات ونقل" class="w-full bg-slate-50 border rounded-xl p-2.5 font-medium dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    <select id="msType" required class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <option value="شركة طيران">شركة طيران</option>
+                        <option value="مورد فنادق">مورد فنادق</option>
+                        <option value="مورد عمرة وحج">مورد عمرة وحج</option>
+                        <option value="مورد تأشيرات">مورد تأشيرات</option>
+                        <option value="مورد نقل">مورد نقل</option>
+                        <option value="أخرى">أخرى</option>
+                    </select>
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <div>
@@ -3091,8 +3098,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي المعاملات (يُحسب من حجوزاته)</label>
-                        <input type="number" id="msTotal" readonly placeholder="يتحسب تلقائيًا" title="الرقم ده بيتجمع من كلفة حجوزات المورد ومش بيتكتب بالإيد" class="w-full bg-slate-100 border rounded-xl p-2.5 font-bold text-slate-500 dark:bg-slate-800 dark:border-slate-700 cursor-not-allowed">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي التعامل (من كشف حسابه)</label>
+                        <input type="number" id="msTotal" readonly placeholder="يتحسب تلقائيًا" title="إجمالي اللي اتحسب على المورد في كشف حسابه (فواتير + حركات) ومش بيتكتب بالإيد" class="w-full bg-slate-100 border rounded-xl p-2.5 font-bold text-slate-500 dark:bg-slate-800 dark:border-slate-700 cursor-not-allowed">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المستحق له</label>
@@ -6892,9 +6899,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 document.getElementById('manageSupplierTitle').innerText = 'تعديل بيانات المورد / شركة الطيران';
                 document.getElementById('msIndex').value = s.id;
                 document.getElementById('msName').value = s.name;
-                document.getElementById('msType').value = s.type;
+                document.getElementById('msType').value = supplierTypeLabel(s.type);
                 document.getElementById('msCur').value = s.cur;
-                document.getElementById('msTotal').value = supplierBookingsTotal(s.name);
+                document.getElementById('msTotal').value = supplierDealingsTotal(s) || '';
                 document.getElementById('msDue').value = supNum(s.due);
                 updateSupplierDueHint();
             } else {
@@ -6911,7 +6918,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             e.preventDefault();
             const idx = document.getElementById('msIndex').value;
             const name = document.getElementById('msName').value.trim();
-            const type = document.getElementById('msType').value.trim();
+            const type = supplierTypeLabel(document.getElementById('msType').value);
             const cur = document.getElementById('msCur').value;
             const total = parseFloat(document.getElementById('msTotal').value) || 0;
             const due = parseFloat(document.getElementById('msDue').value) || 0;
@@ -6923,12 +6930,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 name: name,
                 type: type,
                 cur: cur,
-                // الإجمالي بيتحسب من حجوزاته، مش من خانة مكتوبة
-                total: supplierBookingsTotal(name),
+                // الإجمالي بيتحسب من كشف حسابه، مش من خانة مكتوبة
+                total: 0,
                 due: Number(due) || 0,
                 paid: hit >= 0 ? supNum(state.suppliers[hit].paid) : 0
             };
 
+            suppObj.total = supplierDealingsTotal(suppObj);
             if (hit >= 0) {
                 state.suppliers[hit] = suppObj;
             } else {
@@ -9620,8 +9628,43 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             });
             return Math.round(t * 100) / 100;
         }
+        // تصنيفات الموردين: قايمة واحدة ثابتة، وأي قيمة قديمة بتتطابق مع أقرب تصنيف فيها
+        const SUPPLIER_TYPES = ['شركة طيران', 'مورد فنادق', 'مورد عمرة وحج', 'مورد تأشيرات', 'مورد نقل', 'أخرى'];
+        function supplierTypeLabel(t) {
+            const v = String(t || '').trim();
+            if (!v) return 'أخرى';
+            if (SUPPLIER_TYPES.indexOf(v) !== -1) return v;
+            if (/(طيران|تذاكر|airline|gds)/i.test(v)) return 'شركة طيران';
+            if (/(فندق|فنادق|hotel)/i.test(v)) return 'مورد فنادق';
+            if (/(عمرة|حج|umrah|hajj)/i.test(v)) return 'مورد عمرة وحج';
+            if (/(تأشير|فيزا|visa)/i.test(v)) return 'مورد تأشيرات';
+            if (/(نقل|باص|أتوبيس|اتوبيس|bus|transport)/i.test(v)) return 'مورد نقل';
+            return 'أخرى';
+        }
+        // إجمالي التعامل = كل اللي اتحسب على المورد (فواتير + حركات كشف حسابه) قبل أي سداد
+        // بيتحسب من نفس مصدر كشف الحساب: الرصيد الحالي + إجمالي اللي اتدفع/اتخصم (دائن)
+        function supplierLedgerCreditsEgp(sup) {
+            if (!sup) return 0;
+            let c = 0;
+            (state.currentAccountLedger || []).forEach(e => {
+                if (!e) return;
+                const sameParty = (sup.id && String(e.partyId) === String(sup.id))
+                    || (sup.name && String(e.partyName || '').trim() === String(sup.name).trim());
+                if (!sameParty) return;
+                const n = normalizeLedgerRowSign(e, 'SUPPLIER');
+                c += Number(n.creditBase || (n.creditOriginal * (n.fxRate || 1)) || 0);
+            });
+            return Math.round(c * 100) / 100;
+        }
+        function supplierDealingsTotal(sup) {
+            if (!sup) return 0;
+            const rate = fxRateOf(sup.cur || 'ج.م') || 1;
+            const totalEgp = supplierDueEgp(sup) + supplierLedgerCreditsEgp(sup);
+            const v = Math.round((totalEgp / rate) * 100) / 100;
+            return v > 0 ? v : 0;
+        }
         function refreshSupplierTotals() {
-            (state.suppliers || []).forEach(s => { if (s) s.total = supplierBookingsTotal(s.name); });
+            (state.suppliers || []).forEach(s => { if (s) s.total = supplierDealingsTotal(s); });
         }
 
         function renderSuppliersTable(customList = null) {
@@ -9643,9 +9686,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <i class="fa-solid fa-plane-departure text-gold-600 text-xs"></i>
                         <span>${s.name}</span>
                     </td>
-                    <td class="p-3.5 text-slate-600">${s.type}</td>
+                    <td class="p-3.5 text-slate-600">${supplierTypeLabel(s.type)}</td>
                     <td class="p-3.5 font-bold text-slate-800">${s.cur}</td>
-                    <td class="p-3.5 font-semibold text-slate-800">${supNum(s.total).toLocaleString()} ${s.cur || ''}</td>
+                    <td class="p-3.5 font-semibold text-slate-800">${supNum(s.total) > 0 ? (supNum(s.total).toLocaleString() + ' ' + (s.cur || '')) : '<span class="text-slate-400">—</span>'}</td>
                     <td class="p-3.5">${supplierBalanceBadge(s.due, s.cur)}</td>
                     <td class="p-3.5 text-center flex items-center justify-center gap-1.5 flex-wrap">
                         <button onclick="openCurrentAccountLedger('SUPPLIER', '${s.name.replace(/'/g, "\\'")}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer flex items-center gap-1" title="كشف الحساب الجاري المالي للمورد">
@@ -10543,10 +10586,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 <span class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10px] font-black px-1.5 py-0.5 rounded">مورد</span>
                                 <span>${sup.name}</span>
                             </div>
-                            <div class="text-[10px] text-slate-400 mt-0.5">${sup.type || 'مورد'} • ${sCur}</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">${supplierTypeLabel(sup.type)} • ${sCur}</div>
                         </td>
                         <td class="p-3.5 font-mono font-bold text-slate-700 dark:text-slate-300">${sCur}</td>
-                        <td class="p-3.5 font-bold text-slate-600 dark:text-slate-400">${supNum(sup.total).toLocaleString()} ${sCur}</td>
+                        <td class="p-3.5 font-bold text-slate-600 dark:text-slate-400">${supNum(supplierDealingsTotal(sup)) > 0 ? (supNum(supplierDealingsTotal(sup)).toLocaleString() + ' ' + sCur) : '—'}</td>
                         <td class="p-3.5 font-bold text-emerald-600 dark:text-emerald-400">${supNum(sup.paid).toLocaleString()} ${sCur}</td>
                         <td class="p-3.5">
                             <span class="inline-block bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-black px-3 py-1 rounded-xl text-sm border border-amber-300 dark:border-amber-800">
