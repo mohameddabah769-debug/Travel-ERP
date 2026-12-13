@@ -7295,6 +7295,10 @@ body.printing-voucher{background:#fff !important}
             rec.due = Math.max(0, Number(rec.due || 0) - ((sell - paid) * rate));
             const excess = Math.max(0, paid - sell);
             if (excess > 0) rec.credit = Math.max(0, Number(rec.credit || 0) - (excess * rate));
+            // لو فضل مدفوع أكبر من المبيعات بعد الحذف (تحصيل جزئي على حجز متمسوح) يبقى رصيد دائن للطرف
+            if (Number(rec.paid || 0) > Number(rec.sales || 0)) {
+                rec.credit = Math.max(Number(rec.credit || 0), Number(rec.paid || 0) - Number(rec.sales || 0));
+            }
             if (sell > 0) {
                 pushLedgerRow({
                     partyType: p.partyType, partyId: rec.id, partyName: rec.name,
@@ -11441,7 +11445,7 @@ body.printing-voucher{background:#fff !important}
 
             if (!state.expenses) state.expenses = [];
             state.expenses.unshift(newExp);
-            recordVoucher({
+            const _qv = recordVoucher({
                 type: 'payment',
                 party: details,
                 amount: amount,
@@ -11451,6 +11455,8 @@ body.printing-voucher{background:#fff !important}
                 notes: 'مصروف سريع ' + category + ' — ' + refNo,
                 auto: true
             });
+            // لازم السند يتوصل بالمصروف — وإلا حذف المصروف بيسيب سند صرف في السجل
+            newExp.voucherId = _qv.id;
 
             saveStateToLocalStorage();
             populateExpensePaymentMethods();
