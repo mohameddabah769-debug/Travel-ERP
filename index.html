@@ -7289,30 +7289,35 @@ body.printing-voucher{background:#fff !important}
         function deleteBooking(bId) {
             const b = state.bookings.find(x => x.id === bId);
             if (!b) return;
-            const _v = (state.vouchers || []).find(x => x.id === b.voucherId) || (state.vouchers || []).find(x => x.bookingId === bId && x.auto);
+            // كل السندات المربوطة بالحجز: سند القبض الأصلي + أي سند استرداد اتسجل عند الإلغاء
+            const _vs = (state.vouchers || []).filter(x => x.id === b.voucherId || String(x.bookingId) === String(bId));
             const _paid = Number(b.paid || 0);
-            const _warn = (_paid > 0 ? '\nهيتم عكس سند القبض' + (_v ? ' (' + _v.no + ')' : '') + ' وإرجاع ' + _paid.toLocaleString() + ' ' + (b.currency || 'ج.م') + ' من الخزينة/البنك.' : '');
+            const _warn = (_paid > 0 ? '\nهيتم عكس سند القبض' + (_vs.length ? ' (' + _vs.map(v => v.no).join(' / ') + ')' : '') + ' وإرجاع ' + _paid.toLocaleString() + ' ' + (b.currency || 'ج.م') + ' من الخزينة/البنك.' : '');
             if (confirm(`هل أنت متأكد من حذف الحجز (${b.pnr} - ${b.client})؟` + _warn)) {
                 // عكس التحصيل من الخزينة/البنك الأول — لو مش ممكن، الحجز مايتحذفش (ماينفعش السجل يختفي والفلوس تفضل)
-                let _revAcc = '', _revAmt = 0;
-                if (_v) { _revAcc = _v.account; _revAmt = Number(_v.amount || 0); }
-                else if (b.receiptAccount && _paid > 0) {
+                const _deltas = [];
+                _vs.forEach(v => _deltas.push({ acc: v.account, amt: (v.type === 'receipt' ? -1 : 1) * Number(v.amount || 0) }));
+                if (!_vs.length && b.receiptAccount && _paid > 0) {
                     const accCur = accountCurrency(b.receiptAccount) || b.currency || 'ج.م';
-                    _revAcc = b.receiptAccount;
-                    _revAmt = (b.currency && b.currency !== accCur) ? (_paid * bookingFxRate(b)) / fxRateOf(accCur) : _paid;
+                    const amtInAcc = (b.currency && b.currency !== accCur) ? (_paid * bookingFxRate(b)) / fxRateOf(accCur) : _paid;
+                    _deltas.push({ acc: b.receiptAccount, amt: -amtInAcc });
                 }
-                if (_revAcc && _revAmt > 0) {
-                    const _rr = applyExpenseBalanceDelta(_revAcc, -_revAmt);
+                for (const d of _deltas) {
+                    if (!d.acc || !(Math.abs(d.amt) > 0)) continue;
+                    const _rr = applyExpenseBalanceDelta(d.acc, d.amt);
                     if (!_rr.ok) {
-                        alert('مش ممكن حذف الحجز: ' + balanceFailureMessage(_rr, _revAcc) + '\nالفلوس المحصلة من الحجز اتصرفت من الحساب، فالحجز مايتحذفش قبل ما الحساب يتظبط.');
+                        alert('مش ممكن حذف الحجز: ' + balanceFailureMessage(_rr, d.acc) + '\nالفلوس المحصلة من الحجز اتصرفت من الحساب، فالحجز مايتحذفش قبل ما الحساب يتظبط.');
                         return;
                     }
                 }
-                if (_v) state.vouchers = state.vouchers.filter(x => x.id !== _v.id);
+                if (_vs.length) {
+                    const _ids = _vs.map(v => v.id);
+                    _ids.forEach(id => markDeleted('vouchers', id));
+                    state.vouchers = state.vouchers.filter(x => _ids.indexOf(x.id) === -1);
+                }
                 // رصيد المورد بيرجع بكلفة الحجز المحذوف (بس لو كان اتخصم منها فعلاً)
                 try { releaseSupplierCharge(b.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
                 markDeleted('bookings', bId);
-                if (_v) markDeleted('vouchers', _v.id);
                 // الحجز كان مسجل على حساب العميل/الشركة — لازم نعكسه زي ما عكسنا الخزينة والسند
                 reverseBookingOnDelete(b);
                 state.bookings = state.bookings.filter(x => x.id !== bId);
@@ -8364,15 +8369,14 @@ body.printing-voucher{background:#fff !important}
             let party = null;
             if (partyType === 'COMPANY') {
                 party = state.companies.find(c => c.id === partyIdOrName || c.name === partyIdOrName);
-                if (!party) party = state.companies[0];
             } else if (partyType === 'RETAIL') {
                 party = (state.retailCustomers || []).find(c => String(c.id) === String(partyIdOrName) || c.name === partyIdOrName);
             } else {
-                party = state.suppliers.find(s => s.name === partyIdOrName);
-                if (!party) party = state.suppliers[0];
+                party = (state.suppliers || []).find(s => String(s.id) === String(partyIdOrName) || s.name === partyIdOrName);
             }
 
-            if (!party) return;
+            // مفيش فولباك لأول طرف في القايمة — كشف حساب غلط لطرف تاني أخطر من إنه مايفتحش
+            if (!party) { alert('الطرف (' + partyIdOrName + ') مش موجود في السجلات.'); return; }
             activeLedgerParty = { partyType, party };
 
             const nameEl = document.getElementById('ledgerPartyName');
@@ -8387,7 +8391,7 @@ body.printing-voucher{background:#fff !important}
 
             const limitEl = document.getElementById('ledgerCreditLimit');
             if (limitEl) {
-                limitEl.innerText = (party.creditLimit || 100000).toLocaleString() + ' ج.م';
+                limitEl.innerText = party.creditLimit ? Number(party.creditLimit).toLocaleString() + ' ج.م' : '—';
             }
 
             renderLedgerModalRows(partyType, party.id || party.name, party.name);
@@ -8576,7 +8580,7 @@ body.printing-voucher{background:#fff !important}
                         <div style="text-align: left; font-size: 12px;">
                             <strong>الطرف:</strong> ${party.name}<br>
                             <strong>التاريخ:</strong> ${new Date().toLocaleDateString('ar-EG')}<br>
-                            <strong>سقف الائتمان:</strong> ${(party.creditLimit || 100000).toLocaleString()} ج.م
+                            <strong>سقف الائتمان:</strong> ${party.creditLimit ? Number(party.creditLimit).toLocaleString() + ' ج.م' : '—'}
                         </div>
                     </div>
                     <table>
