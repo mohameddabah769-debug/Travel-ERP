@@ -8631,11 +8631,16 @@ body.printing-voucher{background:#fff !important}
             } else if (activeLedgerParty.partyType === 'SUPPLIER') {
                 // قيد يدوي على حساب مورد بيحرك المستحق له بنفس طريقة العملاء (بعملة المورد)
                 normalizeSuppliers();
-                const _sCur = party.cur || 'ج.م';
-                const _amtSup = Math.round(((type === 'debit' ? debitBase : creditBase) / (fxRateOf(_sCur) || 1)) * 100) / 100;
-                party.due = Math.round((supNum(party.due) + (type === 'debit' ? _amtSup : -_amtSup)) * 100) / 100;
-                persistLocalKey('alharamain_suppliers', state.suppliers);
-                if (typeof renderSuppliersTable === 'function') renderSuppliersTable();
+                const _sup = (state.suppliers || []).find(x => String(x.id) === String(party.id))
+                    || (state.suppliers || []).find(x => String(x.name) === String(party.name));
+                if (_sup) {
+                    activeLedgerParty.party = _sup;
+                    const _sCur = _sup.cur || 'ج.م';
+                    const _amtSup = Math.round(((type === 'debit' ? debitBase : creditBase) / (fxRateOf(_sCur) || 1)) * 100) / 100;
+                    _sup.due = Math.round((supNum(_sup.due) + (type === 'debit' ? _amtSup : -_amtSup)) * 100) / 100;
+                    persistLocalKey('alharamain_suppliers', state.suppliers);
+                    if (typeof renderSuppliersTable === 'function') renderSuppliersTable();
+                }
             }
 
             renderLedgerModalRows(activeLedgerParty.partyType, party.id || party.name, party.name);
