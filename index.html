@@ -4400,7 +4400,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </div>
                     </div>
                     <div class="mt-3 pt-3 border-t border-white/10 flex justify-between items-center text-xs">
-                        <span class="text-slate-300 font-bold">المتبقي المطلوب تحصيله من العميل:</span>
+                        <span class="text-slate-300 font-bold" id="vouchRemainingLabel">المتبقي المطلوب تحصيله من العميل:</span>
                         <span class="font-black text-sm text-rose-400 font-mono" id="vouchRemaining">0 ج.م (خالص المسدد)</span>
                     </div>
                 </div>
@@ -6967,14 +6967,28 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             setTxt('vouchPaid', paidNum.toLocaleString() + ' ' + cur);
             setTxt('vouchProfit', isProfitHidden ? '🔒 محجوب' : fmtSigned(profitNum, cur));
 
+            // حجز ملغي أو بدون سداد: مينفعش نقول «خالص المسدد» وفلوسه ما اتدفعتش
+            const isCancelledBooking = !!(b.cancel || b.tripStatus === 'ملغي');
+            const remLabelEl = document.getElementById('vouchRemainingLabel');
             const remEl = document.getElementById('vouchRemaining');
             if (remEl) {
-                if (remNum <= 0) {
-                    remEl.textContent = '0 ' + cur + ' (خالص المسدد بالكامل ✓)';
-                    remEl.className = 'font-black text-sm text-emerald-400 font-mono';
+                if (isCancelledBooking) {
+                    remEl.textContent = 'لا يوجد مبلغ مستحق (الحجز ملغي) — المحصّل: ' + paidNum.toLocaleString() + ' ' + cur;
+                    remEl.className = 'font-black text-sm text-slate-200 font-mono';
+                    if (remLabelEl) remLabelEl.textContent = 'حالة السداد:';
+                } else if (remNum <= 0) {
+                    if (paidNum > 0) {
+                        remEl.textContent = '0 ' + cur + ' (خالص المسدد بالكامل ✓)';
+                        remEl.className = 'font-black text-sm text-emerald-400 font-mono';
+                    } else {
+                        remEl.textContent = 'لم يتم سداد أي مبلغ — المطلوب ' + sellNum.toLocaleString() + ' ' + cur;
+                        remEl.className = 'font-black text-sm text-rose-400 font-mono';
+                    }
+                    if (remLabelEl) remLabelEl.textContent = 'المتبقي المطلوب تحصيله من العميل:';
                 } else {
                     remEl.textContent = remNum.toLocaleString() + ' ' + cur + ' (مستحق التحصيل)';
                     remEl.className = 'font-black text-sm text-rose-400 font-mono';
+                    if (remLabelEl) remLabelEl.textContent = 'المتبقي المطلوب تحصيله من العميل:';
                 }
             }
 
