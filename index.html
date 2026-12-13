@@ -4825,7 +4825,7 @@ body.printing-voucher{background:#fff !important}
             viewer: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports'],
             ticketing: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers'],
             umrah: ['dashboard', 'bookings', 'clients', 'suppliers', 'umrah'],
-            accountant: ['dashboard', 'bookings', 'clients', 'suppliers', 'expenses', 'definitions'],
+            accountant: ['dashboard', 'bookings', 'clients', 'suppliers', 'treasury', 'expenses', 'definitions'],
             sales: ['dashboard', 'bookings', 'clients']
         };
 
@@ -5783,6 +5783,7 @@ body.printing-voucher{background:#fff !important}
                 paid: paid,
                 currency: cur,
                 fxRate: fxRateOf(cur) || 1,
+                costAt: _bid,
                 profit: profit,
                 receiptAccount: receiptAccount || '',
                 tax: taxBreakdown(sell),
@@ -6884,6 +6885,7 @@ body.printing-voucher{background:#fff !important}
             if (canSeeProfit()) {
                 b.cost = convMoney(typedCost);
                 b.profit = b.sell - b.cost;
+                b.costAt = Date.now();
             }
             b.paid = convMoney(typedPaid);
             b.currency = newCur;
@@ -7020,6 +7022,7 @@ body.printing-voucher{background:#fff !important}
                 b.cancel.netRevenue = b.paid;
                 b.cancel.netCost = Math.max(0, origCost - supRefund);
                 b.cancel.netEffect = b.cancel.netRevenue - b.cancel.netCost;
+                b.costAt = Date.now();
                 b.dueCleared = true;
                 b.tripStatus = 'ملغي';
                 try { reverseBookingParty(b); } catch (e) { console.warn('cancel party:', e && e.message); }
@@ -7037,6 +7040,23 @@ body.printing-voucher{background:#fff !important}
                         auto: true
                     });
                     b.cancel.drawer = drawer.name;
+                }
+                // المورد ردّ فلوس مع الإلغاء؟ رصيده المستحق يرجع بالمبلغ اللي رجع (بعملة المورد)
+                if (supRefund > 0) {
+                    const _sup = supplierForBooking(b.supplier);
+                    if (_sup) {
+                        const _amtSup = costInSupplierCurrency(supRefund, bookCur, _sup);
+                        const _supRate = fxRateOf(_sup.cur || 'ج.م') || 1;
+                        _sup.due = Math.round((supNum(_sup.due) + _amtSup) * 100) / 100;
+                        _sup.paid = Math.max(0, supNum(_sup.paid) - _amtSup);
+                        pushLedgerRow({
+                            partyType: 'SUPPLIER', partyId: _sup.id, partyName: _sup.name,
+                            docType: 'استرداد من المورد عند إلغاء حجز', docRef: b.pnr,
+                            cur: _sup.cur || 'ج.م', fxRate: _supRate,
+                            debitOriginal: 0, creditOriginal: _amtSup, debitBase: 0, creditBase: _amtSup * _supRate,
+                            notes: 'استرداد ' + supRefund.toLocaleString() + ' ' + bookCur + ' عند إلغاء الحجز ' + b.pnr
+                        });
+                    }
                 }
             }
             const m = document.getElementById('bkActionModal'); if (m) m.remove();
@@ -8923,9 +8943,15 @@ body.printing-voucher{background:#fff !important}
                 tax: taxBreakdown(sellPrice),
                 currency: ticket.cur || 'ج.م',
                 fxRate: fxRateOf(ticket.cur || 'ج.م') || 1,
+                costAt: _did,
                 profit: profit,
                 createdBy: (state.user && state.user.name) || ''
             });
+
+            // بيع كاش: الفاتورة والتحصيل بيتسجلوا على حساب العميل/الشركة زي حجز الكاش العادي
+            if (method === 'cash') {
+                try { postBookingToParty(state.bookings[0], sellPrice, _cashAccount); } catch (e) { console.warn('desk party:', e && e.message); }
+            }
 
             state.totalSales += sellPrice;
             state.totalProfit += profit;
@@ -12920,9 +12946,15 @@ body.printing-voucher{background:#fff !important}
 
             if (activeResetMode === 'transactions') {
                 // 1. Clear all transactions, bookings, ticket sales, ledger entries, zero debts & balances
+                // شواهد الحذف ضرورية: من غيرها الدمج مع السيرفر بيرجّع الحجوزات والسندات القديمة تاني
+                ['bookings', 'ticketInventory', 'currentAccountLedger', 'vouchers', 'expenses'].forEach(f => {
+                    (state[f] || []).forEach(r => { if (r && r.id !== undefined) markDeleted(f, r.id); });
+                });
                 state.bookings = [];
                 state.ticketInventory = [];
                 state.currentAccountLedger = [];
+                state.vouchers = [];
+                state.expenses = [];
                 state.totalSales = 0;
                 state.totalProfit = 0;
 
@@ -12962,6 +12994,27 @@ body.printing-voucher{background:#fff !important}
                 if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
                 closeSystemResetModal();
                 showNotification(isEn ? 'Transactions & financials zeroed successfully! Ready for new season.' : 'تم تصفير العمليات والحسابات المالية بنجاح! النظام جاهز لبدء الموسم الجديد.', 'success');
+            } else if (activeResetMode === 'wipe') {
+                // مسح وتصفير شامل: قاعدة بيانات بيضاء — بيفضل بس الإعدادات التعريفية (الخدمات، العملات، الدليل، الهوية، الموظفين)
+                const kw = (document.getElementById('systemResetKeywordInput').value || '').trim().toLowerCase();
+                if (!(kw === 'تصفير' || kw === 'reset')) { alert('اكتب كلمة (تصفير) للتأكيد.'); return; }
+                const _wipeFields = ['bookings', 'ticketInventory', 'companies', 'retailCustomers', 'clients', 'suppliers', 'vouchers', 'expenses', 'umrahGroups', 'currentAccountLedger'];
+                const _counts = _wipeFields.map(f => (state[f] || []).length).reduce((a, b) => a + b, 0);
+                if (!confirm('مسح شامل لكل السجلات (' + _counts + ' سجل): حجوزات، تذاكر، شركات، عملاء، موردين، سندات، مصروفات، عمرة، وقيود. الإعدادات والموظفين هيفضلوا. مفيش رجوع بعد التنفيذ — متأكد؟')) return;
+                // شواهد حذف لكل سجل عشان مايرجعش من جهاز تاني عند الدمج
+                _wipeFields.forEach(f => (state[f] || []).forEach(r => { if (r && r.id !== undefined) markDeleted(f, r.id); }));
+                _wipeFields.forEach(f => { state[f] = []; });
+                state.totalSales = 0;
+                state.totalProfit = 0;
+                (state.cashDrawers || []).forEach(d => { d.bal = 0; });
+                (state.bankAccounts || []).forEach(b => { b.bal = 0; });
+                saveStateToLocalStorage();
+                renderTables();
+                if (typeof renderBankAccounts === 'function') renderBankAccounts();
+                if (typeof renderCashDrawersTable === 'function') renderCashDrawersTable();
+                if (typeof renderDashboardKpis === 'function') renderDashboardKpis();
+                closeSystemResetModal();
+                showNotification(isEn ? 'All records wiped. Settings, services, currencies and staff are kept.' : 'تم مسح كل السجلات. الإعدادات والخدمات والعملات والموظفين اتفضلوا زي ما هما.', 'success');
             }
         }
 
@@ -13252,25 +13305,63 @@ body.printing-voucher{background:#fff !important}
             (state.bookings || []).forEach(b => {
                 if (!canAll) return;
                 const c = Number(b.cost), pr = Number(b.profit);
-                if (b.id !== undefined && isFinite(c) && isFinite(pr) && b.cost !== undefined && b.profit !== undefined) m['b:' + b.id] = { cost: c, profit: pr };
+                if (b.id !== undefined && isFinite(c) && isFinite(pr) && b.cost !== undefined && b.profit !== undefined) m['b:' + b.id] = { cost: c, profit: pr, at: Number(b.costAt) || (typeof b.id === 'number' ? b.id : 0) };
             });
             (state.ticketInventory || []).forEach(t => {
                 if (!canAll && knownIds.t.has(String(t.id))) return;
                 const n = Number(t.netCost);
-                if (t.id !== undefined && t.netCost !== undefined && isFinite(n)) m['t:' + t.id] = { netCost: n };
+                if (t.id !== undefined && t.netCost !== undefined && isFinite(n)) m['t:' + t.id] = { netCost: n, at: Number(t.costAt) || 0 };
             });
             if (canAll) (state.services || []).forEach(sv => {
                 const n = Number(sv.cost);
-                if (sv.name && sv.cost !== undefined && isFinite(n)) m['s:' + sv.name] = { cost: n, margin: sv.margin };
+                if (sv.name && sv.cost !== undefined && isFinite(n)) m['s:' + sv.name] = { cost: n, margin: sv.margin, at: Number(sv.costAt) || 0 };
             });
             return m;
         }
 
+        // التكلفة والربح: الأحدث بياخد كل مفتاح لوحده — جهاز بنسخة قديمة مايمسحش تكلفة اتحفظت على جهاز تاني
+        function mergeProfitMaps(serverMap, localMap) {
+            const out = {};
+            const keys = Object.keys(serverMap || {}).concat(Object.keys(localMap || {}));
+            keys.forEach(k => {
+                const s = serverMap ? serverMap[k] : null;
+                const l = localMap ? localMap[k] : null;
+                if (!s) { out[k] = l; return; }
+                if (!l) { out[k] = s; return; }
+                const sa = Number(s.at) || 0, la = Number(l.at) || 0;
+                out[k] = (la >= sa) ? l : s;
+            });
+            return out;
+        }
+
         function applyProfitMap(map) {
             if (!map) return;
-            (state.bookings || []).forEach(b => { const e = map['b:' + b.id]; if (e) { b.cost = e.cost; b.profit = e.profit; } });
-            (state.services || []).forEach(sv => { const e = map['s:' + sv.name]; if (e) { sv.cost = e.cost; if (e.margin !== undefined) sv.margin = e.margin; } });
-            (state.ticketInventory || []).forEach(t => { const e = map['t:' + t.id]; if (e && e.netCost !== undefined) t.netCost = e.netCost; });
+            (state.bookings || []).forEach(b => {
+                const e = map['b:' + b.id];
+                if (!e) return;
+                const mine = Number(b.costAt) || (typeof b.id === 'number' ? b.id : 0);
+                const theirs = Number(e.at) || 0;
+                if (theirs && mine && theirs < mine) return;
+                b.cost = e.cost; b.profit = e.profit;
+                if (theirs) b.costAt = theirs;
+            });
+            (state.services || []).forEach(sv => {
+                const e = map['s:' + sv.name];
+                if (!e) return;
+                const mine = Number(sv.costAt) || 0, theirs = Number(e.at) || 0;
+                if (theirs && mine && theirs < mine) return;
+                sv.cost = e.cost;
+                if (e.margin !== undefined) sv.margin = e.margin;
+                if (theirs) sv.costAt = theirs;
+            });
+            (state.ticketInventory || []).forEach(t => {
+                const e = map['t:' + t.id];
+                if (!e || e.netCost === undefined) return;
+                const mine = Number(t.costAt) || 0, theirs = Number(e.at) || 0;
+                if (theirs && mine && theirs < mine) return;
+                t.netCost = e.netCost;
+                if (theirs) t.costAt = theirs;
+            });
         }
 
         // أرقام السندات لازم تفضل فريدة بعد الدمج: الأقدم بيحتفظ برقمه، والمكرر بياخد الرقم اللي بعده
@@ -13459,11 +13550,18 @@ body.printing-voucher{background:#fff !important}
                         await sb.rpc('bump_voucher_seq', { p_type: 'payment', p_to: maxNoOf('PAY') });
                     } catch (e) { console.warn('voucher seq bump:', e && e.message); }
                 }
-                // التكلفة والربح: نحافظ على اللي عندنا + اللي في السيرفر + اللي في الذاكرة
-                const pm = Object.assign({}, lastProfitMap || {}, pmBefore, buildProfitMap());
+                // التكلفة والربح: بنقرأ نسخة السيرفر الأول وبندمج مفتاح بمفتاح بالأحدث، عشان جهاز قديم مايمسحش تعديل جهاز تاني
+                let _serverPm = null;
+                if (canReadProfit() && sb && myProfile) {
+                    try {
+                        const { data: _prow } = await sb.from('erp_data').select('payload').eq('tenant_id', myProfile.tenant_id).eq('key', 'profit').maybeSingle();
+                        _serverPm = (_prow && _prow.payload) || null;
+                    } catch (e) { console.warn('profit read:', e && e.message); }
+                }
+                const pm = mergeProfitMaps(_serverPm, Object.assign({}, lastProfitMap || {}, pmBefore, buildProfitMap()));
                 if (canReadProfit()) {
-                    lastProfitMap = Object.assign({}, lastProfitMap || {}, pm);
-                    applyProfitMap(lastProfitMap);
+                    lastProfitMap = pm;
+                    applyProfitMap(pm);
                 }
                 if (myRoleCan(KEY_WRITE, 'profit')) {
                     const str = JSON.stringify(pm);
