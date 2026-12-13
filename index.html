@@ -1727,6 +1727,17 @@ body.printing-voucher{background:#fff !important}
                                 <span class="text-emerald-700" id="vaultUsdEgp">0 ج.م</span>
                             </div>
                         </div>
+                        <div class="p-5 rounded-2xl border border-emerald-200 bg-emerald-50/40">
+                            <div class="flex justify-between items-center text-xs font-bold text-emerald-900">
+                                <span>خزينة الدينار الكويتي</span>
+                                <span class="text-lg">🇰🇼</span>
+                            </div>
+                            <h4 class="text-2xl font-black text-slate-900 mt-2" id="vaultKwd">0 د.ك</h4>
+                            <div class="flex justify-between text-[11px] text-slate-600 mt-1 font-semibold">
+                                <span id="vaultKwdRate">سعر الصرف: —</span>
+                                <span class="text-emerald-700" id="vaultKwdEgp">0 ج.م</span>
+                            </div>
+                        </div>
                     </div>
                     <!-- خزائن باقي العملات: كارت لكل عملة موجودة فعلاً في الخزائن -->
                     <div id="vaultFxCards" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6"></div>
@@ -6467,7 +6478,7 @@ body.printing-voucher{background:#fff !important}
             if (countEl) countEl.innerText = isEn ? `${debtsCount} corporate & retail accounts with dues` : `${debtsCount} جهات وعملاء بأرصدة مدينة وأقساط`;
 
             // أرصدة الخزائن: كل عملة بتتحوّل بسعرها — مفيش عملة بتتجمّع كأنها جنيه
-            let totalSar = 0, totalUsd = 0, totalEgp = 0;
+            let totalSar = 0, totalUsd = 0, totalKwd = 0, totalEgp = 0;
             const fxByCur = {};
             (state.cashDrawers || []).forEach(cd => {
                 const bal = Number(cd.bal || 0);
@@ -6475,6 +6486,7 @@ body.printing-voucher{background:#fff !important}
                 totalEgp += bal * (fxRateOf(cd.cur || 'ج.م') || 1);
                 if (code === 'SAR') totalSar += bal;
                 else if (code === 'USD') totalUsd += bal;
+                else if (code === 'KWD') totalKwd += bal;
                 else if (code !== 'EGP') {
                     fxByCur[code] = fxByCur[code] || { cur: cd.cur || code, bal: 0 };
                     fxByCur[code].bal += bal;
@@ -6521,6 +6533,16 @@ body.printing-voucher{background:#fff !important}
 
             const vEgp = document.getElementById('vaultEgp');
             if (vEgp) vEgp.innerText = Math.round(totalEgp).toLocaleString() + ' ج.م';
+
+            // الدينار الكويتي: الكارت بيقرأ سعره من شاشة العملات — مفيش رقم ثابت في الكود
+            const kwdCur = (state.currencies || []).find(c => c.code === 'KWD');
+            const kwdRate = kwdCur ? Number(kwdCur.rate) : NaN;
+            const vKwd = document.getElementById('vaultKwd');
+            if (vKwd) vKwd.innerText = totalKwd.toLocaleString() + ' د.ك';
+            const vKwdRate = document.getElementById('vaultKwdRate');
+            if (vKwdRate) vKwdRate.innerText = (isFinite(kwdRate) && kwdRate > 0) ? ('سعر الصرف: ' + kwdRate.toFixed(2)) : 'حدد سعر الصرف من شاشة العملات';
+            const vKwdEgp = document.getElementById('vaultKwdEgp');
+            if (vKwdEgp) vKwdEgp.innerText = (isFinite(kwdRate) && kwdRate > 0) ? (Math.round(totalKwd * kwdRate).toLocaleString() + ' ج.م') : '—';
 
             // كارت لخزائن الجنيه نفسها (الرصيد الفعلي اللي في الدرج)
             const egpDrawers = (state.cashDrawers || []).filter(d => currencyCodeOf(d.cur || 'ج.م') === 'EGP');
