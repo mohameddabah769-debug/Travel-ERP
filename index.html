@@ -8563,9 +8563,14 @@ body.printing-voucher{background:#fff !important}
             if (!activeLedgerParty) return;
             const party = activeLedgerParty.party;
             const printWindow = window.open('', '', 'width=900,height=700');
+            if (!printWindow) { alert('المتصفح منع فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة للموقع وحاول تاني.'); return; }
             const entries = (state.currentAccountLedger || []).filter(e => 
                 (party.id && e.partyId === party.id) || (party.name && e.partyName === party.name)
             );
+
+            let _totD = 0, _totC = 0;
+            entries.forEach(e => { _totD += Number(e.debitBase || 0); _totC += Number(e.creditBase || 0); });
+            const _closing = _totD - _totC;
 
             let rowsHtml = entries.map(e => `
                 <tr style="border-bottom: 1px solid #e2e8f0; font-size: 11px;">
@@ -8619,6 +8624,18 @@ body.printing-voucher{background:#fff !important}
                         <tbody>
                             ${rowsHtml}
                         </tbody>
+                        <tfoot>
+                            <tr style="background:#f1f5f9; font-size:12px; font-weight:bold;">
+                                <td colspan="4" style="padding:8px; text-align:left;">الإجمالي (${entries.length} حركة)</td>
+                                <td style="padding:8px; text-align:right; color:#d97706;">${Math.round(_totD).toLocaleString()} ج.م</td>
+                                <td style="padding:8px; text-align:right; color:#059669;">${Math.round(_totC).toLocaleString()} ج.م</td>
+                                <td style="padding:8px; text-align:right;">${Math.round(_closing).toLocaleString()} ج.م</td>
+                            </tr>
+                            <tr style="font-size:12px; font-weight:bold;">
+                                <td colspan="6" style="padding:8px; text-align:left;">الرصيد الختامي المستحق ${_closing >= 0 ? 'على الطرف' : 'للطرف'}:</td>
+                                <td style="padding:8px; text-align:right;">${Math.abs(Math.round(_closing)).toLocaleString()} ج.م</td>
+                            </tr>
+                        </tfoot>
                     </table>
                     <div style="margin-top: 30px; display: flex; justify-content: space-between; font-size: 12px; font-weight: bold;">
                         <div>توقيع المحاسب المعتمد: ..........................</div>
@@ -9282,6 +9299,11 @@ body.printing-voucher{background:#fff !important}
                 topbar_backup_reset: 'النسخ والتصفير',
                 btn_export_bookings_excel: 'تصدير إكسل',
                 nav_umrah: 'برامج العمرة والحج',
+                mob_nav_home: 'الرئيسية',
+                mob_nav_bookings: 'الحجوزات',
+                mob_nav_expenses: 'المصروفات',
+                mob_nav_treasury: 'الخزائن',
+                mob_nav_menu: 'القائمة',
                 dash_bookings_title: 'جدول الحجوزات المعتمدة الشامل (كافة الحقول الـ 11)',
                 new_booking_short: 'حجز جديد',
                 export_excel_short: 'تصدير إكسل',
@@ -9622,6 +9644,11 @@ body.printing-voucher{background:#fff !important}
                 topbar_backup_reset: 'Backup & Reset',
                 btn_export_bookings_excel: 'Export Excel',
                 nav_umrah: 'Umrah & Hajj Programs',
+                mob_nav_home: 'Home',
+                mob_nav_bookings: 'Bookings',
+                mob_nav_expenses: 'Expenses',
+                mob_nav_treasury: 'Treasury',
+                mob_nav_menu: 'Menu',
                 dash_bookings_title: 'Approved Bookings Table (All 11 Fields)',
                 new_booking_short: 'New Booking',
                 export_excel_short: 'Export Excel',
@@ -12268,8 +12295,8 @@ body.printing-voucher{background:#fff !important}
             csv += `====================================================================================================\n`;
             csv += isEn ? `"[2] BOOKINGS & TOURISM PACKAGES REGISTER"\n` : `"[2] سجل حجوزات الطيران والبرامج السياحية والعمرة"\n`;
             csv += `====================================================================================================\n`;
-            csv += isEn ? `"#","PNR / File No.","Client / Account","Service / Package","Supplier / Airline","Sell Price","Cost Price","Net Profit","Currency"\n`
-                        : `"م","رقم الملف / PNR","اسم العميل / الشركة","الخدمة / البرنامج السياحي","المورد / خطوط الطيران","سعر البيع","التكلفة","صافي الربح","العملة"\n`;
+            csv += isEn ? `"#","PNR / File No.","Client / Account","Service / Package","Supplier / Airline","Sell Price","Cost Price","Net Profit","Currency","Paid Amount","Travel Date","Status","Phone"\n`
+                        : `"م","رقم الملف / PNR","اسم العميل / الشركة","الخدمة / البرنامج السياحي","المورد / خطوط الطيران","سعر البيع","التكلفة","صافي الربح","العملة","المسدد","تاريخ السفر","حالة الرحلة","رقم العميل"\n`;
             
             let sumBookSell = 0, sumBookCost = 0, sumBookProfit = 0;
             (state.bookings || []).forEach((b, idx) => {
@@ -12277,7 +12304,7 @@ body.printing-voucher{background:#fff !important}
                 sumBookSell += Number(b.sell || 0) * _r;
                 sumBookCost += Number(b.cost || 0) * _r;
                 sumBookProfit += bookingProfit(b) * _r;
-                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.service)},${escapeCsv(b.supplier)},"${Number(b.sell) || 0}","${b.cost === undefined || b.cost === null ? '' : Number(b.cost)}","${bookingProfit(b)}",${escapeCsv(b.currency)}\n`;
+                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.service)},${escapeCsv(b.supplier)},"${Number(b.sell) || 0}","${b.cost === undefined || b.cost === null ? '' : Number(b.cost)}","${bookingProfit(b)}",${escapeCsv(b.currency)},"${Number(b.paid) || 0}",${escapeCsv(b.travelDate || '')},${escapeCsv(b.tripStatus || 'مؤكد')},${escapeCsv(b.clientPhone || '')}\n`;
             });
             csv += isEn ? `"TOTALS (EGP equivalent, ${(state.bookings||[]).length} Bookings)","","","","","${Math.round(sumBookSell)}","${Math.round(sumBookCost)}","${Math.round(sumBookProfit)}",""\n\n`
                         : `"المجموع والإجمالي (معادل ج.م — ${(state.bookings||[]).length} حجز)","","","","","${Math.round(sumBookSell)}","${Math.round(sumBookCost)}","${Math.round(sumBookProfit)}",""\n\n`;
@@ -12328,7 +12355,7 @@ body.printing-voucher{background:#fff !important}
                 sumRetTotal += Number(rc.total || 0);
                 sumRetPaid += Number(rc.paid || 0);
                 sumRetDue += Number(rc.due || 0);
-                csv += `"${idx + 1}",${escapeCsv(rc.code)},${escapeCsv(rc.name)},${escapeCsv(rc.phone)},${escapeCsv(rc.passport)},${escapeCsv(rc.tripType)},"${rc.total || 0}","${rc.paid || 0}","${rc.due || 0}",${escapeCsv(rc.dueDate || '-')}\n`;
+                csv += `"${idx + 1}",${escapeCsv(rc.code)},${escapeCsv(rc.name)},${escapeCsv(rc.phone)},${escapeCsv(rc.passport)},${escapeCsv(rc.tripType)},"${Number(rc.sales || rc.total || 0)}","${rc.paid || 0}","${rc.due || 0}",${escapeCsv(rc.dueDate || '-')}\n`;
             });
             csv += isEn ? `"TOTALS (${(state.retailCustomers||[]).length} Clients)","","","","","","${sumRetTotal}","${sumRetPaid}","${sumRetDue}",""\n\n`
                         : `"المجموع والإجمالي (${(state.retailCustomers||[]).length} عميل)","","","","","","${sumRetTotal}","${sumRetPaid}","${sumRetDue}",""\n\n`;
@@ -12344,7 +12371,7 @@ body.printing-voucher{background:#fff !important}
             (state.suppliers || []).forEach((s, idx) => {
                 const sDue = Number(s.due !== undefined ? s.due : (s.balance || 0));
                 sumSupDue += sDue;
-                csv += `"${idx + 1}",${escapeCsv(s.code || ('SUP-' + (idx+1)))},${escapeCsv(s.name)},${escapeCsv(s.service || s.category || '')},${escapeCsv(s.phone)},"${sDue}",${escapeCsv(s.currency || 'ج.م')}\n`;
+                csv += `"${idx + 1}",${escapeCsv(s.code || ('SUP-' + (idx+1)))},${escapeCsv(s.name)},${escapeCsv(s.service || s.category || '')},${escapeCsv(s.phone)},"${sDue}",${escapeCsv(s.cur || s.currency || 'ج.م')}\n`;
             });
             csv += isEn ? `"TOTALS (${(state.suppliers||[]).length} Suppliers)","","","","","${sumSupDue}",""\n\n`
                         : `"المجموع والإجمالي (${(state.suppliers||[]).length} مورد)","","","","","${sumSupDue}",""\n\n`;
@@ -12689,6 +12716,10 @@ body.printing-voucher{background:#fff !important}
                         cost: parseFloat(cols[6]) || 0,
                         profit: parseFloat(cols[7]) || 0,
                         currency: cols[8] || 'ج.م',
+                        paid: parseFloat(cols[9]) || 0,
+                        travelDate: cols[10] || '',
+                        tripStatus: cols[11] || 'مؤكد',
+                        clientPhone: cols[12] || '',
                     });
                 } else if (currentSection === 'tickets' && cols[1]) {
                     parsedData.ticketInventory.push({
@@ -12893,6 +12924,7 @@ body.printing-voucher{background:#fff !important}
         let activeResetMode = 'transactions';
 
         function openSystemResetModal() {
+            if (!canManageSystem()) { alert('النسخ والتصفير من صلاحية حساب المدير فقط.'); return; }
             const modal = document.getElementById('systemResetModal');
             if (modal) modal.classList.remove('hidden');
             const input = document.getElementById('systemResetKeywordInput');
@@ -13757,23 +13789,23 @@ body.printing-voucher{background:#fff !important}
     <nav id="mobileBottomNav" class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-2 py-1.5 flex items-center justify-around text-[10px] font-bold text-slate-500 dark:text-slate-400 select-none">
         <button type="button" onclick="navTo('dashboard')" id="mobnav-dashboard" class="mob-nav-btn active flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition cursor-pointer">
             <i class="fa-solid fa-chart-pie text-base"></i>
-            <span>الرئيسية</span>
+            <span data-i18n="mob_nav_home">الرئيسية</span>
         </button>
         <button type="button" onclick="navTo('bookings')" id="mobnav-bookings" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition cursor-pointer">
             <i class="fa-solid fa-ticket-simple text-base"></i>
-            <span>الحجوزات</span>
+            <span data-i18n="mob_nav_bookings">الحجوزات</span>
         </button>
         <button type="button" onclick="navTo('expenses')" id="mobnav-expenses" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition cursor-pointer">
             <i class="fa-solid fa-receipt text-base"></i>
-            <span>المصروفات</span>
+            <span data-i18n="mob_nav_expenses">المصروفات</span>
         </button>
         <button type="button" onclick="navTo('treasury')" id="mobnav-treasury" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition cursor-pointer">
             <i class="fa-solid fa-vault text-base"></i>
-            <span>الخزائن</span>
+            <span data-i18n="mob_nav_treasury">الخزائن</span>
         </button>
         <button type="button" onclick="toggleMobileSidebar()" class="mob-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl transition cursor-pointer">
             <i class="fa-solid fa-bars text-base"></i>
-            <span>القائمة</span>
+            <span data-i18n="mob_nav_menu">القائمة</span>
         </button>
     </nav>
 </body>
