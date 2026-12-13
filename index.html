@@ -10189,6 +10189,7 @@ body.printing-voucher{background:#fff !important}
             else if (tabName === 'yearly') renderYearlyReport();
             else if (tabName === 'peaks') renderPeaksReport();
             else if (tabName === 'pnl' && typeof renderPnlReport === 'function') renderPnlReport();
+            try { if (typeof applyEnUiTextAll === 'function') applyEnUiTextAll(); } catch (e) {}
         }
 
         // ====================================================
