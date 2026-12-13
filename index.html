@@ -1245,7 +1245,7 @@ body.printing-voucher{background:#fff !important}
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <h3 class="font-black text-base" id="bankBannerTitle">أرصدة الحسابات البنكية المعتمدة لالشركة</h3>
+                                    <h3 class="font-black text-base" id="bankBannerTitle">أرصدة الحسابات البنكية المعتمدة للشركة</h3>
                                     <span class="bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[10px] font-black px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
                                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                         <span data-i18n="bank_banner_live">تحديث لحظي (Live Ledger)</span>
@@ -4997,6 +4997,10 @@ body.printing-voucher{background:#fff !important}
                 populateExpensePaymentMethods();
                 renderExpensesTable();
             }
+            // التقارير بتتحسب وقت فتح الشاشة — من غير كده بتفضل أرقامها القديمة (أصفار) لحد ما حد يضغط تاب
+            if (viewId === 'reports' && typeof renderAllReports === 'function') {
+                try { renderAllReports(); } catch (e) { console.error(e); }
+            }
 
             currentViewId = viewId;
             if (!window.__sessionStarting) {
@@ -5271,6 +5275,11 @@ body.printing-voucher{background:#fff !important}
             try { renderUmrah(); } catch (e) { console.error(e); }
             renderCurrencyTicker();
             populateCurrencyDropdowns();
+            // لو شاشة التقارير مفتوحة، تتحدث فورًا بعد أي حركة (حجز/سند/مصروف)
+            try {
+                const rv = document.getElementById('view-reports');
+                if (rv && rv.classList.contains('active') && typeof renderAllReports === 'function') renderAllReports();
+            } catch (e) { console.error(e); }
         }
 
         // Render Live Bank Accounts with Edit & Delete Controls
@@ -6168,8 +6177,18 @@ body.printing-voucher{background:#fff !important}
         function deleteVoucher(id) {
             const v = (state.vouchers || []).find(x => x.id === id);
             if (!v) return;
+            // سند قبض تلقائي مربوط بحجز: حذفه لوحده بيسيب الحجز "مسدد" والفلوس رجعت للخزينة
+            const _linkedBooking = (state.bookings || []).find(b => b.id === v.bookingId || b.voucherId === v.id);
+            if (_linkedBooking) {
+                alert('السند ' + v.no + ' مربوط بحجز (' + (_linkedBooking.pnr || '') + '). عدّل الحجز أو احذفه — الحجز هو اللي بيعكس السند والتحصيل مع بعض.');
+                return;
+            }
             if (!confirm('حذف السند ' + v.no + ' بمبلغ ' + Number(v.amount || 0).toLocaleString() + ' ' + v.currency + '؟ هيتم عكس أثره على رصيد (' + v.account + ').')) return;
-            applyExpenseBalanceDelta(v.account, v.type === 'receipt' ? -Number(v.amount || 0) : Number(v.amount || 0));
+            const _rev = applyExpenseBalanceDelta(v.account, v.type === 'receipt' ? -Number(v.amount || 0) : Number(v.amount || 0));
+            if (!_rev.ok) {
+                alert('مش ممكن حذف السند ' + v.no + ' دلوقتي: ' + balanceFailureMessage(_rev, v.account) + '\nالفلوس اللي اتقبضت اتصرفت من الحساب، فحذف السند لوحده هيخلي السجل مش متطابق. حوّل المبلغ للحساب الأول أو سجّل حركة تعوّض الفرق.');
+                return;
+            }
             // سند قبض كان بيزوّد المدفوع بالمبلغ كله وينقّص المديونية بالجزء اللي اتخصم بس — بنعكس الاتنين زي ما اتسجلوا
             // (السندات القديمة اللي مش مسجلة فيها dueApplied خالص مش بنلمس بيها مديونية حد)
             if (v.type === 'receipt' && v.party && v.dueApplied) {
@@ -7274,14 +7293,22 @@ body.printing-voucher{background:#fff !important}
             const _paid = Number(b.paid || 0);
             const _warn = (_paid > 0 ? '\nهيتم عكس سند القبض' + (_v ? ' (' + _v.no + ')' : '') + ' وإرجاع ' + _paid.toLocaleString() + ' ' + (b.currency || 'ج.م') + ' من الخزينة/البنك.' : '');
             if (confirm(`هل أنت متأكد من حذف الحجز (${b.pnr} - ${b.client})؟` + _warn)) {
-                if (_v) {
-                    applyExpenseBalanceDelta(_v.account, -Number(_v.amount || 0));
-                    state.vouchers = state.vouchers.filter(x => x.id !== _v.id);
-                } else if (b.receiptAccount && _paid > 0) {
+                // عكس التحصيل من الخزينة/البنك الأول — لو مش ممكن، الحجز مايتحذفش (ماينفعش السجل يختفي والفلوس تفضل)
+                let _revAcc = '', _revAmt = 0;
+                if (_v) { _revAcc = _v.account; _revAmt = Number(_v.amount || 0); }
+                else if (b.receiptAccount && _paid > 0) {
                     const accCur = accountCurrency(b.receiptAccount) || b.currency || 'ج.م';
-                    const amtInAcc = (b.currency && b.currency !== accCur) ? (_paid * bookingFxRate(b)) / fxRateOf(accCur) : _paid;
-                    applyExpenseBalanceDelta(b.receiptAccount, -amtInAcc);
+                    _revAcc = b.receiptAccount;
+                    _revAmt = (b.currency && b.currency !== accCur) ? (_paid * bookingFxRate(b)) / fxRateOf(accCur) : _paid;
                 }
+                if (_revAcc && _revAmt > 0) {
+                    const _rr = applyExpenseBalanceDelta(_revAcc, -_revAmt);
+                    if (!_rr.ok) {
+                        alert('مش ممكن حذف الحجز: ' + balanceFailureMessage(_rr, _revAcc) + '\nالفلوس المحصلة من الحجز اتصرفت من الحساب، فالحجز مايتحذفش قبل ما الحساب يتظبط.');
+                        return;
+                    }
+                }
+                if (_v) state.vouchers = state.vouchers.filter(x => x.id !== _v.id);
                 // رصيد المورد بيرجع بكلفة الحجز المحذوف (بس لو كان اتخصم منها فعلاً)
                 try { releaseSupplierCharge(b.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
                 markDeleted('bookings', bId);
@@ -8404,7 +8431,7 @@ body.printing-voucher{background:#fff !important}
 
                     return `
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                            <td class="p-3 font-mono text-[11px] text-slate-500">${e.date || '2026-11-22'}</td>
+                            <td class="p-3 font-mono text-[11px] text-slate-500">${e.date || '—'}</td>
                             <td class="p-3 font-bold text-slate-800 dark:text-slate-200">
                                 <div>${e.docType}</div>
                                 <div class="text-[10px] font-mono text-sky-600 font-bold">#${e.docRef}</div>
@@ -8781,6 +8808,7 @@ body.printing-voucher{background:#fff !important}
             persistLocalKey('alharamain_ticket_inventory', state.ticketInventory);
 
             // 2. Handle Financial Accounting
+            let _cashVoucher = null, _cashAccount = '';
             if (method === 'cash') {
                 const drawerName = document.getElementById('dsDrawerSelect').value;
                 const drawer = state.cashDrawers.find(d => d.name === drawerName) || state.cashDrawers[0];
@@ -8796,15 +8824,19 @@ body.printing-voucher{background:#fff !important}
                     alert(balanceFailureMessage(res, drawer.name));
                     return;
                 }
-                recordVoucher({
+                _cashVoucher = recordVoucher({
                     type: 'receipt',
                     party: custName,
                     amount: amountInDrawer,
                     currency: drawerCur,
                     account: drawer.name,
                     notes: 'بيع تذكرة ' + ticket.ticketNumber + ' (' + ticket.routing + ')' + (saleCur !== drawerCur ? ' — الأصل ' + sellPrice.toLocaleString() + ' ' + saleCur : ''),
-                    auto: true
+                    auto: true,
+                    tax: taxBreakdown(sellPrice),
+                    saleAmount: sellPrice,
+                    saleCurrency: saleCur
                 });
+                _cashAccount = drawer.name;
             } else {
                 // Credit sale: Check limit & add debit to Current Account Ledger
                 if (custType === 'corporate') {
@@ -8878,6 +8910,12 @@ body.printing-voucher{background:#fff !important}
                 supplier: ticket.airline || ticket.supplier,
                 sell: sellPrice,
                 cost: netCost,
+                paid: _cashVoucher ? sellPrice : 0,
+                receiptAccount: _cashAccount,
+                receiptNo: _cashVoucher ? _cashVoucher.no : '',
+                voucherId: _cashVoucher ? _cashVoucher.id : undefined,
+                tripStatus: 'مؤكد',
+                tax: taxBreakdown(sellPrice),
                 currency: ticket.cur || 'ج.م',
                 fxRate: fxRateOf(ticket.cur || 'ج.م') || 1,
                 profit: profit,
@@ -12563,7 +12601,8 @@ body.printing-voucher{background:#fff !important}
                 retailCustomers: [],
                 suppliers: [],
                 cashDrawers: [],
-                currentAccountLedger: []
+                currentAccountLedger: [],
+                drawerBalances: []
             };
 
             let currentSection = null;
@@ -12671,10 +12710,8 @@ body.printing-voucher{background:#fff !important}
                         currency: cols[6] || 'ج.م'
                     });
                 } else if (currentSection === 'drawers' && cols[1]) {
-                    const drawer = (state.cashDrawers || []).find(d => d.name === cols[1]);
-                    if (drawer) {
-                        drawer.bal = parseFloat(cols[6]) || 0;
-                    }
+                    // ماينفعش نلمس أرصدة الخزائن هنا — القراءة بتحصل قبل ما المستخدم يوافق على الاستعادة
+                    parsedData.drawerBalances.push({ name: cols[1], bal: parseFloat(cols[6]) || 0 });
                 }
             }
 
@@ -12712,6 +12749,12 @@ body.printing-voucher{background:#fff !important}
                             if (data.taxSettings) state.taxSettings = data.taxSettings;
                             if (data.currencies) state.currencies = data.currencies;
                             if (data.staff) state.staff = data.staff;
+                            // السندات والمصروفات ومجموعات العمرة والخدمات والدليل — من غيرهم الاستعادة بتسيب الفلوس في الخزائن من غير سنداتها
+                            if (data.vouchers) state.vouchers = data.vouchers;
+                            if (data.expenses) state.expenses = data.expenses;
+                            if (data.umrahGroups) state.umrahGroups = data.umrahGroups;
+                            if (data.services) state.services = data.services;
+                            if (data.chartOfAccounts) state.chartOfAccounts = data.chartOfAccounts;
 
                             saveStateToLocalStorage();
                             renderTables();
@@ -12749,6 +12792,11 @@ body.printing-voucher{background:#fff !important}
                             if (parsed.companies.length > 0) state.companies = parsed.companies;
                             if (parsed.retailCustomers.length > 0) state.retailCustomers = parsed.retailCustomers;
                             if (parsed.suppliers.length > 0) state.suppliers = parsed.suppliers;
+                            // أرصدة الخزائن بتتطبق بس بعد موافقة المستخدم
+                            (parsed.drawerBalances || []).forEach(d => {
+                                const dr = (state.cashDrawers || []).find(x => x.name === d.name);
+                                if (dr) dr.bal = d.bal;
+                            });
 
                             saveStateToLocalStorage();
                             renderTables();
