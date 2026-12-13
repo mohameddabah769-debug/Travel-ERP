@@ -5893,24 +5893,19 @@ body.printing-voucher{background:#fff !important}
                 debitOriginal: sell, creditOriginal: 0, debitBase: sell * rate, creditBase: 0,
                 notes: 'حجز ' + (b.fromTo || b.service || '') + (b.travelDate ? ' — ' + b.travelDate : '')
             });
+            // الزيادة على سعر البيع بتفضل رصيد دائن للعميل مش بتتبخر، وبنسجلها مرة واحدة بس
+            // (قبل كده كان بيتسجل سطر زيادة فوق سطر التحصيل، فالكشف كان بيخصم الزيادة مرتين)
+            const excess = Math.max(0, paid - sell);
             if (paid > 0) {
                 pushLedgerRow({
                     partyType: p.partyType, partyId: rec.id, partyName: rec.name,
                     docType: 'تحصيل مع الحجز', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
                     debitOriginal: 0, creditOriginal: paid, debitBase: 0, creditBase: paid * rate,
-                    notes: 'تحصيل على حساب (' + (account || '') + ')'
+                    notes: 'تحصيل على حساب (' + (account || '') + ')' + (excess > 0 ? ' — منها ' + excess.toLocaleString() + ' زيادة رصيد دائن' : '')
                 });
             }
-            const excess = Math.max(0, paid - sell);
             if (excess > 0) {
-                // الزيادة على سعر البيع بتفضل رصيد دائن للعميل مش بتتبخر
                 rec.credit = Number(rec.credit || 0) + (excess * rate);
-                pushLedgerRow({
-                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
-                    docType: 'دفعة زيادة — رصيد دائن', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
-                    debitOriginal: 0, creditOriginal: excess, debitBase: 0, creditBase: excess * rate,
-                    notes: 'زيادة عن سعر البيع اتحفظت كرصيد للعميل'
-                });
                 b.overpayCredit = excess;
             }
             b.partyId = rec.id;
@@ -5931,20 +5926,22 @@ body.printing-voucher{background:#fff !important}
             rec.paid = Math.max(0, Number(rec.paid || 0) + dPaid);
             rec.due = Math.max(0, Number(rec.due || 0) + dSell - dPaid);
             if (Math.abs(dSell) >= 0.005) {
+                const _amt = Math.abs(dSell) / newRate;
                 pushLedgerRow({
                     partyType: p.partyType, partyId: rec.id, partyName: rec.name,
                     docType: 'تعديل حجز — فرق سعر', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: newRate,
-                    debitOriginal: Math.abs(dSell) / newRate, creditOriginal: 0,
-                    debitBase: Math.abs(dSell), creditBase: 0,
+                    debitOriginal: dSell > 0 ? _amt : 0, creditOriginal: dSell < 0 ? _amt : 0,
+                    debitBase: dSell > 0 ? Math.abs(dSell) : 0, creditBase: dSell < 0 ? Math.abs(dSell) : 0,
                     notes: 'تعديل سعر الحجز ' + (dSell > 0 ? '(زيادة)' : '(خصم)')
                 });
             }
             if (Math.abs(dPaid) >= 0.005) {
+                const _amt = Math.abs(dPaid) / newRate;
                 pushLedgerRow({
                     partyType: p.partyType, partyId: rec.id, partyName: rec.name,
                     docType: 'تعديل حجز — فرق تحصيل', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: newRate,
-                    debitOriginal: 0, creditOriginal: Math.abs(dPaid) / newRate,
-                    debitBase: 0, creditBase: Math.abs(dPaid),
+                    debitOriginal: dPaid < 0 ? _amt : 0, creditOriginal: dPaid > 0 ? _amt : 0,
+                    debitBase: dPaid < 0 ? Math.abs(dPaid) : 0, creditBase: dPaid > 0 ? Math.abs(dPaid) : 0,
                     notes: 'تعديل المبلغ المسدد ' + (dPaid > 0 ? '(زيادة)' : '(تخفيض)')
                 });
             }
@@ -6054,6 +6051,7 @@ body.printing-voucher{background:#fff !important}
 
             // تحصيل من عميل: نقص مديونيته — ونسجل بالظبط قد إيه نقص عشان الحذف يرجّع نفس الرقم بس
             let dueApplied = null;
+            let ledgerParty = null;
             if (type === 'receipt') {
                 const comp = (state.companies || []).find(c => c.name === party);
                 if (comp) {
@@ -6062,6 +6060,7 @@ body.printing-voucher{background:#fff !important}
                     comp.paid = Number(comp.paid || 0) + amountInAccount;
                     comp.due = Math.max(0, before - amountInAccount);
                     if (!dueApplied) dueApplied = { partyType: 'company', amount: applied };
+                    ledgerParty = { type: 'COMPANY', id: comp.id, name: comp.name };
                 }
                 const rc = (state.retailCustomers || []).find(r => r.name === party);
                 if (rc) {
@@ -6070,6 +6069,7 @@ body.printing-voucher{background:#fff !important}
                     rc.paid = Number(rc.paid || 0) + amountInAccount;
                     rc.due = Math.max(0, before - amountInAccount);
                     if (!dueApplied) dueApplied = { partyType: 'retail', amount: applied };
+                    if (!ledgerParty) ledgerParty = { type: 'RETAIL', id: rc.id, name: rc.name };
                 }
                 const client = (state.clients || []).find(c => c.name === party);
                 if (client) {
@@ -6087,6 +6087,18 @@ body.printing-voucher{background:#fff !important}
                 notes: desc + (vCur !== accCur ? ' — الأصل ' + amt.toLocaleString() + ' ' + vCur : '')
             });
             if (dueApplied) v.dueApplied = dueApplied;
+
+            // سند قبض بيقلّل مديونية الطرف، فلازم يبان في كشف حسابه — من غير السطر ده الكشف ماكانش بيطابق الرصيد
+            if (ledgerParty) {
+                const _lpRate = fxRateOf(accCur) || 1;
+                pushLedgerRow({
+                    partyType: ledgerParty.type, partyId: ledgerParty.id, partyName: ledgerParty.name,
+                    docType: 'سند قبض', docRef: v.no, cur: accCur, fxRate: _lpRate,
+                    debitOriginal: 0, creditOriginal: amountInAccount, debitBase: 0, creditBase: amountInAccount * _lpRate,
+                    notes: 'تحصيل على حساب (' + acc + ')' + (desc ? ' — ' + desc : ''),
+                    voucherId: v.id
+                });
+            }
 
             // سداد مورد: المبلغ بيقلّل المستحق عليه (بعملته) وبيتسجل في كشف حسابه
             if (type === 'payment') {
@@ -6235,6 +6247,10 @@ body.printing-voucher{background:#fff !important}
                     pil.paid = Math.max(0, Number(pil.paid || 0) - back);
                     if (Array.isArray(pil.payments)) pil.payments = pil.payments.filter(x => x.voucherId !== v.id);
                 }
+            }
+            // السند بيتشال من السجل، فحركاته في كشوف الحسابات لازم تتشال معاه
+            if (Array.isArray(state.currentAccountLedger)) {
+                state.currentAccountLedger = state.currentAccountLedger.filter(e => !(e && String(e.docRef || '') === String(v.no)));
             }
             markDeleted('vouchers', id);
             state.vouchers = state.vouchers.filter(x => x.id !== id);
@@ -7290,11 +7306,15 @@ body.printing-voucher{background:#fff !important}
             const rec = p.rec;
             const rate = bookingFxRate(b);
             const sell = Number(b.sell) || 0;
-            const paid = Number(b.paid) || 0;
+            // الحجز الملغي: التحصيل المسجل على الطرف هو الأصلي (قبل الاسترداد)، والمديونية اتقفلت خلاص
+            const canceled = !!b.cancel;
+            const paid = canceled ? Number(b.cancel.origPaid || 0) : (Number(b.paid) || 0);
+            const cleared = canceled ? Number(b.cancel.clearedDue || 0) : 0;
             if (sell <= 0 && paid <= 0) return;
             rec.sales = Math.max(0, Number(rec.sales || 0) - (sell * rate));
             rec.paid = Math.max(0, Number(rec.paid || 0) - (paid * rate));
-            rec.due = Math.max(0, Number(rec.due || 0) - ((sell - paid) * rate));
+            // الملغي مايتلمسش مديونيته تاني — الإلغاء كان قفلها خلاص، وحذفه بيعكس سطر الإقفال لوحده تحت
+            if (!canceled) rec.due = Math.max(0, Number(rec.due || 0) - ((sell - paid) * rate));
             const excess = Math.max(0, paid - sell);
             if (excess > 0) rec.credit = Math.max(0, Number(rec.credit || 0) - (excess * rate));
             // لو فضل مدفوع أكبر من المبيعات بعد الحذف (تحصيل جزئي على حجز متمسوح) يبقى رصيد دائن للطرف
@@ -7315,6 +7335,15 @@ body.printing-voucher{background:#fff !important}
                     docType: 'حذف حجز — عكس التحصيل', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
                     debitOriginal: paid, creditOriginal: 0, debitBase: paid * rate, creditBase: 0,
                     notes: 'إلغاء التحصيل المرتبط بالحجز المحذوف'
+                });
+            }
+            if (cleared > 0) {
+                // الحجز الملغي كان له سطر "إقفال مديونية" — بنعكسه برضه عشان كشف الحساب يرجع لصفر
+                pushLedgerRow({
+                    partyType: p.partyType, partyId: rec.id, partyName: rec.name,
+                    docType: 'حذف حجز ملغي — عكس إقفال المديونية', docRef: b.pnr, cur: b.currency || 'ج.م', fxRate: rate,
+                    debitOriginal: cleared, creditOriginal: 0, debitBase: cleared * rate, creditBase: 0,
+                    notes: 'إلغاء أثر إقفال مديونية الحجز الملغي المحذوف'
                 });
             }
         }
@@ -8856,11 +8885,7 @@ body.printing-voucher{background:#fff !important}
             const _did = Date.now();
             if (_hide2) pendingCalc.push({ id: _did, service: '', ticket: String(ticket.id), sell: sellPrice });
 
-            // 1. Mark ticket as Issued & Sold in inventory
-            ticket.status = 'Issued_Sold';
-            ticket.passenger = custName;
-            ticket.sellPrice = sellPrice;
-            persistLocalKey('alharamain_ticket_inventory', state.ticketInventory);
+            // 1. التذكرة ما تتعلّمش "مباعة" إلا لما البيع يتم فعلاً — لو الائتمان اترفض أو مفيش خزينة، التذكرة تفضل في العهدة
 
             // 2. Handle Financial Accounting
             let _cashVoucher = null, _cashAccount = '';
@@ -8957,6 +8982,10 @@ body.printing-voucher{background:#fff !important}
             }
 
             // 3. Add to Main Bookings Store
+            ticket.status = 'Issued_Sold';
+            ticket.passenger = custName;
+            ticket.sellPrice = sellPrice;
+            persistLocalKey('alharamain_ticket_inventory', state.ticketInventory);
             state.bookings.unshift({
                 id: _did,
                 pnr: ticket.pnr,
@@ -11632,7 +11661,13 @@ body.printing-voucher{background:#fff !important}
                 }
             }
 
-            if (exp.voucherId) { markDeleted('vouchers', exp.voucherId); state.vouchers = (state.vouchers || []).filter(v => v.id !== exp.voucherId); }
+            // المصروفات القديمة اللي اتسجلت قبل ربط السند: بندور على سند الصرف التلقائي بنفس الحساب والمبلغ
+            const _expV = (exp.voucherId ? (state.vouchers || []).find(v => v.id === exp.voucherId) : null)
+                || (state.vouchers || []).find(v => v.auto && v.type === 'payment' && v.account === exp.paymentMethod && Math.abs(Number(v.amount || 0) - Number(exp.amount || 0)) < 0.01);
+            if (_expV) { markDeleted('vouchers', _expV.id); state.vouchers = (state.vouchers || []).filter(v => v.id !== _expV.id); }
+            if (Array.isArray(state.currentAccountLedger)) {
+                state.currentAccountLedger = state.currentAccountLedger.filter(e => !(e && _expV && String(e.docRef || '') === String(_expV.no)));
+            }
             markDeleted('expenses', exp.id || id);
             state.expenses = state.expenses.filter(x => x.id !== id);
             saveStateToLocalStorage();
@@ -11718,7 +11753,9 @@ body.printing-voucher{background:#fff !important}
             let totalExpenses = 0;
             const categorySums = {};
             (state.expenses || []).forEach(exp => {
-                const amt = Number(exp.amount || 0) * fxRateOf(exp.currency);
+                // المصروف بيتدفع من خزينة/بنك بعملة معينة — التحويل للجنيه بسعر عملة الحساب، مش بسعر ١ زي الأول
+                const _expCur = exp.currency || accountCurrency(exp.paymentMethod) || 'ج.م';
+                const amt = Number(exp.amount || 0) * (fxRateOf(_expCur) || 1);
                 totalExpenses += amt;
                 const cat = exp.category || 'أخرى';
                 categorySums[cat] = (categorySums[cat] || 0) + amt;
@@ -12946,6 +12983,17 @@ body.printing-voucher{background:#fff !important}
             return parsedData;
         }
 
+        // الاستعادة بتضيف السجلات دي من جديد، فلو كان فيها سجل اتحذف قبل كده الطومبستون كان هيمسحه تاني مع أول مزامنة
+        function clearTombstonesForRestored(data) {
+            if (!state.tombstones || typeof state.tombstones !== 'object') return;
+            const fields = ['bookings', 'ticketInventory', 'companies', 'retailCustomers', 'suppliers', 'vouchers', 'expenses', 'services', 'umrahGroups', 'currentAccountLedger', 'staff'];
+            fields.forEach(f => {
+                (Array.isArray(data[f]) ? data[f] : []).forEach(rec => {
+                    if (rec && rec.id !== undefined && rec.id !== null) delete state.tombstones[f + ':' + rec.id];
+                });
+            });
+        }
+
         function handleImportBackup(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -12983,6 +13031,7 @@ body.printing-voucher{background:#fff !important}
                             if (data.umrahGroups) state.umrahGroups = data.umrahGroups;
                             if (data.services) state.services = data.services;
                             if (data.chartOfAccounts) state.chartOfAccounts = data.chartOfAccounts;
+                            try { clearTombstonesForRestored(data); } catch (e) { console.warn('restore tombstones:', e && e.message); }
 
                             saveStateToLocalStorage();
                             renderTables();
@@ -13819,7 +13868,7 @@ body.printing-voucher{background:#fff !important}
                 try {
                     const r = await sb.rpc('list_cash_accounts');
                     if (!r.error && r.data) {
-                        const mk = (a) => { let v = 1e12; const o = { id: a.id, name: a.name, cur: a.cur || 'ج.م' };
+                        const mk = (a) => { let v = Number(a.bal || 0); const o = { id: a.id, name: a.name, cur: a.cur || 'ج.م' };
                             Object.defineProperty(o, 'bal', { enumerable: true, get() { return v; }, set(nv) { const d = Number(nv) - v; v = Number(nv); if (d) { pendingCash.push({ name: a.name, delta: d }); } } });
                             return o; };
                         state.cashDrawers = (r.data.drawers || []).map(mk);
