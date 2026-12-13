@@ -9753,6 +9753,10 @@ body.printing-voucher{background:#fff !important}
             'أرباح تذاكر الطيران': 'Airline ticket profit',
             'أرباح رحلات العمرة والحج': 'Umrah & Hajj profit',
             'أرباح الفنادق والخدمات': 'Hotels & services profit',
+            'أرباح الفنادق والرحلات الخارجية': 'Hotels & outbound trips profit',
+            'المصروفات التشغيلية المعتمدة (من واقع الدفاتر):': 'Approved operating expenses (from the ledger):',
+            'لا توجد مصروفات مسجلة حتى الآن': 'No expenses recorded yet',
+            'صافي ربح الشركة النهائي (بعد خصم المصروفات):': 'Final company net profit (after expenses):',
             'المصروفات التشغيلية': 'Operating expenses',
             'إجمالي الإيرادات': 'Total revenue',
             'إجمالي المصروفات': 'Total expenses',
@@ -9837,8 +9841,13 @@ body.printing-voucher{background:#fff !important}
                         const key = raw.trim();
                         if (!key) continue;
                         if (isEn) {
-                            const en = EN_UI_TEXT[key];
-                            if (!en) continue;
+                            let en = EN_UI_TEXT[key];
+                            if (!en) {
+                                let m = key.match(/^(\d+(?:\.\d+)?)%\s*هامش$/);
+                                if (m) en = m[1] + '% margin';
+                                else if (/^إجمالي:\s*/.test(key)) en = key.replace('إجمالي:', 'Total:');
+                                if (!en) continue;
+                            }
                             if (!_enUiStore.has(n)) _enUiStore.set(n, raw);
                             const lead = (raw.match(/^\s*/) || [''])[0];
                             const trail = (raw.match(/\s*$/) || [''])[0];
