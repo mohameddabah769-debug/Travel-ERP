@@ -9737,6 +9737,127 @@ body.printing-voucher{background:#fff !important}
             applyLanguage(nextLang);
         }
 
+
+        // ====================================================
+        // 🌐 ترجمة نصوص الواجهة الثابتة في التقارير والتعريفات (بدون لمس بيانات المستخدم)
+        // ====================================================
+        const EN_UI_TEXT = {
+            'ذروة السنة': 'Yearly peak',
+            'تاريخ التقرير اليومي:': 'Daily report date:',
+            'أرقام من السجلات الفعلية فقط': 'Real records only',
+            'آخر تحديث:': 'Last updated:',
+            'شهر التقرير:': 'Report month:',
+            'سنة التقرير:': 'Report year:',
+            'تقارير الأرباح، قائمة الدخل، والمصروفات التشغيلية': 'Profit reports, P&L and operating expenses',
+            'تحليل أرباح كل رحلة وتذكرة على حدة ومقارنتها بالمصروفات الإدارية': 'Profit per trip and ticket compared with administrative expenses',
+            'أرباح تذاكر الطيران': 'Airline ticket profit',
+            'أرباح رحلات العمرة والحج': 'Umrah & Hajj profit',
+            'أرباح الفنادق والخدمات': 'Hotels & services profit',
+            'المصروفات التشغيلية': 'Operating expenses',
+            'إجمالي الإيرادات': 'Total revenue',
+            'إجمالي المصروفات': 'Total expenses',
+            'صافي الربح التشغيلي': 'Net operating profit',
+            'هامش': 'margin',
+            'التعريفات العامة والبيانات التأسيسية للنظام (Master Data)': 'System master data & setup',
+            'تهيئة باقات الخدمات السياحية، شجرة الحسابات، الخزائن وطرق الدفع، وبيانات ترخيص الشركة': 'Set up services, chart of accounts, treasuries, payment methods and company licence data',
+            'إضافة خدمة جديدة +': 'Add new service +',
+            'صيانة': 'Maintenance',
+            'دليل تعريف العملات وأسعار الصرف المعتمدة (Currencies Master Data)': 'Currencies & approved FX rates',
+            'تعريف العملات العربية والأجنبية المستخدمة (دينار، دولار، ريال، إلخ)، أسعار الصرف (شراء / بيع / محاسبي)، والوحدات الصغرى وحسابات فروق العملة': 'Define local and foreign currencies, buy/sell/accounting rates, subunits and FX difference accounts',
+            'تعريف عملة جديدة +': 'Define new currency +',
+            'تحديث أسعار الصرف السريع': 'Quick FX rate update',
+            'العملة والكود (ISO)': 'Currency & ISO code',
+            'الرمز': 'Symbol',
+            'السعر المحاسبي الرسمي': 'Official accounting rate',
+            'سعر الشراء': 'Buy rate',
+            'سعر البيع': 'Sell rate',
+            'الوحدة الصغرى (الفكة)': 'Subunit',
+            'طبيعة ونطاق الاستخدام بالشركة': 'Usage in the company',
+            'حساب فروق العملة': 'FX difference account',
+            'الحالة': 'Status',
+            'الإجراءات': 'Actions',
+            'كتالوج الخدمات والباقات السياحية المعتمدة': 'Approved services & packages',
+            'تظهر هذه الخدمات في قوائم الحجز وتحدد أسعار البيع والتكلفة الافتراضية وهامش الربح': 'These services appear in the booking lists and set default sell price, cost and margin',
+            'تعريف باقة سياحية جديدة': 'Define new package',
+            'كود الخدمة': 'Service code',
+            'اسم الخدمة السياحية': 'Service name',
+            'التصنيف': 'Category',
+            'سعر البيع المقترح': 'Suggested sell price',
+            'التكلفة التقديرية': 'Estimated cost',
+            'هامش الربح المتوقع': 'Expected margin',
+            'إجراءات': 'Actions',
+            'شجرة بنود المصروفات والإيرادات (دليل الحسابات)': 'Expense & revenue accounts (chart of accounts)',
+            'تصنيف كل حركة صرف أو توريد مالي للتحكم الكامل في قائمة الدخل ومصاريف التشغيل': 'Classify every payment or receipt to control the P&L and operating expenses',
+            'إضافة بند حسابات جديد': 'Add account item',
+            'كود الحساب': 'Account code',
+            'اسم البند المحاسبي': 'Account name',
+            'نوع البند': 'Account type',
+            'طبيعة الحساب': 'Account nature',
+            'المعاملة الضريبية': 'Tax treatment',
+            'تعريف الخزائن النقدية والمحافظ الرقمية وطرق التحصيل': 'Cash treasuries, digital wallets and collection methods',
+            'ربط كل عملية قبض وصرف بالخزينة أو الحساب الرقمي المخصص ومسؤول العهدة': 'Link every receipt and payment to its treasury or wallet and custodian',
+            'إضافة خزينة / محفظة جديدة': 'Add treasury / wallet',
+            'اسم الخزينة / المحفظة': 'Treasury / wallet name',
+            'النوع': 'Type',
+            'العملة': 'Currency',
+            'أمين العهدة المسؤول': 'Custodian',
+            'سقف الرصيد المسموح': 'Balance limit',
+            'الرصيد الدفتري الحالي': 'Current book balance',
+            'بيانات وهوية اسم الشركة الرسمية': 'Company identity & official name',
+            'تظهر هذه البيانات تلقائياً على كل الفواتير المعتمدة، إيصالات القبض، وسندات الصرف والتقارير': 'Shown automatically on every invoice, receipt voucher, payment voucher and report',
+            'الاسم التجاري الرسمي للشركة': 'Official trade name',
+            'الاسم المختصر / العلامة التجارية': 'Short name / brand',
+            'رقم ترخيص وزارة السياحة': 'Tourism ministry licence number',
+            'رقم السجل التجاري': 'Commercial register number',
+            'رقم البطاقة الضريبية': 'Tax card number',
+            'أرقام هواتف الإدارة والخط الساخن': 'Management phones & hotline',
+            'البريد الإلكتروني الرسمي': 'Official email',
+            'عنوان المقر الرئيسي والفروع': 'Head office & branch address',
+            'حفظ واعتماد بيانات هوية الشركة': 'Save company identity',
+            'إعدادات الضرائب والخصم من المنبع': 'Tax & withholding settings',
+            'تهيئة نسب ضريبة القيمة المضافة وضريبة الخصم والتحصيل وكود النشاط': 'Set VAT, withholding tax and activity code',
+            'نسبة ضريبة القيمة المضافة (VAT %)': 'VAT rate (%)',
+            'تطبق على عمولات التذاكر والخدمات السياحية': 'Applied to ticket commissions and travel services',
+            'نسبة ضريبة الخصم والتحصيل (WHT %)': 'Withholding tax rate (%)',
+            'خصم أرباح تجارية وصناعية 1% للموردين': '1% commercial profit withholding for suppliers',
+            'كود النشاط بمصلحة الضرائب': 'Tax authority activity code',
+            'كود أنشطة وكالات السفر وحجز الطيران': 'Travel agency and airline booking activity code',
+            'اعتماد وتحديث إعدادات الضرائب والفوترة': 'Save tax & invoicing settings',
+            'إجراء إداري حساس': 'Sensitive administrative action'
+        };
+        const _enUiStore = new WeakMap();
+        function applyEnUiText(root) {
+            if (!root) return;
+            const isEn = document.documentElement.lang === 'en';
+            const walk = (node) => {
+                for (let i = 0; i < node.childNodes.length; i++) {
+                    const n = node.childNodes[i];
+                    if (n.nodeType === 3) {
+                        const raw = n.textContent || '';
+                        const key = raw.trim();
+                        if (!key) continue;
+                        if (isEn) {
+                            const en = EN_UI_TEXT[key];
+                            if (!en) continue;
+                            if (!_enUiStore.has(n)) _enUiStore.set(n, raw);
+                            const lead = (raw.match(/^\s*/) || [''])[0];
+                            const trail = (raw.match(/\s*$/) || [''])[0];
+                            n.textContent = lead + en + trail;
+                        } else if (_enUiStore.has(n)) {
+                            n.textContent = _enUiStore.get(n);
+                        }
+                    } else if (n.nodeType === 1 && n.tagName !== 'SCRIPT' && n.tagName !== 'STYLE') {
+                        walk(n);
+                    }
+                }
+            };
+            walk(root);
+        }
+        function applyEnUiTextAll() {
+            try { applyEnUiText(document.getElementById('view-reports')); } catch (e) {}
+            try { applyEnUiText(document.getElementById('view-definitions')); } catch (e) {}
+        }
+
         function applyLanguage(lang) {
             document.documentElement.lang = lang;
             document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
@@ -9786,6 +9907,7 @@ body.printing-voucher{background:#fff !important}
             if (typeof renderAllReports === 'function') renderAllReports();
             if (typeof applyCompanyProfileToUI === 'function') applyCompanyProfileToUI();
             if (typeof renderExpensesTable === 'function') renderExpensesTable();
+            if (typeof applyEnUiTextAll === 'function') applyEnUiTextAll();
         }
 
         // 📋 CLIENT DEBTS DRILL-DOWN HANDLERS
@@ -10366,8 +10488,12 @@ body.printing-voucher{background:#fff !important}
             }
             const bestHour = hours.slice().sort((a, b) => b.value - a.value)[0];
             const bestDay = weekdays.slice().sort((a, b) => b.value - a.value)[0];
+            // لو كل الحجوزات بره ساعات العمل 9ص-7م، ماينفعش نعرض "09:00 — 0" كأنها أعلى ساعة
+            const hourCard = bestHour.count
+                ? repCard(isEn ? 'Busiest hour' : 'أعلى ساعة', String(bestHour.h).padStart(2, '0') + ':00 — ' + repMoney(bestHour.value), bestHour.count + (isEn ? ' bookings' : ' حجز'), 'text-amber-600')
+                : repCard(isEn ? 'Busiest hour' : 'أعلى ساعة', '—', (isEn ? 'No bookings between 9 AM and 7 PM (' + stamped + ' outside)' : 'مفيش حجوزات بين 9 ص و7 م (' + stamped + ' خارج المواعيد)'), 'text-slate-400');
             let html = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
-                repCard(isEn ? 'Busiest hour' : 'أعلى ساعة', String(bestHour.h).padStart(2, '0') + ':00 — ' + repMoney(bestHour.value), bestHour.count + (isEn ? ' bookings' : ' حجز'), 'text-amber-600') +
+                hourCard +
                 repCard(isEn ? 'Busiest weekday' : 'أعلى يوم في الأسبوع', bestDay.label + ' — ' + repMoney(bestDay.value), '', 'text-purple-700') +
                 '</div>';
             html += repBars(hours.map(x => ({ label: String(x.h), value: x.value })), isEn ? 'Sales by booking hour' : 'المبيعات حسب ساعة تسجيل الحجز');
@@ -10381,6 +10507,7 @@ body.printing-voucher{background:#fff !important}
             try { renderMonthlyReport(); } catch (e) { console.error(e); }
             try { renderYearlyReport(); } catch (e) { console.error(e); }
             try { renderPeaksReport(); } catch (e) { console.error(e); }
+            try { if (typeof applyEnUiTextAll === 'function') applyEnUiTextAll(); } catch (e) {}
         }
 
         function exportReportsToExcel() {
@@ -10658,6 +10785,8 @@ body.printing-voucher{background:#fff !important}
         }
 
         // Auto fill booking form when service is chosen
+        // في الوضع الإنجليزي: ترجمة نصوص التعريفات بعد كل إعادة رسم
+        (function(){ const _rdt = renderDefinitionsTables; window.renderDefinitionsTables = function(){ const r = _rdt.apply(null, arguments); try { if (typeof applyEnUiTextAll === 'function') applyEnUiTextAll(); } catch (e) {} return r; }; })();
         function onBookingServiceChange(serviceName) {
             const srv = state.services.find(s => s.name === serviceName);
             if (!srv) return;
