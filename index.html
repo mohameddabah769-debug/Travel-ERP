@@ -1093,8 +1093,9 @@ body.printing-voucher{background:#fff !important}
             <!-- Right: Theme, Lang, Quick Actions & User Profile -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 z-10">
                 <!-- Cloud Sync Status Pill (Supabase Live DB) -->
-                <button type="button" data-admin-only onclick="openCloudSyncModal()" id="cloudStatusPill" class="h-9 px-2.5 sm:px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs" title="إعدادات قاعدة البيانات السحابية والمزامنة بين الأجهزة (Supabase Cloud)">
+                <button type="button" data-admin-only onclick="openCloudSyncModal()" id="cloudStatusPill" class="h-10 px-2 sm:px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[9px] sm:text-[11px] font-black transition cursor-pointer shadow-xs" title="إعدادات قاعدة البيانات السحابية والمزامنة بين الأجهزة (Supabase Cloud)">
                     <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span class="sm:hidden" id="cloudStatusLabelMobile">محلي</span>
                     <span class="hidden sm:inline" id="cloudStatusLabel">وضع محلي (اضغط للربط السحابي)</span>
                 </button>
 
@@ -1104,8 +1105,9 @@ body.printing-voucher{background:#fff !important}
                 </button>
 
                 <!-- Theme Toggle Button (Dark / Light) -->
-                <button type="button" onclick="toggleTheme()" id="themeToggleBtn" class="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center text-sm transition cursor-pointer shadow-xs" title="تبديل الوضع الليلي / النهاري (Dark/Light Mode)">
+                <button type="button" onclick="toggleTheme()" id="themeToggleBtn" class="w-11 sm:w-9 h-10 sm:h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex flex-col sm:flex-row items-center justify-center gap-0.5 text-[9px] sm:text-sm transition cursor-pointer shadow-xs" title="تبديل الوضع الليلي / النهاري (Dark/Light Mode)">
                     <i class="fa-solid fa-moon text-indigo-500" id="themeToggleIcon"></i>
+                    <span class="sm:hidden font-bold">الوضع</span>
                 </button>
 
                 <!-- Language Toggle Button (AR / EN) -->
@@ -1119,8 +1121,9 @@ body.printing-voucher{background:#fff !important}
                     <i class="fa-solid fa-key"></i>
                 </button>
 
-                <button onclick="openBookingModal()" class="bg-gradient-to-r from-gold-600 to-amber-600 hover:from-gold-700 hover:to-amber-700 text-white text-xs font-bold h-9 px-2.5 sm:px-3 rounded-xl shadow-sm transition flex items-center gap-1.5 cursor-pointer" title="تسجيل حجز جديد">
+                <button onclick="openBookingModal()" class="bg-gradient-to-r from-gold-600 to-amber-600 hover:from-gold-700 hover:to-amber-700 text-white text-xs font-bold h-10 sm:h-9 px-2.5 sm:px-3 rounded-xl shadow-sm transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 cursor-pointer" title="تسجيل حجز جديد">
                     <i class="fa-solid fa-plus text-xs"></i>
+                    <span class="text-[9px] sm:text-xs sm:hidden">حجز</span>
                     <span class="hidden xl:inline" data-i18n="new_booking">حجز ملف جديد</span>
                 </button>
                 <button onclick="openVoucherModal()" class="hidden sm:flex bg-slate-800 hover:bg-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800 text-white text-xs font-bold h-9 px-3 rounded-xl shadow-xs transition items-center gap-1.5 cursor-pointer">
@@ -1135,10 +1138,11 @@ body.printing-voucher{background:#fff !important}
                 </button>
 
                 <!-- User Profile Pill (Interactive & Synced with Manager Profile) -->
-                <div onclick="openProfileEditModal()" class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-1 px-2 sm:px-2.5 rounded-2xl shrink-0 cursor-pointer hover:border-gold-500 hover:bg-gold-50/20 dark:hover:bg-slate-800/80 transition group" title="انقر لتعديل بيانات واسم المدير أو تبديل الحساب">
+                <div onclick="openProfileEditModal()" class="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-1 px-2 sm:px-2.5 rounded-2xl shrink-0 cursor-pointer hover:border-gold-500 hover:bg-gold-50/20 dark:hover:bg-slate-800/80 transition group" title="انقر لتعديل بيانات واسم المدير أو تبديل الحساب">
                     <div class="w-7 h-7 rounded-xl bg-gold-50 dark:bg-navy-900 text-gold-700 dark:text-gold-400 border border-gold-200 dark:border-gold-800/40 flex items-center justify-center font-bold text-xs shadow-xs group-hover:scale-105 transition-transform" id="userPillAvatar">
                         👑
                     </div>
+                    <span class="sm:hidden text-[9px] font-bold text-slate-600 dark:text-slate-300">حسابي</span>
                     <div class="text-start leading-tight hidden sm:block">
                         <div class="font-extrabold text-xs text-slate-800 dark:text-slate-100 flex items-center gap-1">
                             <span id="userPillName">...</span>
@@ -1178,6 +1182,13 @@ body.printing-voucher{background:#fff !important}
                 </div>
 
                 <!-- 4 Executive KPI Cards -->
+                <!-- وصول سريع من الموبايل للشاشات المهمة بدل ما تكون جوّه القائمة بس -->
+                <div class="grid grid-cols-4 gap-2 sm:hidden">
+                    <button onclick="navTo('clients')" class="bg-white border border-slate-200 rounded-xl py-2.5 flex flex-col items-center gap-1 text-[10px] font-black text-slate-700 shadow-xs cursor-pointer"><i class="fa-solid fa-users text-blue-600"></i><span>العملاء</span></button>
+                    <button onclick="navTo('suppliers')" class="bg-white border border-slate-200 rounded-xl py-2.5 flex flex-col items-center gap-1 text-[10px] font-black text-slate-700 shadow-xs cursor-pointer"><i class="fa-solid fa-plane-departure text-gold-600"></i><span>الموردين</span></button>
+                    <button onclick="navTo('reports')" class="bg-white border border-slate-200 rounded-xl py-2.5 flex flex-col items-center gap-1 text-[10px] font-black text-slate-700 shadow-xs cursor-pointer"><i class="fa-solid fa-chart-line text-emerald-600"></i><span>التقارير</span></button>
+                    <button onclick="navTo('permissions')" class="bg-white border border-slate-200 rounded-xl py-2.5 flex flex-col items-center gap-1 text-[10px] font-black text-slate-700 shadow-xs cursor-pointer"><i class="fa-solid fa-user-shield text-purple-600"></i><span>الفريق</span></button>
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <!-- Sales -->
                     <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200 hover:shadow-md transition">
@@ -1291,7 +1302,7 @@ body.printing-voucher{background:#fff !important}
                     <div class="overflow-x-auto">
                         <div class="flex items-center justify-between gap-2 mb-3 bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-xl border border-slate-200/60 dark:border-slate-700">
                         <div class="flex items-center gap-2">
-                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-gold-500/20 text-gold-600 text-xs font-black">11</span>
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-gold-500/20 text-gold-600 text-xs"><i class="fa-solid fa-table-columns"></i></span>
                             <span class="text-xs font-bold text-slate-700 dark:text-slate-200" data-i18n="dash_bookings_title">جدول الحجوزات المعتمدة الشامل (كافة الحقول الـ 11)</span>
                         </div>
                         <div class="flex items-center gap-2">
@@ -2787,15 +2798,16 @@ body.printing-voucher{background:#fff !important}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_travel_date">تاريخ السفر / المغادرة *</label>
-                        <input type="date" id="mTravelDate" required class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="date" id="mTravelDate" required onchange="updateBookingDateHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <div class="text-[10px] text-slate-500 font-bold mt-1" id="mTravelDateHint">يوم / شهر / سنة</div>
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_trip_status">حالة الرحلة *</label>
                         <select id="mTripStatus" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="مؤكد">✓ مؤكد</option>
-                            <option value="قيد الانتظار">⏳ قيد الانتظار (Pending)</option>
-                            <option value="مكتمل">★ مكتمل (Completed)</option>
-                            <option value="ملغي">✕ ملغي (Cancelled)</option>
+                            <option value="قيد الانتظار">⏳ قيد الانتظار</option>
+                            <option value="مكتمل">★ مكتمل</option>
+                            <option value="ملغي">✕ ملغي</option>
                         </select>
                     </div>
                 </div>
@@ -3096,8 +3108,8 @@ body.printing-voucher{background:#fff !important}
                         </select>
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي المعاملات</label>
-                        <input type="number" id="msTotal" required placeholder="80000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي المعاملات (يُحسب من حجوزاته)</label>
+                        <input type="number" id="msTotal" readonly placeholder="يتحسب تلقائيًا" title="الرقم ده بيتجمع من كلفة حجوزات المورد ومش بيتكتب بالإيد" class="w-full bg-slate-100 border rounded-xl p-2.5 font-bold text-slate-500 dark:bg-slate-800 dark:border-slate-700 cursor-not-allowed">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المستحق له</label>
@@ -3168,9 +3180,9 @@ body.printing-voucher{background:#fff !important}
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_trip_status">حالة الرحلة</label>
                         <select id="ebTripStatus" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
                             <option value="مؤكد">✓ مؤكد</option>
-                            <option value="قيد الانتظار">⏳ قيد الانتظار (Pending)</option>
-                            <option value="مكتمل">★ مكتمل (Completed)</option>
-                            <option value="ملغي">✕ ملغي (Cancelled)</option>
+                            <option value="قيد الانتظار">⏳ قيد الانتظار</option>
+                            <option value="مكتمل">★ مكتمل</option>
+                            <option value="ملغي">✕ ملغي</option>
                         </select>
                     </div>
                 </div>
@@ -5195,15 +5207,15 @@ body.printing-voucher{background:#fff !important}
                         ${isProfitHidden ? (isEn ? '🔒 Hidden' : '🔒 محجوب') : fmtSigned(Number(b.profit || 0), b.currency || 'ج.م')}
                     </td>
                     <td class="p-3.5 text-center flex items-center justify-center gap-2">
-                        <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
-                            <i class="fa-solid fa-pen-to-square"></i>
+                        <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
+                            <i class="fa-solid fa-pen-to-square"></i><span class="text-[9px] mt-0.5 font-bold">تعديل</span>
                         </button>
-                        <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
-                                <i class="fa-solid fa-calendar-day"></i>
+                        <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
+                                <i class="fa-solid fa-calendar-day"></i><span class="text-[9px] mt-0.5 font-bold">موعد</span>
                             </button>
-                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i></button>` : ''}
-                            <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
-                            <i class="fa-solid fa-trash-can"></i>
+                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i><span class="text-[9px] mt-0.5 font-bold">إلغاء</span></button>` : ''}
+                            <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
+                            <i class="fa-solid fa-trash-can"></i><span class="text-[9px] mt-0.5 font-bold">حذف</span>
                         </button>
                     </td>
                 </tr>
@@ -5283,10 +5295,10 @@ body.printing-voucher{background:#fff !important}
                             <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
                                 <i class="fa-solid fa-pen-to-square"></i>
                             </button>
-                            <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
-                                <i class="fa-solid fa-calendar-day"></i>
+                            <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
+                                <i class="fa-solid fa-calendar-day"></i><span class="text-[9px] mt-0.5 font-bold">موعد</span>
                             </button>
-                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 p-1 text-sm cursor-pointer" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i></button>` : ''}
+                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i><span class="text-[9px] mt-0.5 font-bold">إلغاء</span></button>` : ''}
                             <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 p-1 text-sm cursor-pointer" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
@@ -5769,6 +5781,14 @@ body.printing-voucher{background:#fff !important}
         }
         function closeBookingModal() {
             document.getElementById('bookingModal').classList.add('hidden');
+        }
+
+        // التاريخ يتعرض يوم/شهر/سنة تحت حقل التاريخ عشان يبقى واضح مهما كانت لغة المتصفح
+        function updateBookingDateHint() {
+            const inp = document.getElementById('mTravelDate');
+            const hint = document.getElementById('mTravelDateHint');
+            if (!inp || !hint) return;
+            hint.innerText = inp.value ? ('التاريخ: ' + fmtDateDisp(inp.value) + ' (يوم/شهر/سنة)') : 'يوم / شهر / سنة';
         }
 
         function calcNewBookingProfitLive() {
@@ -6797,7 +6817,7 @@ body.printing-voucher{background:#fff !important}
                 document.getElementById('msName').value = s.name;
                 document.getElementById('msType').value = s.type;
                 document.getElementById('msCur').value = s.cur;
-                document.getElementById('msTotal').value = supNum(s.total);
+                document.getElementById('msTotal').value = supplierBookingsTotal(s.name);
                 document.getElementById('msDue').value = supNum(s.due);
             } else {
                 document.getElementById('manageSupplierTitle').innerText = 'إضافة مورد / شركة طيران جديدة';
@@ -6824,7 +6844,8 @@ body.printing-voucher{background:#fff !important}
                 name: name,
                 type: type,
                 cur: cur,
-                total: Number(total) || 0,
+                // الإجمالي بيتحسب من حجوزاته، مش من خانة مكتوبة
+                total: supplierBookingsTotal(name),
                 due: Number(due) || 0,
                 paid: hit >= 0 ? supNum(state.suppliers[hit].paid) : 0
             };
@@ -9411,7 +9432,22 @@ body.printing-voucher{background:#fff !important}
             }
         }
 
+        // إجمالي تعاملات المورد بيتحسب من كلفة حجوزاته هو، مش رقم مكتوب بالإيد
+        function supplierBookingsTotal(name) {
+            const nm = String(name || '').trim();
+            if (!nm) return 0;
+            let t = 0;
+            (state.bookings || []).forEach(b => {
+                if (b && b.supCharge && String(b.supCharge.name || '').trim() === nm) t += Number(b.supCharge.amount || 0);
+            });
+            return Math.round(t * 100) / 100;
+        }
+        function refreshSupplierTotals() {
+            (state.suppliers || []).forEach(s => { if (s) s.total = supplierBookingsTotal(s.name); });
+        }
+
         function renderSuppliersTable(customList = null) {
+            try { refreshSupplierTotals(); } catch (e) {}
             const sBody = document.getElementById('suppliersTbody');
             if (!sBody) return;
             normalizeSuppliers();
@@ -12262,7 +12298,7 @@ body.printing-voucher{background:#fff !important}
                             </td>
                             <td class="p-3.5">
                                 <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold ${isVoucherAllowed ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-100 text-slate-500'}">
-                                    ${isEn ? (isVoucherAllowed ? '✓ Allowed' : '🔒 Restricted') : rolePerms.voucherText}
+                                    ${rolePerms.voucherText}
                                 </span>
                             </td>
                             <td class="p-3.5 text-center">
@@ -13713,19 +13749,23 @@ body.printing-voucher{background:#fff !important}
             const box = document.getElementById('cloudModalStatusBox');
             const text = document.getElementById('cloudModalStatusText');
             const isEn = document.documentElement.lang === 'en';
+            const labelMobile = document.getElementById('cloudStatusLabelMobile');
 
             if (status === 'connected') {
+                if (labelMobile) labelMobile.innerText = 'سحابي';
                 if (pill) pill.className = 'h-9 px-3 rounded-xl border border-emerald-300 dark:border-emerald-800/60 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
                 if (label) label.innerText = isEn ? 'Cloud Live Sync' : 'سحابي متصل (Live)';
                 if (box) box.className = 'p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 dark:border-emerald-800/60 text-xs font-bold text-emerald-800 dark:text-emerald-300 mb-4 flex items-center justify-between';
                 if (text) text.innerText = customMsg || 'متصل بقاعدة بيانات Supabase السحابية — المزامنة الفورية مفعلة بين جميع الأجهزة ✓';
             } else if (status === 'syncing') {
+                if (labelMobile) labelMobile.innerText = 'مزامنة';
                 if (pill) pill.className = 'h-9 px-3 rounded-xl border border-sky-300 dark:border-sky-800/60 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
                 if (label) label.innerText = isEn ? 'Syncing...' : 'جاري المزامنة...';
                 if (text && customMsg) text.innerText = customMsg;
             } else if (status === 'error') {
+                if (labelMobile) labelMobile.innerText = 'خطأ';
                 if (pill) pill.className = 'h-9 px-3 rounded-xl border border-rose-300 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-800 dark:text-rose-300 flex items-center gap-1.5 text-[11px] font-black transition cursor-pointer shadow-xs';
                 if (dot) dot.className = 'w-2 h-2 rounded-full bg-rose-500';
                 if (label) label.innerText = isEn ? 'Cloud Error' : 'تعذر الربط السحابي';
