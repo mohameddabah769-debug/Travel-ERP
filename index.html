@@ -8202,7 +8202,8 @@ body.printing-voucher{background:#fff !important}
             }
 
             tbody.innerHTML = list.map((c, idx) => {
-                const total = c.total || 0;
+                // البيع اللي الحجوزات سجلته (sales) هو الحقيقة — total حقل يدوي قديم
+                const total = Number(c.sales || c.total || 0);
                 const paid = c.paid || 0;
                 const due = c.due || 0;
 
@@ -9082,7 +9083,7 @@ body.printing-voucher{background:#fff !important}
                 document.getElementById('custPhone').value = r.phone || '';
                 document.getElementById('custPassport').value = r.passport || '';
                 document.getElementById('custTripType').value = r.tripType || '';
-                document.getElementById('custTotal').value = r.total || 0;
+                document.getElementById('custTotal').value = Number(r.sales || r.total || 0);
                 document.getElementById('custPaid').value = r.paid || 0;
                 document.getElementById('custDueDate').value = r.dueDate || '';
                 if (title) title.innerText = 'تعديل بيانات العميل الفردي';
@@ -9114,6 +9115,11 @@ body.printing-voucher{background:#fff !important}
             const dueDate = document.getElementById('custDueDate').value;
 
             const _rHit = (idx !== '') ? retailById(idx) : null;
+            // المديونية بتتحسب بالفرق مش من الصفر: الحجز بيسجل البيع في sales والتحصيل في paid،
+            // فكان أي تعديل لبيانات العميل (رقم تليفون مثلاً) بيمسح المتبقي الحقيقي
+            const _oldTotal = _rHit ? Number(_rHit.sales || _rHit.total || 0) : 0;
+            const _oldPaid = _rHit ? Number(_rHit.paid || 0) : 0;
+            const _oldDue = _rHit ? Number(_rHit.due || 0) : 0;
             const custObj = Object.assign({}, _rHit || {}, {
                 id: _rHit ? _rHit.id : ('cust_' + Date.now()),
                 code: _rHit && _rHit.code ? _rHit.code : ('CUST-' + (state.retailCustomers.length + 5001)),
@@ -9123,7 +9129,7 @@ body.printing-voucher{background:#fff !important}
                 tripType,
                 total,
                 paid,
-                due: Math.max(0, total - paid),
+                due: Math.max(0, _oldDue + (total - _oldTotal) - (paid - _oldPaid)),
                 dueDate: dueDate || '-'
             });
 
