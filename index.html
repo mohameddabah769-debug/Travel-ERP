@@ -9436,9 +9436,19 @@ body.printing-voucher{background:#fff !important}
         function supplierBookingsTotal(name) {
             const nm = String(name || '').trim();
             if (!nm) return 0;
+            const sup = supplierForBooking(nm);
             let t = 0;
             (state.bookings || []).forEach(b => {
-                if (b && b.supCharge && String(b.supCharge.name || '').trim() === nm) t += Number(b.supCharge.amount || 0);
+                if (!b) return;
+                // لو الحجز مسجّل عليه مبلغ المورد بنستخدمه زي ما هو
+                if (b.supCharge && String(b.supCharge.name || '').trim() === nm) { t += Number(b.supCharge.amount || 0); return; }
+                // حجوزات قديمة قبل ما نبدأ نسجّل supCharge: بنحسبها من كلفة الحجز نفسه
+                if ((b.tripStatus || '') === 'ملغي') return;
+                const bSup = supplierForBooking(b.supplier);
+                if (!bSup || String(bSup.name || '').trim() !== nm) return;
+                const cost = Number(b.cost || 0);
+                if (!cost) return;
+                t += costInSupplierCurrency(cost, b.currency || 'ج.م', bSup);
             });
             return Math.round(t * 100) / 100;
         }
