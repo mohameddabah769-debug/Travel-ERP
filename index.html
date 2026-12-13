@@ -5030,8 +5030,39 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!v) return;
             try { localStorage.setItem(SCROLL_KEY(v), String(Math.round(window.pageYOffset || document.documentElement.scrollTop || 0))); } catch (e) {}
         }
+        // الشاشة الحالية بقت في اللينك (#/reports) — الريفريش والرجوع بالزرار بيرجعوا لنفس الشاشة
+        function viewFromHash() {
+            const m = String(location.hash || '').match(/^#\/?([a-zA-Z\-]+)/);
+            return m ? m[1].toLowerCase() : null;
+        }
+        function setViewHash(viewId, replace) {
+            try {
+                const h = '#/' + viewId;
+                if (location.hash === h) return;
+                if (replace && history.replaceState) history.replaceState({ view: viewId }, '', h);
+                else if (history.pushState) history.pushState({ view: viewId }, '', h);
+                else location.hash = h;
+            } catch (e) {}
+        }
+        if (!window.__hashNavHook) {
+            window.__hashNavHook = true;
+            const onHashNav = function () {
+                const v = viewFromHash();
+                if (!v || v === currentViewId) return;
+                if (typeof canView === 'function' && !canView(v)) return;
+                window.__navFromHash = true;
+                try { navTo(v, true); } finally { window.__navFromHash = false; }
+            };
+            window.addEventListener('popstate', onHashNav);
+            window.addEventListener('hashchange', onHashNav);
+        }
         function restoreLastView() {
             let v = null, y = 0;
+            const hv = viewFromHash();
+            if (hv && typeof canView === 'function' && canView(hv)) {
+                navTo(hv, true);
+                return;
+            }
             try {
                 v = localStorage.getItem(LAST_VIEW_KEY());
                 if (v) y = parseInt(localStorage.getItem(SCROLL_KEY(v)) || '0', 10) || 0;
@@ -5080,6 +5111,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }
 
             currentViewId = viewId;
+            if (!window.__navFromHash) setViewHash(viewId, !!window.__sessionStarting);
             if (!window.__sessionStarting) {
                 try {
                     localStorage.setItem(LAST_VIEW_KEY(), viewId);
