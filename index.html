@@ -5821,7 +5821,7 @@ body.printing-voucher{background:#fff !important}
             try { postBookingToParty(state.bookings[0], paid, receiptAccount); } catch (e) { console.warn('party link:', e && e.message); }
 
             // كلفة الحجز بتتخصم من رصيد المورد (المستحق له) — بنعلّم الحجز إنه اتخصم فعلاً
-            try { if (adjustSupplierDueForBooking(supplier, cur, -Number(costFinal || 0))) state.bookings[0].supCharged = true; } catch (e) { console.warn('supplier due:', e && e.message); }
+            try { const _supCh = chargeSupplierForBooking(supplier, cur, costFinal); if (_supCh) state.bookings[0].supCharge = _supCh; } catch (e) { console.warn('supplier due:', e && e.message); }
 
             saveStateToLocalStorage();
             renderTables();
@@ -6573,13 +6573,20 @@ body.printing-voucher{background:#fff !important}
             const rate = (sc === bc) ? 1 : (fxRateOf(bc) / (fxRateOf(sc) || 1));
             return Math.round(amt * ((isFinite(rate) && rate > 0) ? rate : 1) * 100) / 100;
         }
-        // deltaCost بالسالب = خصم من رصيد المورد، وبالموجب = رد المبلغ. بيرجع true لو اتطبق على مورد موجود
-        function adjustSupplierDueForBooking(supplierName, bookingCur, deltaCost) {
+        // بيخصم كلفة الحجز من رصيد المورد ويرجّع المبلغ اللي اتخصم فعلاً (بعملة المورد) عشان الرد يبقى بالمبلغ نفسه
+        function chargeSupplierForBooking(supplierName, bookingCur, cost) {
             const sup = supplierForBooking(supplierName);
+            if (!sup) return null;
+            const amt = costInSupplierCurrency(cost, bookingCur, sup);
+            if (!amt) return null;
+            sup.due = Math.round((supNum(sup.due) - amt) * 100) / 100;
+            return { name: String(sup.name || '').trim(), amount: amt };
+        }
+        function releaseSupplierCharge(charge) {
+            if (!charge || !charge.name || !Number(charge.amount)) return false;
+            const sup = supplierForBooking(charge.name);
             if (!sup) return false;
-            const amt = costInSupplierCurrency(deltaCost, bookingCur, sup);
-            if (!amt) return false;
-            sup.due = Math.round((supNum(sup.due) + amt) * 100) / 100;
+            sup.due = Math.round((supNum(sup.due) + Number(charge.amount)) * 100) / 100;
             return true;
         }
         function openManageSupplierModal(idxOrId = null) {
@@ -6905,9 +6912,10 @@ body.printing-voucher{background:#fff !important}
 
             // رصيد المورد: نرجّع اللي اتخصم فعلاً من الحجز ده ونخصم الكلفة الجديدة (مش خصم مزدوج)
             try {
-                if (b.supCharged) adjustSupplierDueForBooking(oldSupplier, oldCur, oldCost);
-                const _applied = adjustSupplierDueForBooking(b.supplier, b.currency || 'ج.م', -Number(b.cost || 0));
-                b.supCharged = !!_applied;
+                releaseSupplierCharge(b.supCharge);
+                delete b.supCharge;
+                const _supCh = chargeSupplierForBooking(b.supplier, b.currency || 'ج.م', Number(b.cost || 0));
+                if (_supCh) b.supCharge = _supCh;
             } catch (e) { console.warn('supplier due:', e && e.message); }
 
             saveStateToLocalStorage();
@@ -7275,7 +7283,7 @@ body.printing-voucher{background:#fff !important}
                     applyExpenseBalanceDelta(b.receiptAccount, -amtInAcc);
                 }
                 // رصيد المورد بيرجع بكلفة الحجز المحذوف (بس لو كان اتخصم منها فعلاً)
-                try { if (b.supCharged) adjustSupplierDueForBooking(b.supplier || '', b.currency || 'ج.م', Number(b.cost || 0)); } catch (e) { console.warn('supplier due:', e && e.message); }
+                try { releaseSupplierCharge(b.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
                 markDeleted('bookings', bId);
                 if (_v) markDeleted('vouchers', _v.id);
                 // الحجز كان مسجل على حساب العميل/الشركة — لازم نعكسه زي ما عكسنا الخزينة والسند
