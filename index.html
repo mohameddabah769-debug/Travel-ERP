@@ -684,6 +684,7 @@
         }
     </style>
 <style id="voucherPrintCss">
+#vouchPrintFooter{display:none}
 @media print{
 body.printing-voucher > *:not(#bookingVoucherModal){display:none !important}
 body.printing-voucher #bookingVoucherModal{position:static !important;display:block !important;background:#fff !important;backdrop-filter:none !important;padding:0 !important}
@@ -691,6 +692,14 @@ body.printing-voucher #bookingVoucherModal > div{box-shadow:none !important;bord
 body.printing-voucher #bookingVoucherModal > div > div:first-child{display:none !important}
 body.printing-voucher #bookingVoucherModal button{display:none !important}
 body.printing-voucher{background:#fff !important}
+/* شريط الأزرار مش بيطلع في الورق */
+body.printing-voucher #bookingVoucherModal > div > div:last-child{display:none !important}
+/* الكارت المالي يطبع أبيض بنص غامق بدل الخلفية الكحلي */
+body.printing-voucher #vouchFinBox{background:#fff !important;background-image:none !important;border:1px solid #cbd5e1 !important;color:#0f172a !important}
+body.printing-voucher #vouchFinBox *{color:#0f172a !important;background-image:none !important}
+body.printing-voucher #vouchFinBox .rounded-xl{background:#f8fafc !important;border:1px solid #e2e8f0 !important}
+/* التوقيعات والتذييل */
+body.printing-voucher #vouchPrintFooter{display:block !important;page-break-inside:avoid}
 }
 </style>
 <style id="printLayoutCss">
@@ -4367,7 +4376,7 @@ body.printing-voucher{background:#fff !important}
                 </div>
 
                 <!-- Financial Statement Strip (Fields 9, 10, 11 + Balance) -->
-                <div class="bg-gradient-to-br from-slate-900 to-navy-950 text-white rounded-2xl p-5 border border-gold-500/30">
+                <div id="vouchFinBox" class="bg-gradient-to-br from-slate-900 to-navy-950 text-white rounded-2xl p-5 border border-gold-500/30">
                     <div class="text-xs font-black text-gold-400 mb-3 flex items-center justify-between">
                         <span>البيان المالي للحجز والربحية التشغيلية</span>
                         <span class="text-[10px] text-slate-400 font-mono">العملة: الجنيه المصري (ج.م)</span>
@@ -4421,6 +4430,16 @@ body.printing-voucher{background:#fff !important}
                         </div>
                     </div>
                     <div class="mt-2 text-[10px] text-slate-500 font-bold" id="vouchTaxNote">الأسعار شاملة ض.ق.م — الخصم والإضافة بيتحسم من السداد ويُورَّد لمصلحة الضرائب.</div>
+                </div>
+
+                <!-- توقيعات وتذييل الورقة — بتظهر في الطباعة بس -->
+                <div id="vouchPrintFooter">
+                    <div class="pt-4 mt-1 border-t border-slate-200 flex justify-between items-center gap-4 text-[11px] text-slate-600 font-bold">
+                        <div>توقيع العميل: ..........................</div>
+                        <div>توقيع الموظف: ..........................</div>
+                        <div>الختم: ..........................</div>
+                    </div>
+                    <div class="text-center text-[10px] text-slate-500 font-bold mt-3">شكراً لتعاملكم معنا — مستند صادر إلكترونياً من نظام الحرمين للسياحة والسفر</div>
                 </div>
             </div>
 
@@ -6992,6 +7011,7 @@ body.printing-voucher{background:#fff !important}
             if (modal) modal.classList.remove('hidden');
         }
 
+        // تذييل التوقيعات مخفي على الشاشة وبس بيظهر في الطباعة
         function closeBookingVoucher() {
             const modal = document.getElementById('bookingVoucherModal');
             if (modal) modal.classList.add('hidden');
