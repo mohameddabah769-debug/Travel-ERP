@@ -5415,8 +5415,9 @@ body.printing-voucher{background:#fff !important}
                 bank.activity = `-${amount.toLocaleString()} ${bankCur} تحويل إلى ${to.name} (${ref})`;
                 to.bal = Number(to.bal || 0) + amountInTo;
                 to.activity = `+${amountInTo.toLocaleString()} ${toCur} تحويل من ${bank.name} (${ref})`;
-                recordVoucher({ type: 'payment', party: to.name, amount: amount, currency: bankCur, account: bank.name, notes: 'تحويل داخلي إلى ' + to.name + ' — ' + desc + ' [' + ref + ']' });
-                recordVoucher({ type: 'receipt', party: bank.name, amount: amountInTo, currency: toCur, account: to.name, notes: 'تحويل داخلي من ' + bank.name + ' — ' + desc + ' [' + ref + ']' });
+                // internal: حركة بين حسابين بتاعين الشركة — بتفضل في سجل السندات لكن مش بتتحسب "تحصيلات" في التقارير
+                recordVoucher({ type: 'payment', party: to.name, amount: amount, currency: bankCur, account: bank.name, notes: 'تحويل داخلي إلى ' + to.name + ' — ' + desc + ' [' + ref + ']', internal: true });
+                recordVoucher({ type: 'receipt', party: bank.name, amount: amountInTo, currency: toCur, account: to.name, notes: 'تحويل داخلي من ' + bank.name + ' — ' + desc + ' [' + ref + ']', internal: true });
                 saveStateToLocalStorage();
                 renderBankAccounts();
                 closeBankTxModal();
@@ -6151,7 +6152,8 @@ body.printing-voucher{background:#fff !important}
                 saleAmount: data.saleAmount === undefined ? null : Number(data.saleAmount),
                 saleCurrency: data.saleCurrency || '',
                 tax: data.tax || null,
-                auto: !!data.auto
+                auto: !!data.auto,
+                internal: !!data.internal
             };
             state.vouchers.unshift(v);
             return v;
@@ -10117,6 +10119,8 @@ body.printing-voucher{background:#fff !important}
             let total = 0;
             (state.vouchers || []).forEach(v => {
                 if (v.type !== 'receipt') return;
+                // التحويلات بين الحسابات مش تحصيل من عميل — ما تدخلش في إجمالي التحصيلات
+                if (v.internal) return;
                 const d = String(v.date || '').slice(0, 10);
                 if (fromDay && d < fromDay) return;
                 if (toDay && d > toDay) return;
