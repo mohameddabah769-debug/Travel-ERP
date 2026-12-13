@@ -1673,7 +1673,7 @@ body.printing-voucher{background:#fff !important}
                                     <th class="p-3.5" data-i18n="th_category">نوع الخدمة</th>
                                     <th class="p-3.5" data-i18n="th_currency">العملة</th>
                                     <th class="p-3.5" data-i18n="th_total_vol">إجمالي المعاملات</th>
-                                    <th class="p-3.5" data-i18n="th_payable_due">المستحق للمورد</th>
+                                    <th class="p-3.5" data-i18n="th_payable_due">الرصيد</th>
                                     <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_action">التسوية</th>
                                 </tr>
                             </thead>
@@ -3059,7 +3059,7 @@ body.printing-voucher{background:#fff !important}
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">العملة</label>
-                        <select id="msCur" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <select id="msCur" onchange="updateSupplierDueHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="ج.م">ج.م</option>
                             <option value="ريال">ريال</option>
                             <option value="دولار">دولار</option>
@@ -3072,7 +3072,8 @@ body.printing-voucher{background:#fff !important}
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المستحق له</label>
-                        <input type="number" id="msDue" required placeholder="12000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-red-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" id="msDue" required placeholder="12000" oninput="updateSupplierDueHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+                        <div id="msDueHint" class="text-[11px] font-bold mt-1 text-slate-500">عليك له / ليك عنده</div>
                     </div>
                 </div>
                 <div class="pt-2">
@@ -6721,6 +6722,42 @@ body.printing-voucher{background:#fff !important}
             normalizeSuppliers();
             return (state.suppliers || []).find(x => String(x.name || '').trim() === nm) || null;
         }
+        // رصيد المورد بالكلام بدل رقم بإشارة: موجب = إحنا مدينين له (عليك له)، سالب = هو مدين لنا (ليك عنده)
+        function supplierBalanceSide(due) {
+            const v = Math.round(Number(due || 0) * 100) / 100;
+            if (!v) return { side: 'zero', label: 'متصفّي', amount: 0 };
+            return v > 0
+                ? { side: 'payable', label: 'عليك له', amount: v }
+                : { side: 'receivable', label: 'ليك عنده', amount: Math.abs(v) };
+        }
+        function supplierBalanceBadge(due, cur) {
+            const b = supplierBalanceSide(due);
+            const amt = b.amount ? ('<span class="font-mono">' + b.amount.toLocaleString() + ' ' + String(cur || 'ج.م') + '</span>') : '';
+            if (b.side === 'payable') {
+                return '<span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-black text-red-600 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800">عليك له ' + amt + '</span>';
+            }
+            if (b.side === 'receivable') {
+                return '<span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">ليك عنده ' + amt + '</span>';
+            }
+            return '<span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">متصفّي</span>';
+        }
+        function updateSupplierDueHint() {
+            const inp = document.getElementById('msDue');
+            const el = document.getElementById('msDueHint');
+            if (!inp || !el) return;
+            const b = supplierBalanceSide(inp.value);
+            const cur = ((document.getElementById('msCur') || {}).value) || 'ج.م';
+            if (b.side === 'payable') {
+                el.className = 'text-[11px] font-black mt-1 text-red-600';
+                el.innerText = 'عليك له ' + b.amount.toLocaleString() + ' ' + cur;
+            } else if (b.side === 'receivable') {
+                el.className = 'text-[11px] font-black mt-1 text-emerald-700';
+                el.innerText = 'ليك عنده ' + b.amount.toLocaleString() + ' ' + cur;
+            } else {
+                el.className = 'text-[11px] font-bold mt-1 text-slate-500';
+                el.innerText = 'متصفّي — مفيش مستحقات';
+            }
+        }
         function costInSupplierCurrency(cost, bookingCur, sup) {
             const amt = supNum(cost);
             if (!amt) return 0;
@@ -6758,9 +6795,11 @@ body.printing-voucher{background:#fff !important}
                 document.getElementById('msCur').value = s.cur;
                 document.getElementById('msTotal').value = supplierBookingsTotal(s.name);
                 document.getElementById('msDue').value = supNum(s.due);
+                updateSupplierDueHint();
             } else {
                 document.getElementById('manageSupplierTitle').innerText = 'إضافة مورد / شركة طيران جديدة';
                 document.getElementById('msIndex').value = '';
+                updateSupplierDueHint();
             }
             document.getElementById('manageSupplierModal').classList.remove('hidden');
         }
@@ -8649,8 +8688,14 @@ body.printing-voucher{background:#fff !important}
             if (cEl) cEl.innerText = `${totalCredit.toLocaleString()} ج.م`;
             const bEl = document.getElementById('ledgerRunningBalance');
             if (bEl) {
-                bEl.innerText = `${runningBal.toLocaleString()} ج.م`;
-                bEl.className = runningBal >= 0 ? 'text-base font-black text-amber-600' : 'text-base font-black text-emerald-600';
+                if (partyType === 'SUPPLIER') {
+                    // رصيد المورد بيتقري بالكلام: مدين = عليك له، دائن = ليك عنده
+                    bEl.innerHTML = supplierBalanceBadge(runningBal, 'ج.م');
+                    bEl.className = 'text-base';
+                } else {
+                    bEl.innerText = `${runningBal.toLocaleString()} ج.م`;
+                    bEl.className = runningBal >= 0 ? 'text-base font-black text-amber-600' : 'text-base font-black text-emerald-600';
+                }
             }
         }
 
@@ -8811,7 +8856,7 @@ body.printing-voucher{background:#fff !important}
                                 <td style="padding:8px; text-align:right;">${Math.round(_closing).toLocaleString()} ج.م</td>
                             </tr>
                             <tr style="font-size:12px; font-weight:bold;">
-                                <td colspan="6" style="padding:8px; text-align:left;">الرصيد الختامي المستحق ${_closing >= 0 ? 'على الطرف' : 'للطرف'}:</td>
+                                <td colspan="6" style="padding:8px; text-align:left;">${(activeLedgerParty && activeLedgerParty.partyType === 'SUPPLIER') ? ('الرصيد الختامي — ' + (Math.round(_closing) > 0 ? 'عليك له' : (Math.round(_closing) < 0 ? 'ليك عنده' : 'متصفّي'))) : ('الرصيد الختامي المستحق ' + (_closing >= 0 ? 'على الطرف' : 'للطرف'))}:</td>
                                 <td style="padding:8px; text-align:right;">${Math.abs(Math.round(_closing)).toLocaleString()} ج.م</td>
                             </tr>
                         </tfoot>
@@ -9428,7 +9473,7 @@ body.printing-voucher{background:#fff !important}
                     <td class="p-3.5 text-slate-600">${s.type}</td>
                     <td class="p-3.5 font-bold text-slate-800">${s.cur}</td>
                     <td class="p-3.5 font-semibold text-slate-800">${supNum(s.total).toLocaleString()} ${s.cur || ''}</td>
-                    <td class="p-3.5 text-red-600 font-black">${supNum(s.due).toLocaleString()} ${s.cur || ''}</td>
+                    <td class="p-3.5">${supplierBalanceBadge(s.due, s.cur)}</td>
                     <td class="p-3.5 text-center flex items-center justify-center gap-1.5 flex-wrap">
                         <button onclick="openCurrentAccountLedger('SUPPLIER', '${s.name.replace(/'/g, "\\'")}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer flex items-center gap-1" title="كشف الحساب الجاري المالي للمورد">
                             <i class="fa-solid fa-file-invoice-dollar text-[10px]"></i>
@@ -9629,7 +9674,7 @@ body.printing-voucher{background:#fff !important}
                 btn_pay_supplier: 'سند صرف لمورد',
                 th_category: 'النوع / التصنيف',
                 th_total_vol: 'إجمالي التعامل',
-                th_payable_due: 'المستحق للمورد',
+                th_payable_due: 'الرصيد',
                 treasury_view_title: 'إدارة الخزائن وتعدد العملات وفروق سعر الصرف',
                 treasury_view_desc: 'كشف حركات الخزائن النقدية، محافظ الكاش، وفروق تحويل العملات الأجنبية',
                 reports_view_title: 'الأرباح وقائمة الدخل P&L',
@@ -9793,7 +9838,7 @@ body.printing-voucher{background:#fff !important}
                 btn_pay_supplier: '+ Supplier Payment',
                 th_category: 'Category',
                 th_total_vol: 'Total Volume',
-                th_payable_due: 'Payable Due',
+                th_payable_due: 'Balance',
                 treasury_view_title: 'Treasury, Vaults & Multi-Currency FX',
                 treasury_view_desc: 'Track physical cash drawers, digital wallets, and foreign exchange gains/losses',
                 reports_view_title: 'Profit & Loss (P&L) Statement',
@@ -10322,7 +10367,7 @@ body.printing-voucher{background:#fff !important}
                         <td class="p-3.5 font-bold text-emerald-600 dark:text-emerald-400">${supNum(sup.paid).toLocaleString()} ${sCur}</td>
                         <td class="p-3.5">
                             <span class="inline-block bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-black px-3 py-1 rounded-xl text-sm border border-amber-300 dark:border-amber-800">
-                                ${sDue.toLocaleString()} ${sCur}
+                                عليك له ${sDue.toLocaleString()} ${sCur}
                             </span>
                         </td>
                         <td class="p-3.5 text-center">
