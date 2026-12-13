@@ -3105,6 +3105,7 @@ body.printing-voucher{background:#fff !important}
                             <option value="ج.م">ج.م</option>
                             <option value="ريال">ريال</option>
                             <option value="دولار">دولار</option>
+                            <option value="دينار">دينار كويتي (KWD)</option>
                         </select>
                     </div>
                     <div>
@@ -7589,7 +7590,7 @@ body.printing-voucher{background:#fff !important}
 
         function populateCurrencyDropdowns() {
             if (!state.currencies) return;
-            const dropdownIds = ['mCurrency', 'ebCur', 'srvCur', 'mbCur', 'drwCur'];
+            const dropdownIds = ['mCurrency', 'ebCur', 'srvCur', 'mbCur', 'drwCur', 'msCur'];
             dropdownIds.forEach(id => {
                 const sel = document.getElementById(id);
                 if (!sel) return;
@@ -7597,8 +7598,15 @@ body.printing-voucher{background:#fff !important}
                 sel.innerHTML = state.currencies.map(c => `
                     <option value="${c.symbol}">${c.flag} ${c.name} (${c.symbol} - ${c.code}) [${c.rate} ج.م]</option>
                 `).join('');
-                if (curVal && state.currencies.some(c => c.symbol === curVal || c.code === curVal)) {
-                    sel.value = curVal;
+                if (curVal) {
+                    if (state.currencies.some(c => c.symbol === curVal || c.code === curVal)) {
+                        sel.value = curVal;
+                    } else {
+                        // العملات القديمة متخزنة بالاسم العام (دينار/ريال/دولار) — بنختار الكود المقابل
+                        const _code = LEGACY_CUR_ALIASES[curVal];
+                        const _c = _code ? state.currencies.find(x => x.code === _code) : null;
+                        if (_c && _c.symbol) sel.value = _c.symbol;
+                    }
                 }
             });
         }
