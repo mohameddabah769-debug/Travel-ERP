@@ -1,8 +1,10 @@
 name: Supabase keep-alive
 
 # A real database read every 6 hours so the Free-plan project never looks inactive
-# and never gets paused. Uses the same public key the app ships with in
-# index.html, so there is no secret to store or rotate.
+# and never gets paused. The key is a publishable (public-by-design) key, but it is
+# kept in a repository secret instead of in this file, so the workflow carries no
+# credential of its own. The keepalive table is read-only for anonymous callers:
+# row level security is on and only SELECT is granted.
 
 on:
   schedule:
@@ -25,7 +27,7 @@ jobs:
         run: |
           set -u
           URL="https://tblvnfpwwxuolyckkzub.supabase.co"
-          KEY="sb_publishable_TvL3f6YwQypUOOL9I-DjBA_TEyqzxZH"
+          KEY="${{ secrets.SUPABASE_ANON_KEY }}"
           BODY=$(mktemp)
           CODE=$(curl -sS --max-time 30 --retry 3 --retry-delay 5 --retry-all-errors \
             -o "$BODY" -w '%{http_code}' \
