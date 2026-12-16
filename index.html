@@ -557,17 +557,20 @@
         /* Desktop only: leave room for the fixed sidebar. On mobile the sidebar is a drawer,
            so the content must take the full screen width. */
         @media (min-width: 1024px) {
+            /* المحتوى بياخد اللي فاضل جنب الشريط الجانبي بالظبط.
+               قبل كده كان width: calc(100vw - 16rem) و100vw بتحسب شريط التمرير،
+               فالمحتوى كان بيزيد عن المساحة الحقيقية ويدخل تحت الشريط الجانبي. */
             html[dir="ltr"] .main-content {
                 margin-right: 0 !important;
                 margin-left: 16rem !important;
-                max-width: calc(100vw - 16rem) !important;
-                width: calc(100vw - 16rem) !important;
+                max-width: none !important;
+                width: auto !important;
             }
             html[dir="rtl"] .main-content {
                 margin-left: 0 !important;
                 margin-right: 16rem !important;
-                max-width: calc(100vw - 16rem) !important;
-                width: calc(100vw - 16rem) !important;
+                max-width: none !important;
+                width: auto !important;
             }
         }
         @media (max-width: 1023px) {
@@ -1082,7 +1085,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
     <div class="main-content flex-1 ms-0 lg:ms-64 flex flex-col min-h-screen w-full min-w-0">
         
         <!-- Top Executive Navbar -->
-        <header class="topbar sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs px-3 sm:px-6 py-2.5 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <header class="topbar sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <!-- Left: Mobile Menu Button, Ticker & Status -->
             <div class="flex items-center gap-2 text-xs font-semibold shrink-0">
                 <button type="button" onclick="toggleMobileSidebar()" id="mobileMenuBtn" class="lg:hidden w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 text-slate-700 dark:text-slate-200 flex items-center justify-center text-base transition cursor-pointer shadow-xs" title="فتح القائمة الرئيسية">
@@ -1121,7 +1124,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             </div>
 
             <!-- Right: Theme, Lang, Quick Actions & User Profile -->
-            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 z-10">
+            <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 min-w-0 z-10">
                 <!-- Cloud Sync Status Pill (Supabase Live DB) -->
                 <button type="button" data-admin-only onclick="openCloudSyncModal()" id="cloudStatusPill" class="h-10 px-2 sm:px-3 rounded-xl border border-amber-300 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-300 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 text-[9px] sm:text-[11px] font-black transition cursor-pointer shadow-xs" title="إعدادات قاعدة البيانات السحابية والمزامنة بين الأجهزة (Supabase Cloud)">
                     <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
@@ -3995,11 +3998,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div class="text-base font-black text-sky-600" id="ledgerCreditLimit">100,000 ج.م</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
-                    <div class="text-[10px] font-bold text-slate-500 mb-0.5">إجمالي المسحوبات (مدين)</div>
+                    <div class="text-[10px] font-bold text-slate-500 mb-0.5" id="ledgerKpiDebitLabel">إجمالي المسحوبات (مدين)</div>
                     <div class="text-base font-black text-amber-600" id="ledgerTotalDebit">0 ج.م</div>
                 </div>
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
-                    <div class="text-[10px] font-bold text-slate-500 mb-0.5">إجمالي المسدد (دائن)</div>
+                    <div class="text-[10px] font-bold text-slate-500 mb-0.5" id="ledgerKpiCreditLabel">إجمالي المسدد (دائن)</div>
                     <div class="text-base font-black text-emerald-600" id="ledgerTotalCredit">0 ج.م</div>
                 </div>
             </div>
@@ -4041,17 +4044,22 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <label class="block text-[10px] font-bold mb-1">المبلغ (مدين/دائن)</label>
                         <div class="flex gap-1">
                             <input type="number" step="0.01" id="ledAmount" required placeholder="المبلغ" class="w-full bg-white dark:bg-slate-800 border rounded-xl p-2 font-bold">
-                            <select id="ledDebitCredit" class="bg-white dark:bg-slate-800 border rounded-xl p-2 font-bold text-xs">
+                            <select id="ledDebitCredit" onchange="updateLedgerSideHint()" class="bg-white dark:bg-slate-800 border rounded-xl p-2 font-bold text-xs">
                                 <option value="debit">مدين (+)</option>
                                 <option value="credit">دائن (-)</option>
                             </select>
                         </div>
+
                     </div>
                     <div class="flex items-end">
                         <button type="submit" class="w-full bg-gold-600 hover:bg-gold-700 text-white font-extrabold p-2 rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
                             <i class="fa-solid fa-plus"></i>
                             <span>تسجيل القيد</span>
                         </button>
+                    </div>
+                    <div class="col-span-2 sm:col-span-6 flex flex-wrap items-center gap-x-5 gap-y-1 pt-1.5 mt-0.5 border-t border-amber-200/70 dark:border-amber-800/40">
+                        <div id="ledSideHintDebit" class="text-[10px] font-bold text-slate-400">—</div>
+                        <div id="ledSideHintCredit" class="text-[10px] font-bold text-slate-400">—</div>
                     </div>
                 </form>
             </div>
@@ -4065,8 +4073,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <th class="p-3">نوع ورقم المستند</th>
                             <th class="p-3">البيان والملاحظات</th>
                             <th class="p-3 text-center">العملة وسعر الصرف</th>
-                            <th class="p-3 text-amber-400">مدين (Debit)</th>
-                            <th class="p-3 text-emerald-400">دائن (Credit)</th>
+                            <th class="p-3 text-amber-400" id="ledgerThDebit">مدين (Debit)</th>
+                            <th class="p-3 text-emerald-400" id="ledgerThCredit">دائن (Credit)</th>
                             <th class="p-3 text-slate-300">القيمة بالجنيه (EGP)</th>
                             <th class="p-3 text-center">الرصيد التراكمي</th>
                         </tr>
@@ -6882,6 +6890,22 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const amtBase = Number(e.debitBase || 0) || Number(e.creditBase || 0);
             return Object.assign({}, e, { debitOriginal: 0, creditOriginal: amtOrig, debitBase: 0, creditBase: amtBase });
         }
+
+        // أعمدة كشف المورد من وجهة نظرنا إحنا (نفس الدالة للشاشة والمطبوع):
+        // التكاليف/الحجوزات والرصيد الافتتاحي دائن (علينا)، والمدفوعات والاستردادات اللي بتقلل اللي علينا مدين.
+        // أي حركة تانية على حساب المورد (قيد يدوي) بتتاخد بمعناها: اللي بيزوّد اللي علينا دائن، واللي بيقلله مدين.
+        function ledgerRowSides(e, partyType) {
+            const dOrig = Number((e && e.debitOriginal) || 0);
+            const cOrig = Number((e && e.creditOriginal) || 0);
+            const dBase = Number((e && e.debitBase) || 0) || (dOrig * Number((e && e.fxRate) || 1));
+            const cBase = Number((e && e.creditBase) || 0) || (cOrig * Number((e && e.fxRate) || 1));
+            const asIs = { debitOriginal: dOrig, creditOriginal: cOrig, debitBase: dBase, creditBase: cBase };
+            if (partyType !== 'SUPPLIER' || !e) return asIs;
+            // استرداد من المورد: بيرجّع فلوس فبيقلل اللي علينا زي السداد — يفضل مدين
+            if (String(e.docType || '').trim() === 'استرداد من المورد عند إلغاء حجز') return asIs;
+            // الباقي: اللي متسجل علينا (مدين في التخزين) بيتقري دائن، والسداد (دائن في التخزين) بيتقري مدين
+            return { debitOriginal: cOrig, creditOriginal: dOrig, debitBase: cBase, creditBase: dBase };
+        }
         // مستحق المورد بالجنيه بنفس سعر عملته
         function supplierDueEgp(sup) {
             if (!sup) return 0;
@@ -8816,6 +8840,27 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (rateInput) rateInput.value = rate;
         }
 
+        // سطر صغير تحت خانة المبلغ بيوضح أثر الاختيار الحالي على الرصيد (بيتبع نوع الطرف)
+        function updateLedgerSideHint() {
+            const sel = document.getElementById('ledDebitCredit');
+            const elD = document.getElementById('ledSideHintDebit');
+            const elC = document.getElementById('ledSideHintCredit');
+            if (!sel || !elD || !elC) return;
+            const isSup = !!(activeLedgerParty && activeLedgerParty.partyType === 'SUPPLIER');
+            // سطر صغير جنب كل اختيار بيقول أثره على الرصيد — الكلام بيتبع نوع الطرف، والقيمة المتخزنة زي ما هي
+            if (isSup) {
+                elD.innerText = 'دائن (+) — يزوّد اللي علينا للمورد';
+                elC.innerText = 'مدين (-) — يقلّل اللي علينا للمورد (سداد)';
+            } else {
+                elD.innerText = 'مدين (+) — يزوّد اللي على الطرف';
+                elC.innerText = 'دائن (-) — يقلّل اللي على الطرف (تحصيل)';
+            }
+            const activeCls = 'text-[10px] font-black text-slate-900 dark:text-slate-100';
+            const idleCls = 'text-[10px] font-bold text-slate-400';
+            elD.className = sel.value === 'debit' ? activeCls : idleCls;
+            elC.className = sel.value === 'credit' ? activeCls : idleCls;
+        }
+
         function renderLedgerModalRows(partyType, partyId, partyName) {
             const tbody = document.getElementById('ledgerModalTbody');
             if (!tbody) return;
@@ -8826,17 +8871,45 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 (partyId && e.partyId === partyId) || (partyName && e.partyName === partyName)
             ).map(e => normalizeLedgerRowSign(e, partyType));
 
+            // نفس دالة المطبوع: أعمدة الكشف من وجهة نظرنا إحنا (تكاليف دائن / مدفوعات مدين)
+            const sides = entries.map(e => ledgerRowSides(e, partyType));
             let totalDebit = 0;
             let totalCredit = 0;
-            entries.forEach(e => {
-                totalDebit += Number(e.debitBase || (e.debitOriginal * (e.fxRate || 1.0)) || 0);
-                totalCredit += Number(e.creditBase || (e.creditOriginal * (e.fxRate || 1.0)) || 0);
-            });
+            sides.forEach(sd => { totalDebit += Number(sd.debitBase || 0); totalCredit += Number(sd.creditBase || 0); });
 
             // الكشف لازم يقفل على نفس رقم القايمة: الفرق بين مستحق المورد والحركات المسجلة هنا بيتعرض كرصيد افتتاحي
             const dueEgp = isSup ? supplierDueEgp(supObj) : 0;
-            const opening = isSup ? Math.round((dueEgp - (totalDebit - totalCredit)) * 100) / 100 : 0;
+            const opening = isSup ? Math.round((dueEgp - (totalCredit - totalDebit)) * 100) / 100 : 0;
             let runningBal = opening;
+
+            // العناوين وكروت الإجمالي بتتقلب للمورد عشان الشاشة تطابق المطبوع بالحرف
+            const thD = document.getElementById('ledgerThDebit');
+            const thC = document.getElementById('ledgerThCredit');
+            if (thD) thD.innerText = isSup ? 'مدين (-)' : 'مدين (Debit)';
+            if (thC) thC.innerText = isSup ? 'دائن (+)' : 'دائن (Credit)';
+            const kpiDLbl = document.getElementById('ledgerKpiDebitLabel');
+            const kpiCLbl = document.getElementById('ledgerKpiCreditLabel');
+            if (kpiDLbl) kpiDLbl.innerText = isSup ? 'إجمالي المدفوع (مدين)' : 'إجمالي المسحوبات (مدين)';
+            if (kpiCLbl) kpiCLbl.innerText = isSup ? 'إجمالي التكاليف (دائن)' : 'إجمالي المسدد (دائن)';
+
+            // قايمة نوع القيد: الكلام بيتقلب حسب نوع الطرف، لكن القيمة المتخزنة (debit/credit) زي ما هي
+            const sideSel = document.getElementById('ledDebitCredit');
+            if (sideSel) {
+                const optD = sideSel.querySelector('option[value="debit"]');
+                const optC = sideSel.querySelector('option[value="credit"]');
+                if (isSup) {
+                    if (optD) optD.textContent = 'دائن (+)';
+                    if (optC) optC.textContent = 'مدين (-)';
+                } else {
+                    if (optD) optD.textContent = 'مدين (+)';
+                    if (optC) optC.textContent = 'دائن (-)';
+                }
+                updateLedgerSideHint();
+            }
+
+            // الرصيد الافتتاحي: اللي علينا = دائن، واللي ليّا = مدين
+            const _openDebit = isSup ? (opening < 0 ? Math.abs(opening) : 0) : (opening > 0 ? opening : 0);
+            const _openCredit = isSup ? (opening > 0 ? opening : 0) : (opening < 0 ? Math.abs(opening) : 0);
 
             const openingRow = (isSup && Math.abs(opening) > 0.005) ? `
                         <tr class="bg-slate-50 dark:bg-slate-800/60">
@@ -8849,8 +8922,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <td class="p-3 text-center font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                                 <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">ج.م @ 1</span>
                             </td>
-                            <td class="p-3 font-mono font-bold text-amber-600">${opening > 0 ? (opening.toLocaleString() + ' ج.م') : '—'}</td>
-                            <td class="p-3 font-mono font-bold text-emerald-600">${opening < 0 ? (Math.abs(opening).toLocaleString() + ' ج.م') : '—'}</td>
+                            <td class="p-3 font-mono font-bold text-amber-600">${_openDebit ? (_openDebit.toLocaleString() + ' ج.م') : '—'}</td>
+                            <td class="p-3 font-mono font-bold text-emerald-600">${_openCredit ? (_openCredit.toLocaleString() + ' ج.م') : '—'}</td>
                             <td class="p-3 font-mono font-bold text-slate-900 dark:text-slate-100">${opening.toLocaleString()} ج.م</td>
                             <td class="p-3 text-center font-mono font-black ${opening >= 0 ? 'text-amber-600' : 'text-emerald-600'}">
                                 ${opening.toLocaleString()} ج.م
@@ -8861,9 +8934,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400 font-bold">لا توجد حركات مسجلة في الحساب الجاري لهذا الحساب حتى الآن. يمكنك تسجيل حركة من الشريط أعلاه.</td></tr>`;
             } else {
                 tbody.innerHTML = openingRow + entries.map((e, idx) => {
-                    const dBase = e.debitBase || (e.debitOriginal * (e.fxRate || 1.0)) || 0;
-                    const cBase = e.creditBase || (e.creditOriginal * (e.fxRate || 1.0)) || 0;
-                    runningBal += (dBase - cBase);
+                    const sd = sides[idx];
+                    // للمورد: الدائن بيزوّد اللي علينا والمدين بيقلله — وغير المورد زي ما كان (المدين بيزوّد)
+                    runningBal += isSup ? (Number(sd.creditBase || 0) - Number(sd.debitBase || 0))
+                                        : (Number(sd.debitBase || 0) - Number(sd.creditBase || 0));
+                    const _signed = isSup ? (Number(sd.creditBase || 0) - Number(sd.debitBase || 0))
+                                          : (Number(sd.debitBase || 0) - Number(sd.creditBase || 0));
+                    const _signedTxt = (_signed < 0 ? '-' : '+') + Math.abs(_signed).toLocaleString();
 
                     return `
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
@@ -8876,9 +8953,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <td class="p-3 text-center font-mono text-xs font-bold text-slate-700 dark:text-slate-300">
                                 <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800">${e.cur} @ ${e.fxRate || 1.0}</span>
                             </td>
-                            <td class="p-3 font-mono font-bold text-amber-600">${e.debitOriginal > 0 ? (e.debitOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
-                            <td class="p-3 font-mono font-bold text-emerald-600">${e.creditOriginal > 0 ? (e.creditOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
-                            <td class="p-3 font-mono font-bold text-slate-900 dark:text-slate-100">${(dBase > 0 ? ('+' + dBase.toLocaleString()) : ('-' + cBase.toLocaleString()))} ج.م</td>
+                            <td class="p-3 font-mono font-bold text-amber-600">${sd.debitOriginal > 0 ? (sd.debitOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
+                            <td class="p-3 font-mono font-bold text-emerald-600">${sd.creditOriginal > 0 ? (sd.creditOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
+                            <td class="p-3 font-mono font-bold text-slate-900 dark:text-slate-100">${_signedTxt} ج.م</td>
                             <td class="p-3 text-center font-mono font-black ${runningBal >= 0 ? 'text-amber-600' : 'text-emerald-600'}">
                                 ${runningBal.toLocaleString()} ج.م
                             </td>
@@ -8999,13 +9076,17 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 (party.id && e.partyId === party.id) || (party.name && e.partyName === party.name)
             ).map(e => normalizeLedgerRowSign(e, activeLedgerParty.partyType));
 
+            // نفس دالة الشاشة: أعمدة الكشف من وجهة نظرنا إحنا (تكاليف دائن / مدفوعات مدين)
+            const _sides = entries.map(e => ledgerRowSides(e, activeLedgerParty.partyType));
             let _totD = 0, _totC = 0;
-            entries.forEach(e => { _totD += Number(e.debitBase || 0); _totC += Number(e.creditBase || 0); });
+            _sides.forEach(sd => { _totD += Number(sd.debitBase || 0); _totC += Number(sd.creditBase || 0); });
             // للمورد: الكشف بيقفل على نفس مستحقه، والفرق بيتعرض رصيد افتتاحي
-            const _openingPrint = _isSupPrint ? Math.round((supplierDueEgp(party) - (_totD - _totC)) * 100) / 100 : 0;
-            const _closing = (_totD - _totC) + _openingPrint;
+            const _openingPrint = _isSupPrint ? Math.round((supplierDueEgp(party) - (_totC - _totD)) * 100) / 100 : 0;
+            const _closing = _isSupPrint ? Math.round((_openingPrint + _totC - _totD) * 100) / 100 : (_totD - _totC);
 
             // من وجهة نظرنا: رصيد المورد اللي علينا = دائن، واللي علينا دفعه بيقل بالمدين
+            // سطر الإجمالي بيجمع الرصيد الافتتاحي مع الحركات، فبيطابق الرصيد الختامي بدل ما يبان كإنه صفر
+            const _hasOpenPrint = _isSupPrint && Math.abs(_openingPrint) > 0.005;
             const _openD = _isSupPrint ? (_openingPrint < 0 ? Math.abs(_openingPrint) : null) : (_openingPrint > 0 ? _openingPrint : null);
             const _openC = _isSupPrint ? (_openingPrint > 0 ? _openingPrint : null) : (_openingPrint < 0 ? Math.abs(_openingPrint) : null);
             const _openingHtml = (Math.abs(_openingPrint) > 0.005) ? `
@@ -9018,17 +9099,20 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <td style="padding: 8px; color: #059669; text-align: right;">${_openC ? (_openC.toLocaleString() + ' ج.م') : '—'}</td>
                     <td style="padding: 8px; font-weight: bold; text-align: right;">${_openingPrint.toLocaleString()} ج.م</td>
                 </tr>` : '';
-            let rowsHtml = _openingHtml + entries.map(e => `
+            let rowsHtml = _openingHtml + entries.map((e, idx) => {
+                const sd = _sides[idx];
+                return `
                 <tr style="border-bottom: 1px solid #e2e8f0; font-size: 11px;">
                     <td style="padding: 8px;">${fmtDateDisp(e.date)}</td>
                     <td style="padding: 8px;"><strong>${e.docType}</strong> (#${e.docRef})</td>
                     <td style="padding: 8px;">${e.notes || '—'}</td>
                     <td style="padding: 8px; text-align: center;">${e.cur} @ ${e.fxRate || 1.0}</td>
-                    <td style="padding: 8px; color: #d97706; text-align: right;">${(function(){var v=_isSupPrint?Number(e.creditOriginal||0):Number(e.debitOriginal||0);return v>0?(v.toLocaleString()+' '+e.cur):'—';})()}</td>
-                    <td style="padding: 8px; color: #059669; text-align: right;">${(function(){var v=_isSupPrint?Number(e.debitOriginal||0):Number(e.creditOriginal||0);return v>0?(v.toLocaleString()+' '+e.cur):'—';})()}</td>
-                    <td style="padding: 8px; font-weight: bold; text-align: right;"><bdi dir="ltr">${fmtSignedPrint((e.debitBase || 0) - (e.creditBase || 0))}</bdi> ج.م</td>
+                    <td style="padding: 8px; color: #d97706; text-align: right;">${sd.debitOriginal > 0 ? (sd.debitOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
+                    <td style="padding: 8px; color: #059669; text-align: right;">${sd.creditOriginal > 0 ? (sd.creditOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
+                    <td style="padding: 8px; font-weight: bold; text-align: right;"><bdi dir="ltr">${fmtSignedPrint(_isSupPrint ? (sd.creditBase - sd.debitBase) : (sd.debitBase - sd.creditBase))}</bdi> ج.م</td>
                 </tr>
-            `).join('');
+            `;
+            }).join('');
 
             const _cpName = (state.companyProfile && state.companyProfile.name) || 'اسم الشركة';
             const _cpBrand = (state.companyProfile && state.companyProfile.brand) || 'اسم الشركة';
@@ -9073,9 +9157,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </tbody>
                         <tfoot>
                             <tr style="background:#f1f5f9; font-size:12px; font-weight:bold;">
-                                <td colspan="4" style="padding:8px; text-align:left;">الإجمالي (${entries.length} حركة)</td>
-                                <td style="padding:8px; text-align:right; color:#d97706;">${Math.round(_isSupPrint ? _totC : _totD).toLocaleString()} ج.م</td>
-                                <td style="padding:8px; text-align:right; color:#059669;">${Math.round(_isSupPrint ? _totD : _totC).toLocaleString()} ج.م</td>
+                                <td colspan="4" style="padding:8px; text-align:left;">${_hasOpenPrint ? ('الإجمالي شامل الرصيد الافتتاحي' + (entries.length ? ' (' + entries.length + ' حركة)' : '')) : ('الإجمالي' + (entries.length ? ' (' + entries.length + ' حركة)' : ''))}</td>
+                                <td style="padding:8px; text-align:right; color:#d97706;">${Math.round(_totD + (_hasOpenPrint ? (_openD || 0) : 0)).toLocaleString()} ج.م</td>
+                                <td style="padding:8px; text-align:right; color:#059669;">${Math.round(_totC + (_hasOpenPrint ? (_openC || 0) : 0)).toLocaleString()} ج.م</td>
                                 <td style="padding:8px; text-align:right;"><bdi dir="ltr">${fmtSignedPrint(_closing)}</bdi> ج.م</td>
                             </tr>
                             <tr style="font-size:12px; font-weight:bold;">
@@ -9772,7 +9856,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     + '<td style="text-align:right">' + supplierTypeLabel(s.type) + '</td>'
                     + '<td style="text-align:center;font-weight:800">' + amt + '</td>'
                     + '<td style="text-align:center">' + label + '</td>'
-                    + '<td style="text-align:center">' + (supNum(s.total) > 0 ? (supNum(s.total).toLocaleString() + ' ' + (s.cur || 'ج.م')) : '—') + '</td></tr>';
+                    + '<td style="text-align:center">' + (supNum(s.total).toLocaleString() + ' ' + (s.cur || 'ج.م')) + '</td></tr>';
             }).join('');
             const totalRow = '<tr><td colspan="3" style="text-align:right;font-weight:900;background:#f1f5f9">الإجمالي</td>'
                 + '<td colspan="3" style="text-align:center;font-weight:900;background:#f1f5f9">'
@@ -9825,7 +9909,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </td>
                     <td class="p-3.5 text-slate-600">${supplierTypeLabel(s.type)}</td>
                     <td class="p-3.5 font-bold text-slate-800">${s.cur}</td>
-                    <td class="p-3.5 font-semibold text-slate-800">${supNum(s.total) > 0 ? (supNum(s.total).toLocaleString() + ' ' + (s.cur || '')) : '<span class="text-slate-400">—</span>'}</td>
+                    <td class="p-3.5 font-semibold text-slate-800">${supNum(s.total).toLocaleString() + ' ' + (s.cur || '')}</td>
                     <td class="p-3.5">${supplierBalanceBadge(s.due, s.cur)}</td>
                     <td class="p-3.5 text-center flex items-center justify-center gap-1.5 flex-wrap">
                         <button onclick="openCurrentAccountLedger('SUPPLIER', '${s.name.replace(/'/g, "\\'")}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer flex items-center gap-1" title="كشف الحساب الجاري المالي للمورد">
