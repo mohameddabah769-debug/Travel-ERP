@@ -9005,14 +9005,17 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const _openingPrint = _isSupPrint ? Math.round((supplierDueEgp(party) - (_totD - _totC)) * 100) / 100 : 0;
             const _closing = (_totD - _totC) + _openingPrint;
 
+            // من وجهة نظرنا: رصيد المورد اللي علينا = دائن، واللي علينا دفعه بيقل بالمدين
+            const _openD = _isSupPrint ? (_openingPrint < 0 ? Math.abs(_openingPrint) : null) : (_openingPrint > 0 ? _openingPrint : null);
+            const _openC = _isSupPrint ? (_openingPrint > 0 ? _openingPrint : null) : (_openingPrint < 0 ? Math.abs(_openingPrint) : null);
             const _openingHtml = (Math.abs(_openingPrint) > 0.005) ? `
                 <tr style="border-bottom: 1px solid #e2e8f0; font-size: 11px; background:#f8fafc;">
                     <td style="padding: 8px;">—</td>
                     <td style="padding: 8px;"><strong>رصيد افتتاحي</strong></td>
                     <td style="padding: 8px;">تكاليف حجوزات وسدادات قديمة مش مسجلة في الكشف</td>
                     <td style="padding: 8px; text-align: center;">ج.م @ 1</td>
-                    <td style="padding: 8px; color: #d97706; text-align: right;">${_openingPrint > 0 ? (_openingPrint.toLocaleString() + ' ج.م') : '—'}</td>
-                    <td style="padding: 8px; color: #059669; text-align: right;">${_openingPrint < 0 ? (Math.abs(_openingPrint).toLocaleString() + ' ج.م') : '—'}</td>
+                    <td style="padding: 8px; color: #d97706; text-align: right;">${_openD ? (_openD.toLocaleString() + ' ج.م') : '—'}</td>
+                    <td style="padding: 8px; color: #059669; text-align: right;">${_openC ? (_openC.toLocaleString() + ' ج.م') : '—'}</td>
                     <td style="padding: 8px; font-weight: bold; text-align: right;">${_openingPrint.toLocaleString()} ج.م</td>
                 </tr>` : '';
             let rowsHtml = _openingHtml + entries.map(e => `
@@ -9021,8 +9024,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <td style="padding: 8px;"><strong>${e.docType}</strong> (#${e.docRef})</td>
                     <td style="padding: 8px;">${e.notes || '—'}</td>
                     <td style="padding: 8px; text-align: center;">${e.cur} @ ${e.fxRate || 1.0}</td>
-                    <td style="padding: 8px; color: #d97706; text-align: right;">${e.debitOriginal > 0 ? (e.debitOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
-                    <td style="padding: 8px; color: #059669; text-align: right;">${e.creditOriginal > 0 ? (e.creditOriginal.toLocaleString() + ' ' + e.cur) : '—'}</td>
+                    <td style="padding: 8px; color: #d97706; text-align: right;">${(function(){var v=_isSupPrint?Number(e.creditOriginal||0):Number(e.debitOriginal||0);return v>0?(v.toLocaleString()+' '+e.cur):'—';})()}</td>
+                    <td style="padding: 8px; color: #059669; text-align: right;">${(function(){var v=_isSupPrint?Number(e.debitOriginal||0):Number(e.creditOriginal||0);return v>0?(v.toLocaleString()+' '+e.cur):'—';})()}</td>
                     <td style="padding: 8px; font-weight: bold; text-align: right;"><bdi dir="ltr">${fmtSignedPrint((e.debitBase || 0) - (e.creditBase || 0))}</bdi> ج.م</td>
                 </tr>
             `).join('');
@@ -9034,9 +9037,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <head>
                     <title>كشف حساب جاري - ${_cpBrand}</title>
                     <style>
-                        body { font-family: sans-serif; padding: 20px; color: #1e293b; }
-                        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-                        th { background: #0f172a; color: white; padding: 10px; font-size: 12px; }
+                        @page { size: A4; margin: 8mm; }
+                        body { font-family: sans-serif; padding: 0; margin: 0; color: #1e293b; }
+                        table { width: 100%; border-collapse: collapse; margin-top: 15px; table-layout: auto; }
+                        th { background: #0f172a; color: white; padding: 6px 4px; font-size: 11px; white-space: nowrap; }
                         .header-box { border-bottom: 2px solid #b45309; padding-bottom: 15px; margin-bottom: 15px; display: flex; justify-content: space-between; }
                     </style>
                 </head>
@@ -9059,8 +9063,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 <th>المستند</th>
                                 <th>البيان</th>
                                 <th>العملة / الصرف</th>
-                                <th>مدين (+)</th>
-                                <th>دائن (-)</th>
+                                <th>${_isSupPrint ? 'مدين (-)' : 'مدين (+)'}</th>
+                                <th>${_isSupPrint ? 'دائن (+)' : 'دائن (-)'}</th>
                                 <th>المعادل (EGP)</th>
                             </tr>
                         </thead>
@@ -9070,8 +9074,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <tfoot>
                             <tr style="background:#f1f5f9; font-size:12px; font-weight:bold;">
                                 <td colspan="4" style="padding:8px; text-align:left;">الإجمالي (${entries.length} حركة)</td>
-                                <td style="padding:8px; text-align:right; color:#d97706;">${Math.round(_totD).toLocaleString()} ج.م</td>
-                                <td style="padding:8px; text-align:right; color:#059669;">${Math.round(_totC).toLocaleString()} ج.م</td>
+                                <td style="padding:8px; text-align:right; color:#d97706;">${Math.round(_isSupPrint ? _totC : _totD).toLocaleString()} ج.م</td>
+                                <td style="padding:8px; text-align:right; color:#059669;">${Math.round(_isSupPrint ? _totD : _totC).toLocaleString()} ج.م</td>
                                 <td style="padding:8px; text-align:right;"><bdi dir="ltr">${fmtSignedPrint(_closing)}</bdi> ج.م</td>
                             </tr>
                             <tr style="font-size:12px; font-weight:bold;">
