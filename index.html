@@ -1698,11 +1698,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <!-- ملخّص سريع: اللي عليّا، اللي ليّا، والصافي اللي هيتدفع -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3">
                         <div class="rounded-2xl border border-red-200 bg-red-50 p-4 dark:bg-red-950/30 dark:border-red-800">
-                            <div class="text-[11px] font-black text-red-700 dark:text-red-300">إجمالي اللي عليك للموردين</div>
+                            <div class="text-[11px] font-black text-red-700 dark:text-red-300">إجمالي الدائن للموردين</div>
                             <div id="supKpiOwed" class="text-xl font-black text-red-700 dark:text-red-300 mt-1 font-mono">—</div>
                         </div>
                         <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:bg-emerald-950/30 dark:border-emerald-800">
-                            <div class="text-[11px] font-black text-emerald-700 dark:text-emerald-300">إجمالي اللي ليك عندهم</div>
+                            <div class="text-[11px] font-black text-emerald-700 dark:text-emerald-300">إجمالي المدين عندهم</div>
                             <div id="supKpiMine" class="text-xl font-black text-emerald-700 dark:text-emerald-300 mt-1 font-mono">—</div>
                         </div>
                         <div class="rounded-2xl border border-slate-300 bg-slate-50 p-4 dark:bg-slate-800/60 dark:border-slate-700">
@@ -1711,7 +1711,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </div>
                     </div>
                     <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
-                        عليك له = فلوس هتدفعها للمورد. ليك عنده = رصيد ليك عنده. متصفّي = مفيش بينكم حاجة.
+                        دائن = فلوس هتدفعها للمورد. مدين = فلوس ليك عنده. متصفّي = مفيش بينكم حاجة.
                         <span class="text-slate-400 font-semibold">الأرقام بالجنيه المصري على أسعار الصرف المسجّلة في النظام.</span>
                     </p>
 
@@ -3142,7 +3142,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المستحق له</label>
                         <input type="number" id="msDue" required placeholder="12000" oninput="updateSupplierDueHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
-                        <div id="msDueHint" class="text-[11px] font-bold mt-1 text-slate-500">عليك له / ليك عنده</div>
+                        <div id="msDueHint" class="text-[11px] font-bold mt-1 text-slate-500">دائن / مدين</div>
                     </div>
                 </div>
                 <div class="pt-2">
@@ -6855,22 +6855,22 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             normalizeSuppliers();
             return (state.suppliers || []).find(x => String(x.name || '').trim() === nm) || null;
         }
-        // رصيد المورد بالكلام بدل رقم بإشارة: موجب = إحنا مدينين له (عليك له)، سالب = هو مدين لنا (ليك عنده)
+        // رصيد المورد بالكلام بدل رقم بإشارة: موجب = إحنا مدينين له (دائن)، سالب = هو مدين لنا (مدين)
         function supplierBalanceSide(due) {
             const v = Math.round(Number(due || 0) * 100) / 100;
             if (!v) return { side: 'zero', label: 'متصفّي', amount: 0 };
             return v > 0
-                ? { side: 'payable', label: 'عليك له', amount: v }
-                : { side: 'receivable', label: 'ليك عنده', amount: Math.abs(v) };
+                ? { side: 'payable', label: 'دائن', amount: v }
+                : { side: 'receivable', label: 'مدين', amount: Math.abs(v) };
         }
         function supplierBalanceBadge(due, cur) {
             const b = supplierBalanceSide(due);
             const amt = b.amount ? ('<span class="font-mono">' + b.amount.toLocaleString() + ' ' + String(cur || 'ج.م') + '</span>') : '';
             if (b.side === 'payable') {
-                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-red-600 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800"><span>عليك له</span>' + amt + '</span>';
+                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-red-600 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800"><span>دائن</span>' + amt + '</span>';
             }
             if (b.side === 'receivable') {
-                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"><span>ليك عنده</span>' + amt + '</span>';
+                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"><span>مدين</span>' + amt + '</span>';
             }
             return '<span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">متصفّي</span>';
         }
@@ -6895,10 +6895,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const cur = ((document.getElementById('msCur') || {}).value) || 'ج.م';
             if (b.side === 'payable') {
                 el.className = 'text-[11px] font-black mt-1 text-red-600';
-                el.innerText = 'عليك له ' + b.amount.toLocaleString() + ' ' + cur;
+                el.innerText = 'دائن ' + b.amount.toLocaleString() + ' ' + cur;
             } else if (b.side === 'receivable') {
                 el.className = 'text-[11px] font-black mt-1 text-emerald-700';
-                el.innerText = 'ليك عنده ' + b.amount.toLocaleString() + ' ' + cur;
+                el.innerText = 'مدين ' + b.amount.toLocaleString() + ' ' + cur;
             } else {
                 el.className = 'text-[11px] font-bold mt-1 text-slate-500';
                 el.innerText = 'متصفّي — مفيش مستحقات';
@@ -8895,7 +8895,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const bEl = document.getElementById('ledgerRunningBalance');
             if (bEl) {
                 if (isSup && supObj) {
-                    // رصيد المورد بيتقري بالكلام وبنفس رقم القايمة: عليك له / ليك عنده
+                    // رصيد المورد بيتقري بالكلام وبنفس رقم القايمة: دائن / مدين
                     bEl.innerHTML = supplierBalanceBadge(supNum(supObj.due), supObj.cur || 'ج.م');
                     bEl.className = 'text-base';
                 } else {
@@ -9075,7 +9075,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 <td style="padding:8px; text-align:right;"><bdi dir="ltr">${fmtSignedPrint(_closing)}</bdi> ج.م</td>
                             </tr>
                             <tr style="font-size:12px; font-weight:bold;">
-                                <td colspan="6" style="padding:8px; text-align:left;">${(activeLedgerParty && activeLedgerParty.partyType === 'SUPPLIER') ? ('الرصيد الختامي — ' + (Math.round(_closing) > 0 ? 'عليك له' : (Math.round(_closing) < 0 ? 'ليك عنده' : 'متصفّي'))) : ('الرصيد الختامي المستحق ' + (_closing >= 0 ? 'على الطرف' : 'للطرف'))}:</td>
+                                <td colspan="6" style="padding:8px; text-align:left;">${(activeLedgerParty && activeLedgerParty.partyType === 'SUPPLIER') ? ('الرصيد الختامي — ' + (Math.round(_closing) > 0 ? 'دائن' : (Math.round(_closing) < 0 ? 'مدين' : 'متصفّي'))) : ('الرصيد الختامي المستحق ' + (_closing >= 0 ? 'على الطرف' : 'للطرف'))}:</td>
                                 <td style="padding:8px; text-align:right;">${Math.abs(Math.round(_closing)).toLocaleString()} ج.م</td>
                             </tr>
                         </tfoot>
@@ -9761,7 +9761,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const head = owedOnly ? 'قايمة الموردين — اللي عليّا بس' : 'قايمة الموردين وأرصدتهم';
             const rows = list.map((s, i) => {
                 const b = supplierBalanceSide(s.due);
-                const label = b.side === 'payable' ? 'عليك له' : (b.side === 'receivable' ? 'ليك عنده' : 'متصفّي');
+                const label = b.side === 'payable' ? 'دائن' : (b.side === 'receivable' ? 'مدين' : 'متصفّي');
                 const amt = b.amount ? (b.amount.toLocaleString() + ' ' + (s.cur || 'ج.م')) : '—';
                 return '<tr><td style="text-align:center">' + (i + 1) + '</td>'
                     + '<td style="text-align:right;font-weight:700">' + String(s.name || '') + '</td>'
@@ -9809,7 +9809,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             try { renderSupplierSummary(); } catch (e) {}
 
             if (list.length === 0) {
-                sBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">${isEn ? '🔍 No suppliers found matching your search' : (supplierOwedOnly ? '✅ مفيش أي مورد عليك له فلوس — كله متصفّي' : '🔍 لم يتم العثور على شركات طيران أو موردين مطابقين للبحث')}</td></tr>`;
+                sBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">${isEn ? '🔍 No suppliers found matching your search' : (supplierOwedOnly ? '✅ مفيش أي مورد دائن — كله متصفّي' : '🔍 لم يتم العثور على شركات طيران أو موردين مطابقين للبحث')}</td></tr>`;
                 return;
             }
 
@@ -10726,7 +10726,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <td class="p-3.5 font-bold text-emerald-600 dark:text-emerald-400">${supNum(sup.paid).toLocaleString()} ${sCur}</td>
                         <td class="p-3.5">
                             <span class="inline-block bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 font-black px-3 py-1 rounded-xl text-sm border border-amber-300 dark:border-amber-800">
-                                عليك له ${sDue.toLocaleString()} ${sCur}
+                                دائن ${sDue.toLocaleString()} ${sCur}
                             </span>
                         </td>
                         <td class="p-3.5 text-center">
