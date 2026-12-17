@@ -9660,6 +9660,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <span class="text-xs font-bold text-slate-600 dark:text-slate-300">المبلغ اللي هيرجع للعميل</span>
                         <input id="refundCustomerAmt" type="number" step="0.01" min="0" oninput="updateRefundLoss()" class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 dark:text-white">
                     </label>
+                    <label id="refundAccountWrap" class="block" style="display:none">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300">الخزينة / الحساب اللي هيطلع منه سند الصرف</span>
+                        <select id="refundAccountSel" onchange="updateRefundLoss()" class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 dark:text-white">
+                            <option value="">— اختار الخزينة أو الحساب —</option>
+                        </select>
+                        <span id="refundAccountHint" class="text-[11px] font-bold text-slate-500"></span>
+                    </label>
                     <div id="refundLossLine" class="text-xs font-black text-rose-600"></div>
                     <div class="flex gap-2 justify-end pt-1">
                         <button type="button" onclick="closeRefundModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm cursor-pointer">إلغاء</button>
@@ -9671,6 +9678,16 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         function openRefundModal(id) {
             const t = (state.ticketInventory || []).find(x => String(x.id) === String(id));
             if (!t) return;
+            // نفس آلية صلاحيات النظام: الاسترداد بيسجل سند صرف كاش، فمحتاج صلاحية السندات
+            const myPerms = staffPermsForRole(myProfile ? myProfile.role : 'admin');
+            if (myPerms.voucher === 'none') {
+                alert('الاسترداد مش مسموح لدورك — محتاج صلاحية السندات المالية. صاحب الحساب يحددها من شاشة صلاحيات فريق العمل.');
+                return;
+            }
+            if (String(t.status || '') === 'Refunded') {
+                alert('التذكرة (' + (t.ticketNumber || '') + ') مستردة بالفعل — مينفعش يتسجل لها استرداد تاني.');
+                return;
+            }
             ensureRefundModal();
             activeRefundTicketId = id;
             const sold = t.status === 'Issued_Sold';
@@ -9681,6 +9698,22 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             document.getElementById('refundSupplierAmt').value = Number(t.netCost || 0);
             document.getElementById('refundCustomerAmt').value = sold ? Number(t.sellPrice || 0) : 0;
             document.getElementById('refundCustomerWrap').style.display = sold ? '' : 'none';
+            // استرداد كاش: اللي بيعمل الاسترداد هو اللي بيحدد الخزينة اللي السند هيطلع منها
+            const pnrRef = 'TKT-' + (t.pnr || '');
+            const hasSaleRow = (state.currentAccountLedger || []).some(r =>
+                String(r.docRef || '') === pnrRef && String(r.docType || '').indexOf('فاتورة مبيعات تذاكر') > -1);
+            const cashNeeded = sold && !hasSaleRow;
+            const accWrap = document.getElementById('refundAccountWrap');
+            const accSel = document.getElementById('refundAccountSel');
+            if (accWrap) accWrap.style.display = cashNeeded ? '' : 'none';
+            if (accSel) {
+                const accs = (state.cashDrawers || []).concat(state.bankAccounts || []);
+                accSel.innerHTML = '<option value="">— اختار الخزينة أو الحساب —</option>' + accs.map(a =>
+                    '<option value="' + String(a.name).replace(/"/g, '&quot;') + '">' + a.name + ' — ' + (a.cur || 'ج.م') + ' (' + Number(a.bal || 0).toLocaleString() + ')</option>').join('');
+                accSel.value = '';
+            }
+            const accHint = document.getElementById('refundAccountHint');
+            if (accHint) accHint.textContent = cashNeeded ? 'سند صرف هيطلع من الخزينة اللي تختارها هنا.' : '';
             updateRefundLoss();
             document.getElementById('refundModal').classList.remove('hidden');
         }
@@ -9700,6 +9733,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         function handleConfirmRefund() {
             const t = (state.ticketInventory || []).find(x => String(x.id) === String(activeRefundTicketId));
             if (!t) return;
+            const myPerms = staffPermsForRole(myProfile ? myProfile.role : 'admin');
+            if (myPerms.voucher === 'none') { alert('الاسترداد مش مسموح لدورك — محتاج صلاحية السندات المالية.'); return; }
+            if (String(t.status || '') === 'Refunded') { alert('التذكرة مستردة بالفعل — مينفعش يتسجل لها استرداد تاني.'); return; }
             const sold = t.status === 'Issued_Sold';
             let supAmt = Math.round((Number(document.getElementById('refundSupplierAmt').value) || 0) * 100) / 100;
             let cusAmt = Math.round((Number(document.getElementById('refundCustomerAmt').value) || 0) * 100) / 100;
@@ -9708,9 +9744,58 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!(supAmt > 0) && !(cusAmt > 0)) { alert('اكتب مبلغ استرداد واحد على الأقل.'); return; }
             const cur = t.cur || 'ج.م';
             const rate = fxRateOf(cur) || 1;
-            if (!confirm('تأكيد استرداد التذكرة (' + t.ticketNumber + ')؟\nمن المورد: ' + supAmt.toLocaleString() + '\nللعميل: ' + cusAmt.toLocaleString())) return;
+            const pnrRef = 'TKT-' + (t.pnr || '');
 
-            // 1) المورد: رصيده بيقل بمبلغ الاسترداد (نفس شكل chargeSupplierForBooking)
+            // البيع الآجل سايب سطر في كشف العميل، والبيع الكاش لأ — فالكاش بيرجع من الخزينة بسند صرف
+            const sale = sold ? (state.currentAccountLedger || []).filter(r =>
+                String(r.docRef || '') === pnrRef && String(r.docType || '').indexOf('فاتورة مبيعات تذاكر') > -1)[0] : null;
+            const cashMode = !!(sold && cusAmt > 0 && !sale);
+            let drawer = '', amountInDrawer = 0;
+            if (cashMode) {
+                const accSelEl = document.getElementById('refundAccountSel');
+                drawer = accSelEl ? String(accSelEl.value || '') : '';
+                if (!drawer) { alert('اختار الخزينة أو الحساب اللي هيطلع منه سند الصرف الأول. مفيش حاجة اتسجلت.'); return; }
+                const accExists = (state.cashDrawers || []).concat(state.bankAccounts || []).some(a => String(a.name) === drawer);
+                if (!accExists) { alert('الحساب (' + drawer + ') مش موجود في الخزائن أو البنوك. مفيش حاجة اتسجلت.'); return; }
+                const drawerCur = accountCurrency(drawer) || 'ج.م';
+                amountInDrawer = Math.round(((cur === drawerCur) ? cusAmt : (cusAmt * rate) / (fxRateOf(drawerCur) || 1)) * 100) / 100;
+                if (!(amountInDrawer > 0)) { alert('تعذر تحويل مبلغ الاسترداد لعملة الخزينة (' + drawerCur + '). مفيش حاجة اتسجلت.'); return; }
+            }
+
+            if (cashMode && myPerms.voucher !== 'full') {
+                alert('سند الصرف مش مسموح لدورك — الاسترداد الكاش بيسجل سند صرف. صاحب الحساب يقدر يسمح بيه من شاشة الصلاحيات.');
+                return;
+            }
+            if (!confirm('تأكيد استرداد التذكرة (' + t.ticketNumber + ')؟'
+                + '\nمن المورد: ' + supAmt.toLocaleString() + ' ' + cur
+                + (cusAmt > 0 ? '\nهيرجع للعميل: ' + cusAmt.toLocaleString() + ' ' + cur : '')
+                + (cashMode ? '\nسند صرف من: ' + drawer + ' بمبلغ ' + amountInDrawer.toLocaleString() + ' ' + (accountCurrency(drawer) || 'ج.م') : ''))) return;
+
+            // 1) كاش: سند صرف من نفس الخزينة — الأول، ولو الرصيد مش كافي بنوقف قبل أي حركة تانية
+            let cashVoucher = null;
+            if (cashMode) {
+                const res = applyExpenseBalanceDelta(drawer, -amountInDrawer);
+                if (!res.ok) {
+                    if (res.reason === 'insufficient') {
+                        alert('الرصيد المتاح في (' + drawer + ') ' + Number(res.available || 0).toLocaleString() + ' ' + (res.currency || '') + ' — المبلغ أكبر من الرصيد. الاسترداد مااتسجلش.');
+                    } else {
+                        alert('الخزينة (' + drawer + ') مش موجودة. الاسترداد مااتسجلش.');
+                    }
+                    return;
+                }
+                cashVoucher = recordVoucher({
+                    type: 'payment',
+                    party: t.passenger || 'عميل',
+                    amount: amountInDrawer,
+                    currency: accountCurrency(drawer) || 'ج.م',
+                    account: drawer,
+                    auto: true,
+                    notes: 'استرداد تذكرة ' + (t.ticketNumber || '') + ' (PNR ' + (t.pnr || '') + ') — كاش'
+                });
+                if (typeof renderVouchersTable === 'function') renderVouchersTable();
+            }
+
+            // 2) المورد: رصيده بيقل بمبلغ الاسترداد (نفس شكل chargeSupplierForBooking)
             if (supAmt > 0) {
                 try {
                     const supObj = supplierForBooking(t.supplier || t.airline || '');
@@ -9720,40 +9805,37 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 } catch (e) { console.warn('supplier refund:', e && e.message); }
             }
 
-            // 2) العميل: دائن في نفس دفتر الحساب اللي فاتورة البيع سجلت فيه
-            let custLedgerDone = false, noCustBook = false;
-            if (sold && cusAmt > 0) {
-                const pnrRef = 'TKT-' + (t.pnr || '');
-                const sale = (state.currentAccountLedger || []).filter(r =>
-                    String(r.docRef || '') === pnrRef && String(r.docType || '').indexOf('فاتورة مبيعات تذاكر') > -1)[0];
-                if (sale && sale.partyType) {
-                    let rec = null;
-                    if (sale.partyType === 'COMPANY') rec = (state.companies || []).find(c => String(c.id) === String(sale.partyId));
-                    else if (sale.partyType === 'RETAIL') rec = (state.retailCustomers || []).find(c => String(c.id) === String(sale.partyId));
-                    if (rec) {
-                        rec.due = Math.round((Number(rec.due || 0) - (cusAmt * rate)) * 100) / 100;
-                        persistLocalKey(sale.partyType === 'COMPANY' ? 'alharamain_companies' : 'alharamain_retail_customers',
-                            sale.partyType === 'COMPANY' ? state.companies : state.retailCustomers);
-                    }
-                    pushLedgerRow({
-                        partyType: sale.partyType, partyId: sale.partyId, partyName: sale.partyName || t.passenger || '',
-                        docType: 'استرداد تذكرة', docRef: pnrRef, cur: cur, fxRate: rate,
-                        debitOriginal: 0, creditOriginal: cusAmt, debitBase: 0, creditBase: cusAmt * rate,
-                        notes: 'استرداد تذكرة ' + (t.ticketNumber || '') + ' — ' + (t.routing || '')
-                    });
-                    persistLocalKey('alharamain_account_ledger', state.currentAccountLedger);
-                    custLedgerDone = true;
-                } else {
-                    noCustBook = true;
+            // 3) العميل الآجل: دائن في نفس دفتر الحساب اللي فاتورة البيع سجلت فيه
+            let custLedgerDone = false;
+            if (sold && cusAmt > 0 && sale && sale.partyType) {
+                let rec = null;
+                if (sale.partyType === 'COMPANY') rec = (state.companies || []).find(c => String(c.id) === String(sale.partyId));
+                else if (sale.partyType === 'RETAIL') rec = (state.retailCustomers || []).find(c => String(c.id) === String(sale.partyId));
+                if (rec) {
+                    rec.due = Math.round((Number(rec.due || 0) - (cusAmt * rate)) * 100) / 100;
+                    persistLocalKey(sale.partyType === 'COMPANY' ? 'alharamain_companies' : 'alharamain_retail_customers',
+                        sale.partyType === 'COMPANY' ? state.companies : state.retailCustomers);
                 }
+                pushLedgerRow({
+                    partyType: sale.partyType, partyId: sale.partyId, partyName: sale.partyName || t.passenger || '',
+                    docType: 'استرداد تذكرة', docRef: pnrRef, cur: cur, fxRate: rate,
+                    debitOriginal: 0, creditOriginal: cusAmt, debitBase: 0, creditBase: cusAmt * rate,
+                    notes: 'استرداد تذكرة ' + (t.ticketNumber || '') + ' — ' + (t.routing || '')
+                });
+                persistLocalKey('alharamain_account_ledger', state.currentAccountLedger);
+                custLedgerDone = true;
             }
 
-            // 3) التذكرة نفسها: مستردة وخارج المتاح
+            // 4) التذكرة نفسها: مستردة وخارج المتاح
             t.status = 'Refunded';
             t.statusLabel = 'مستردة (Refunded)';
             t.refundSupplier = supAmt;
             t.refundCustomer = cusAmt;
             t.refundLoss = sold ? (Math.round((cusAmt - supAmt) * 100) / 100) : 0;
+            t.refundMethod = cashMode ? 'cash' : (custLedgerDone ? 'credit' : 'none');
+            t.refundVoucherNo = cashVoucher ? cashVoucher.no : '';
+            t.refundVoucherId = cashVoucher ? cashVoucher.id : '';
+            t.refundAccount = cashMode ? drawer : '';
             t.refundAt = cairoStamp();
             t.refundBy = (state.user && state.user.name) || '';
             persistLocalKey('alharamain_ticket_inventory', state.ticketInventory);
@@ -9762,8 +9844,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             saveStateToLocalStorage();
             renderDeskSales();
             alert('✓ تم استرداد التذكرة (' + t.ticketNumber + ').\n' + (t.refundLoss > 0 ? 'خسارة الاسترداد: ' : (t.refundLoss < 0 ? 'مكسب استرداد: ' : 'مفيش فرق استرداد: ')) + Math.abs(t.refundLoss).toLocaleString() + ' ' + cur
-                + (custLedgerDone ? '\nاتسجل للعميل دائن في كشف حسابه.' : '')
-                + (noCustBook ? '\nملاحظة: البيع كان كاش فمفيش حساب جاري للعميل اتسجل عليه — مبلغ العميل محفوظ على التذكرة بس.' : ''));
+                + (cashVoucher ? '\nاتسجل سند صرف ' + cashVoucher.no + ' من (' + drawer + ') بمبلغ ' + amountInDrawer.toLocaleString() + ' ' + (accountCurrency(drawer) || 'ج.م') : '')
+                + (custLedgerDone ? '\nاتسجل للعميل دائن في كشف حسابه.' : ''));
         }
 
         // B2B Companies CRUD
