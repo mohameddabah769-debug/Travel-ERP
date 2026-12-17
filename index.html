@@ -6953,6 +6953,35 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             sup.due = Math.round((supNum(sup.due) - Number(charge.amount)) * 100) / 100;
             return true;
         }
+        // سطر في كشف حساب المورد: الاستلام دائن (بيزوّد اللي علينا)، والاسترداد مدين (بيقلّله)
+        // بنخزّن المبلغ بعملة المورد زي chargeSupplierForBooking، والأساس بالجنيه زي باقي السطور
+        function supplierTicketRow(ticket, kind, amountInTicketCur) {
+            if (!ticket) return null;
+            const sup = supplierForBooking(ticket.supplier || ticket.airline || '');
+            if (!sup) return null;
+            const amtSup = costInSupplierCurrency(Number(amountInTicketCur || 0), ticket.cur || 'ج.م', sup);
+            if (!(amtSup > 0)) return null;
+            const supCur = sup.cur || 'ج.م';
+            const rate = fxRateOf(supCur) || 1;
+            const isCharge = kind === 'charge';
+            pushLedgerRow({
+                partyType: 'SUPPLIER',
+                partyId: sup.id,
+                partyName: sup.name,
+                docType: isCharge ? 'استلام تذكرة' : 'استرداد تذكرة',
+                docRef: 'TKT-' + (ticket.pnr || ''),
+                cur: supCur,
+                fxRate: rate,
+                debitOriginal: isCharge ? amtSup : 0,
+                creditOriginal: isCharge ? 0 : amtSup,
+                debitBase: isCharge ? amtSup * rate : 0,
+                creditBase: isCharge ? 0 : amtSup * rate,
+                notes: (isCharge ? 'استلام تذكرة ' : 'استرداد تذكرة ') + (ticket.ticketNumber || '') + (ticket.routing ? ' — ' + ticket.routing : '')
+            });
+            persistLocalKey('alharamain_account_ledger', state.currentAccountLedger);
+            return amtSup;
+        }
+
         function openManageSupplierModal(idxOrId = null) {
             const form = document.getElementById('manageSupplierForm');
             form.reset();
@@ -9571,7 +9600,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             // استلام التذكرة بيسجل مستحق للمورد بقيمة التكلفة، زي الحجوزات بالظبط
             try {
                 const _supCh = chargeSupplierForBooking(supplier, cur, netCost);
-                if (_supCh) ticketObj.supCharge = _supCh;
+                if (_supCh) {
+                    ticketObj.supCharge = _supCh;
+                    supplierTicketRow(ticketObj, 'charge', netCost);
+                }
             } catch (e) { console.warn('supplier due:', e && e.message); }
             state.ticketInventory.unshift(ticketObj);
 
@@ -9588,7 +9620,21 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (idx < 0) return;
             const t = list[idx];
             if (!confirm(`متأكد إنك عايز تحذف التذكرة (${t.ticketNumber}) من العهدة؟`)) return;
-            try { releaseSupplierCharge(t.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
+            try {
+                releaseSupplierCharge(t.supCharge);
+                if (t.supCharge && Number(t.supCharge.amount || 0) > 0) {
+                    const supObj = supplierForBooking(t.supplier || t.airline || '');
+                    pushLedgerRow({
+                        partyType: 'SUPPLIER', partyId: supObj ? supObj.id : '', partyName: t.supCharge.name,
+                        docType: 'حذف تذكرة من العهدة', docRef: 'TKT-' + (t.pnr || ''),
+                        cur: (supObj && supObj.cur) || 'ج.م', fxRate: fxRateOf((supObj && supObj.cur) || 'ج.م') || 1,
+                        debitOriginal: 0, creditOriginal: Number(t.supCharge.amount || 0),
+                        debitBase: 0, creditBase: Number(t.supCharge.amount || 0) * (fxRateOf((supObj && supObj.cur) || 'ج.م') || 1),
+                        notes: 'حذف التذكرة ' + (t.ticketNumber || '') + ' من العهدة وإلغاء مستحقها'
+                    });
+                    persistLocalKey('alharamain_account_ledger', state.currentAccountLedger);
+                }
+            } catch (e) { console.warn('supplier due:', e && e.message); }
             markDeleted('ticketInventory', t.id);
             list.splice(idx, 1);
             saveStateToLocalStorage();
@@ -9666,8 +9712,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             // 1) المورد: رصيده بيقل بمبلغ الاسترداد (نفس شكل chargeSupplierForBooking)
             if (supAmt > 0) {
-                try { releaseSupplierCharge({ name: String(t.supplier || t.airline || '').trim(), amount: supAmt }); }
-                catch (e) { console.warn('supplier refund:', e && e.message); }
+                try {
+                    const supObj = supplierForBooking(t.supplier || t.airline || '');
+                    const amtSup = supObj ? costInSupplierCurrency(supAmt, cur, supObj) : supAmt;
+                    releaseSupplierCharge({ name: String(t.supplier || t.airline || '').trim(), amount: amtSup });
+                    supplierTicketRow(t, 'refund', supAmt);
+                } catch (e) { console.warn('supplier refund:', e && e.message); }
             }
 
             // 2) العميل: دائن في نفس دفتر الحساب اللي فاتورة البيع سجلت فيه
@@ -9905,6 +9955,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 const cost = Number(b.cost || 0);
                 if (!cost) return;
                 t += costInSupplierCurrency(cost, b.currency || 'ج.م', bSup);
+            });
+            // تذاكر العهدة بقى لها مستحق مسجّل، فبتتعدّ ضمن إجمالي التعامل زي الحجوزات
+            (state.ticketInventory || []).forEach(tk => {
+                if (!tk || !tk.supCharge) return;
+                if (String(tk.supCharge.name || '').trim() !== nm) return;
+                t += Number(tk.supCharge.amount || 0);
             });
             return Math.round(t * 100) / 100;
         }
