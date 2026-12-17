@@ -2030,11 +2030,37 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <i class="fa-solid fa-scale-balanced"></i>
                             <span data-i18n="report_tab_pnl">قائمة الدخل P&L والمصروفات</span>
                         </button>
+                        <button onclick="switchReportTab('refunds')" id="reporttab-btn-refunds" class="reporttab-btn px-4 py-2.5 rounded-xl cursor-pointer flex items-center gap-2 transition">
+                            <i class="fa-solid fa-rotate-left text-rose-500"></i>
+                            <span data-i18n="report_tab_refunds">أرباح وخسائر الاسترداد</span>
+                        </button>
                     </div>
                 </div>
 
                 <!-- Panes Container -->
                 <div id="reportPanesContainer" class="space-y-6">
+
+                    <!-- ============================================== -->
+                    <!-- REFUND GAIN / LOSS PANE (أرباح وخسائر الاسترداد) -->
+                    <!-- ============================================== -->
+                    <div id="reportpane-refunds" class="reportpane hidden space-y-6">
+                        <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-calendar-days text-rose-500"></i>
+                                    الفترة:
+                                </span>
+                                <input type="date" id="refundReportFrom" onchange="renderRefundReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800">
+                                <span class="text-xs font-bold text-slate-500">إلى</span>
+                                <input type="date" id="refundReportTo" onchange="renderRefundReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800">
+                                <button type="button" onclick="setRefundReportRange('month')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black px-3 py-1.5 rounded-xl cursor-pointer">الشهر الحالي</button>
+                                <button type="button" onclick="setRefundReportRange('year')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black px-3 py-1.5 rounded-xl cursor-pointer">السنة</button>
+                                <button type="button" onclick="setRefundReportRange('all')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-black px-3 py-1.5 rounded-xl cursor-pointer">الكل</button>
+                            </div>
+                            <span class="bg-slate-100 text-slate-600 text-[10px] font-black px-2 py-0.5 rounded-full">أرقام من التذاكر المستردة الفعلية فقط</span>
+                        </div>
+                        <div id="refundReportBody" class="space-y-6"></div>
+                    </div>
 
                     <!-- ============================================== -->
                     <!-- 1. DAILY REPORT PANE (التقرير اليومي)           -->
@@ -9667,6 +9693,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </select>
                         <span id="refundAccountHint" class="text-[11px] font-bold text-slate-500"></span>
                     </label>
+                    <label class="block">
+                        <span class="text-xs font-bold text-slate-600 dark:text-slate-300">سبب الاسترداد (اختياري)</span>
+                        <input id="refundReason" type="text" maxlength="120" placeholder="مثال: إلغاء من العميل / تغيير مسار / رفض تأشيرة" class="mt-1 w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 dark:text-white">
+                    </label>
                     <div id="refundLossLine" class="text-xs font-black text-rose-600"></div>
                     <div class="flex gap-2 justify-end pt-1">
                         <button type="button" onclick="closeRefundModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm cursor-pointer">إلغاء</button>
@@ -9714,6 +9744,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }
             const accHint = document.getElementById('refundAccountHint');
             if (accHint) accHint.textContent = cashNeeded ? 'سند صرف هيطلع من الخزينة اللي تختارها هنا.' : '';
+            const reasonEl = document.getElementById('refundReason');
+            if (reasonEl) reasonEl.value = '';
             updateRefundLoss();
             document.getElementById('refundModal').classList.remove('hidden');
         }
@@ -9742,6 +9774,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!sold) cusAmt = 0;
             if (supAmt < 0 || cusAmt < 0) { alert('المبالغ مش ممكن تكون بالسالب.'); return; }
             if (!(supAmt > 0) && !(cusAmt > 0)) { alert('اكتب مبلغ استرداد واحد على الأقل.'); return; }
+            const reasonEl = document.getElementById('refundReason');
+            const refundReason = reasonEl ? String(reasonEl.value || '').trim() : '';
             const cur = t.cur || 'ج.م';
             const rate = fxRateOf(cur) || 1;
             const pnrRef = 'TKT-' + (t.pnr || '');
@@ -9769,7 +9803,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!confirm('تأكيد استرداد التذكرة (' + t.ticketNumber + ')؟'
                 + '\nمن المورد: ' + supAmt.toLocaleString() + ' ' + cur
                 + (cusAmt > 0 ? '\nهيرجع للعميل: ' + cusAmt.toLocaleString() + ' ' + cur : '')
-                + (cashMode ? '\nسند صرف من: ' + drawer + ' بمبلغ ' + amountInDrawer.toLocaleString() + ' ' + (accountCurrency(drawer) || 'ج.م') : ''))) return;
+                + (cashMode ? '\nسند صرف من: ' + drawer + ' بمبلغ ' + amountInDrawer.toLocaleString() + ' ' + (accountCurrency(drawer) || 'ج.م') : '')
+                + (refundReason ? '\nسبب الاسترداد: ' + refundReason : ''))) return;
 
             // 1) كاش: سند صرف من نفس الخزينة — الأول، ولو الرصيد مش كافي بنوقف قبل أي حركة تانية
             let cashVoucher = null;
@@ -9790,7 +9825,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     currency: accountCurrency(drawer) || 'ج.م',
                     account: drawer,
                     auto: true,
-                    notes: 'استرداد تذكرة ' + (t.ticketNumber || '') + ' (PNR ' + (t.pnr || '') + ') — كاش'
+                    notes: 'استرداد تذكرة ' + (t.ticketNumber || '') + ' (PNR ' + (t.pnr || '') + ') — كاش' + (refundReason ? ' — سبب: ' + refundReason : '')
                 });
                 if (typeof renderVouchersTable === 'function') renderVouchersTable();
             }
@@ -9820,7 +9855,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     partyType: sale.partyType, partyId: sale.partyId, partyName: sale.partyName || t.passenger || '',
                     docType: 'استرداد تذكرة', docRef: pnrRef, cur: cur, fxRate: rate,
                     debitOriginal: 0, creditOriginal: cusAmt, debitBase: 0, creditBase: cusAmt * rate,
-                    notes: 'استرداد تذكرة ' + (t.ticketNumber || '') + ' — ' + (t.routing || '')
+                    notes: 'استرداد تذكرة ' + (t.ticketNumber || '') + ' — ' + (t.routing || '') + (refundReason ? ' — سبب: ' + refundReason : '')
                 });
                 persistLocalKey('alharamain_account_ledger', state.currentAccountLedger);
                 custLedgerDone = true;
@@ -9836,6 +9871,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             t.refundVoucherNo = cashVoucher ? cashVoucher.no : '';
             t.refundVoucherId = cashVoucher ? cashVoucher.id : '';
             t.refundAccount = cashMode ? drawer : '';
+            t.refundReason = refundReason;
             t.refundAt = cairoStamp();
             t.refundBy = (state.user && state.user.name) || '';
             persistLocalKey('alharamain_ticket_inventory', state.ticketInventory);
@@ -11167,6 +11203,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             else if (tabName === 'yearly') renderYearlyReport();
             else if (tabName === 'peaks') renderPeaksReport();
             else if (tabName === 'pnl' && typeof renderPnlReport === 'function') renderPnlReport();
+            else if (tabName === 'refunds' && typeof renderRefundReport === 'function') renderRefundReport();
             try { if (typeof applyEnUiTextAll === 'function') applyEnUiTextAll(); } catch (e) {}
         }
 
@@ -11503,6 +11540,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             try { renderMonthlyReport(); } catch (e) { console.error(e); }
             try { renderYearlyReport(); } catch (e) { console.error(e); }
             try { renderPeaksReport(); } catch (e) { console.error(e); }
+            try { if (typeof renderRefundReport === 'function') renderRefundReport(); } catch (e) { console.error(e); }
             try { if (typeof applyEnUiTextAll === 'function') applyEnUiTextAll(); } catch (e) {}
         }
 
@@ -12693,6 +12731,100 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // ====================================================
         // 📊 DYNAMIC P&L REPORT ENGINE (REPORTS INTEGRATION)
         // ====================================================
+        // ===== تقرير أرباح وخسائر الاسترداد =====
+        function setRefundReportRange(mode) {
+            const fromEl = document.getElementById('refundReportFrom');
+            const toEl = document.getElementById('refundReportTo');
+            if (!fromEl || !toEl) return;
+            const today = cairoToday();
+            const y = today.slice(0, 4), m = today.slice(5, 7);
+            if (mode === 'month') { fromEl.value = y + '-' + m + '-01'; toEl.value = today; }
+            else if (mode === 'year') { fromEl.value = y + '-01-01'; toEl.value = today; }
+            else { fromEl.value = ''; toEl.value = ''; }
+            renderRefundReport();
+        }
+        function refundRowDate(t) {
+            const m = String((t && t.refundAt) || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? m[1] + '-' + m[2] + '-' + m[3] : '';
+        }
+        function renderRefundReport() {
+            const body = document.getElementById('refundReportBody');
+            if (!body) return;
+            const fromEl = document.getElementById('refundReportFrom');
+            const toEl = document.getElementById('refundReportTo');
+            const from = fromEl ? String(fromEl.value || '') : '';
+            const to = toEl ? String(toEl.value || '') : '';
+            const rows = (state.ticketInventory || []).filter(t => String(t.status || '') === 'Refunded').filter(t => {
+                const d = refundRowDate(t);
+                if (from && (!d || d < from)) return false;
+                if (to && (!d || d > to)) return false;
+                return true;
+            }).sort((a, b) => String(b.refundAt || '').localeCompare(String(a.refundAt || '')));
+            const money = n => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            let totSup = 0, totCus = 0, totLoss = 0;
+            rows.forEach(t => {
+                totSup += Number(t.refundSupplier || 0);
+                totCus += Number(t.refundCustomer || 0);
+                totLoss += Number(t.refundLoss || 0);
+            });
+            const byMonth = {};
+            rows.forEach(t => {
+                const d = refundRowDate(t);
+                const k = d ? d.slice(0, 7) : 'بدون تاريخ';
+                if (!byMonth[k]) byMonth[k] = { count: 0, sup: 0, cus: 0, loss: 0 };
+                byMonth[k].count += 1;
+                byMonth[k].sup += Number(t.refundSupplier || 0);
+                byMonth[k].cus += Number(t.refundCustomer || 0);
+                byMonth[k].loss += Number(t.refundLoss || 0);
+            });
+            const lossWord = v => Number(v) > 0 ? 'خسارة' : (Number(v) < 0 ? 'مكسب' : 'بدون فرق');
+            const lossCls = v => Number(v) > 0 ? 'text-rose-600' : (Number(v) < 0 ? 'text-emerald-600' : 'text-slate-500');
+            if (!rows.length) {
+                body.innerHTML = '<div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-sm font-bold text-slate-500">مفيش أي تذكرة مستردة في الفترة دي.</div>';
+                return;
+            }
+            const card = (label, value, cls) => '<div class="bg-white p-4 rounded-2xl border border-slate-200">'
+                + '<div class="text-[11px] font-black text-slate-500">' + label + '</div>'
+                + '<div class="text-2xl font-black ' + (cls || 'text-slate-800') + ' mt-1">' + value + '</div></div>';
+            const monthRows = Object.keys(byMonth).sort().reverse().map(k => '<tr class="border-t border-slate-100">'
+                + '<td class="px-3 py-2 font-bold text-slate-800">' + k + '</td>'
+                + '<td class="px-3 py-2 text-center font-bold">' + byMonth[k].count + '</td>'
+                + '<td class="px-3 py-2 font-mono">' + money(byMonth[k].sup) + '</td>'
+                + '<td class="px-3 py-2 font-mono">' + money(byMonth[k].cus) + '</td>'
+                + '<td class="px-3 py-2 font-mono ' + lossCls(byMonth[k].loss) + '">' + money(Math.abs(byMonth[k].loss)) + ' <span class="text-[10px]">' + lossWord(byMonth[k].loss) + '</span></td>'
+                + '</tr>').join('');
+            const detailRows = rows.map(t => '<tr class="border-t border-slate-100">'
+                + '<td class="px-3 py-2 font-mono text-[11px] whitespace-nowrap">' + (t.refundAt || '—') + '</td>'
+                + '<td class="px-3 py-2 font-bold whitespace-nowrap">' + (t.ticketNumber || '') + '</td>'
+                + '<td class="px-3 py-2 font-mono text-[11px]">' + (t.pnr || '') + '</td>'
+                + '<td class="px-3 py-2 whitespace-nowrap">' + (t.passenger || '—') + '</td>'
+                + '<td class="px-3 py-2 whitespace-nowrap">' + (t.supplier || t.airline || '—') + '</td>'
+                + '<td class="px-3 py-2 font-mono">' + money(t.refundSupplier) + '</td>'
+                + '<td class="px-3 py-2 font-mono">' + money(t.refundCustomer) + '</td>'
+                + '<td class="px-3 py-2 font-mono ' + lossCls(t.refundLoss) + '">' + money(Math.abs(Number(t.refundLoss || 0))) + ' <span class="text-[10px]">' + lossWord(t.refundLoss) + '</span></td>'
+                + '<td class="px-3 py-2 font-mono text-[11px]">' + (t.refundVoucherNo || '—') + '</td>'
+                + '<td class="px-3 py-2 text-[11px]">' + (t.refundReason || '—') + '</td>'
+                + '<td class="px-3 py-2 text-[11px] whitespace-nowrap">' + (t.refundBy || '—') + '</td>'
+                + '</tr>').join('');
+            body.innerHTML = '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">'
+                + card('عدد الاستردادات', String(rows.length))
+                + card('رجع من الموردين', money(totSup))
+                + card('رجع للعملاء', money(totCus))
+                + card(lossWord(totLoss) + ' الاسترداد', money(Math.abs(totLoss)), lossCls(totLoss))
+                + '</div>'
+                + '<div class="bg-white p-4 rounded-2xl border border-slate-200 overflow-x-auto">'
+                + '<h4 class="font-black text-sm text-slate-800 mb-3">التجميع الشهري</h4>'
+                + '<table class="w-full text-xs text-right"><thead class="bg-slate-50 text-slate-600"><tr>'
+                + '<th class="px-3 py-2">الشهر</th><th class="px-3 py-2">العدد</th><th class="px-3 py-2">من الموردين</th><th class="px-3 py-2">للعملاء</th><th class="px-3 py-2">صافي الفرق</th>'
+                + '</tr></thead><tbody>' + monthRows + '</tbody></table></div>'
+                + '<div class="bg-white p-4 rounded-2xl border border-slate-200 overflow-x-auto">'
+                + '<h4 class="font-black text-sm text-slate-800 mb-3">تفصيل كل استرداد</h4>'
+                + '<table class="w-full text-xs text-right"><thead class="bg-slate-50 text-slate-600"><tr>'
+                + '<th class="px-3 py-2">التاريخ</th><th class="px-3 py-2">التذكرة</th><th class="px-3 py-2">PNR</th><th class="px-3 py-2">العميل</th><th class="px-3 py-2">المورد</th>'
+                + '<th class="px-3 py-2">من المورد</th><th class="px-3 py-2">للعميل</th><th class="px-3 py-2">الفرق</th><th class="px-3 py-2">سند الصرف</th><th class="px-3 py-2">السبب</th><th class="px-3 py-2">بواسطة</th>'
+                + '</tr></thead><tbody>' + detailRows + '</tbody></table></div>';
+        }
+
         function renderPnlReport() {
             const pnlContainer = document.getElementById('reportpane-pnl');
             if (!pnlContainer) return;
