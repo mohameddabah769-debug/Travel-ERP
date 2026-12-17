@@ -8774,10 +8774,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </td>
                         <td class="p-3.5 text-center">
                             ${isInStock ? `
-                                <button onclick="openDeskSaleModal('${item.id}')" class="bg-gradient-to-r from-gold-600 to-amber-600 hover:from-gold-700 hover:to-amber-700 text-white font-black text-[11px] px-3 py-1.5 rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-1 mx-auto">
-                                    <i class="fa-solid fa-cart-shopping text-[10px]"></i>
-                                    <span>${isEn ? 'Sell' : 'بيع الآن'}</span>
-                                </button>
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <button onclick="openDeskSaleModal('${item.id}')" class="bg-gradient-to-r from-gold-600 to-amber-600 hover:from-gold-700 hover:to-amber-700 text-white font-black text-[11px] px-3 py-1.5 rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-1">
+                                        <i class="fa-solid fa-cart-shopping text-[10px]"></i>
+                                        <span>${isEn ? 'Sell' : 'بيع الآن'}</span>
+                                    </button>
+                                    <button onclick="deleteInventoryTicket('${item.id}')" class="text-red-500 hover:text-red-700 p-1 text-[11px] cursor-pointer" title="${isEn ? 'Delete ticket from stock' : 'حذف التذكرة من العهدة'}">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
                             ` : `
                                 <button onclick="alert('✓ التذكرة (${item.ticketNumber}) مصدرة ومسددة ومدرجة في حسابات المبيعات.')" class="text-slate-400 hover:text-slate-600 text-[11px] font-bold p-1 cursor-pointer">
                                     <i class="fa-solid fa-receipt mr-1"></i> ${isEn ? 'View' : 'معاينة'}
@@ -9540,7 +9545,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 return;
             }
 
-            state.ticketInventory.unshift({
+            const ticketObj = {
                 id: 'inv_' + Date.now(),
                 ticketNumber: ticketNum,
                 pnr: pnr,
@@ -9554,12 +9559,31 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 status: 'In_Stock',
                 statusLabel: 'متاحة بالعهدة (In Stock)',
                 date: cairoToday()
-            });
+            };
+            // استلام التذكرة بيسجل مستحق للمورد بقيمة التكلفة، زي الحجوزات بالظبط
+            try {
+                const _supCh = chargeSupplierForBooking(supplier, cur, netCost);
+                if (_supCh) ticketObj.supCharge = _supCh;
+            } catch (e) { console.warn('supplier due:', e && e.message); }
+            state.ticketInventory.unshift(ticketObj);
 
             saveStateToLocalStorage();
             renderDeskSales();
             closeAddTicketInventoryModal();
             alert(`✓ تم استلام وإضافة التذكرة (${ticketNum}) PNR: ${pnr} إلى عهدة المكتب بنجاح.`);
+        }
+
+        // حذف تذكرة من العهدة بيرجّع مستحق المورد زي ما كان
+        function deleteInventoryTicket(id) {
+            const list = state.ticketInventory || [];
+            const idx = list.findIndex(t => String(t.id) === String(id));
+            if (idx < 0) return;
+            const t = list[idx];
+            if (!confirm(`متأكد إنك عايز تحذف التذكرة (${t.ticketNumber}) من العهدة؟`)) return;
+            try { releaseSupplierCharge(t.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
+            list.splice(idx, 1);
+            saveStateToLocalStorage();
+            renderDeskSales();
         }
 
         // B2B Companies CRUD
