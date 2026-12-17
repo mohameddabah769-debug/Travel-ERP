@@ -4202,9 +4202,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div id="dsCashDrawerWrap">
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الخزينة المودع بها الكاش:</label>
                     <select id="dsDrawerSelect" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 font-bold">
-                        <option value="الخزينة النقدية الرئيسية (الكاش)">الخزينة النقدية الرئيسية (الكاش)</option>
-                        <option value="حساب إنستاباي السريع (InstaPay Business)">حساب إنستاباي السريع (InstaPay Business)</option>
-                        <option value="محافظ فودافون كاش التجارية للتحصيل">محافظ فودافون كاش التجارية للتحصيل</option>
+                        <option value="">— اختار الخزينة / الحساب —</option>
                     </select>
                 </div>
 
@@ -9317,8 +9315,18 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             onDeskSaleCustomerSelect();
         }
 
+        // الخزينة اللي الكاش بيتودع فيها: بتتقري من الخزائن والبنوك الحقيقية، مفيش أسماء ثابتة في الكود
+        function populateDeskSaleDrawers() {
+            const sel = document.getElementById('dsDrawerSelect');
+            if (!sel) return;
+            const accs = (state.cashDrawers || []).concat(state.bankAccounts || []);
+            sel.innerHTML = '<option value="">— اختار الخزينة / الحساب —</option>' + accs.map(a =>
+                '<option value="' + String(a.name).replace(/"/g, '&quot;') + '">' + a.name + ' — ' + (a.cur || 'ج.م') + ' (' + Number(a.bal || 0).toLocaleString() + ')</option>').join('');
+            sel.value = '';
+        }
         function openDeskSaleModal(preselectedId = null) {
             populateDeskSaleTickets(preselectedId);
+            populateDeskSaleDrawers();
             populateDeskSaleCustomers();
             if (preselectedId) {
                 const sel = document.getElementById('dsTicketSelect');
@@ -9452,10 +9460,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const _saleBase = sellPrice * _saleRate;
             let _cashVoucher = null, _cashAccount = '';
             if (method === 'cash') {
-                const drawerName = document.getElementById('dsDrawerSelect').value;
-                const drawer = state.cashDrawers.find(d => d.name === drawerName) || state.cashDrawers[0];
+                const drawerName = String((document.getElementById('dsDrawerSelect') || {}).value || '').trim();
+                if (!drawerName) {
+                    alert('اختار الخزينة أو الحساب اللي الكاش هيتودع فيه الأول. مفيش حاجة اتسجلت.');
+                    return;
+                }
+                const drawer = accountByName(drawerName);
                 if (!drawer) {
-                    alert('مفيش خزينة معرّفة. ضيف خزينة من شاشة التعريفات الأول.');
+                    alert('الخزينة (' + drawerName + ') مش موجودة في الخزائن أو البنوك. مفيش حاجة اتسجلت.');
                     return;
                 }
                 const saleCur = ticket.cur || 'ج.م';
