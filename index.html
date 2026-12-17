@@ -8828,6 +8828,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 ${isInStock ? (isEn ? '● In Stock' : '● متاحة بالعهدة') : (isRefunded ? (isEn ? '↩ Refunded' : '↩ مستردة') : (isEn ? '✓ Issued & Sold' : '✓ مباعة ومصدرة'))}
                             </span>
                             ${(isRefunded && Number(item.refundLoss || 0) !== 0) ? `<div class="text-[10px] font-black ${Number(item.refundLoss || 0) > 0 ? 'text-rose-600' : (Number(item.refundLoss || 0) < 0 ? 'text-emerald-600' : 'text-slate-500')} mt-1">${Number(item.refundLoss || 0) > 0 ? (isEn ? 'Refund loss' : 'خسارة استرداد') : (Number(item.refundLoss || 0) < 0 ? (isEn ? 'Refund gain' : 'مكسب استرداد') : (isEn ? 'No difference' : 'مفيش فرق'))}: ${Math.abs(Number(item.refundLoss || 0)).toLocaleString()} ${item.cur || 'ج.م'}</div>` : ''}
+                            ${(isRefunded && item.refundReason) ? `<div class="text-[10px] font-bold text-slate-600 dark:text-slate-300 mt-1">${isEn ? 'Reason' : 'السبب'}: ${item.refundReason}</div>` : ''}
+                            ${(isRefunded && item.refundVoucherNo) ? `<div class="text-[10px] font-mono text-slate-400 mt-0.5">${item.refundVoucherNo}${item.refundAt ? ' · ' + String(item.refundAt).slice(0, 10) : ''}</div>` : ''}
                         </td>
                         <td class="p-3.5 text-center">
                             ${isInStock ? `
