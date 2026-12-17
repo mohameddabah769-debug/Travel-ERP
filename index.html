@@ -9581,6 +9581,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const t = list[idx];
             if (!confirm(`متأكد إنك عايز تحذف التذكرة (${t.ticketNumber}) من العهدة؟`)) return;
             try { releaseSupplierCharge(t.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
+            markDeleted('ticketInventory', t.id);
             list.splice(idx, 1);
             saveStateToLocalStorage();
             renderDeskSales();
