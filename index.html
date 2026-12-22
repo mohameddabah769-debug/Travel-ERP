@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.7</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.8</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.7</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.8</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -3383,6 +3383,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div id="msDueHint" class="text-[11px] font-bold mt-1 text-slate-500">دائن / مدين</div>
                     </div>
                 </div>
+                <div id="msDueReasonWrap" class="hidden rounded-xl border border-amber-300 bg-amber-50 dark:bg-slate-800 dark:border-amber-700 p-3">
+                    <label class="block font-black text-rose-700 dark:text-rose-300 mb-1">سبب تعديل «المستحق له» (مطلوب)</label>
+                    <textarea id="msDueReason" rows="2" placeholder="مثال: تسوية فرق سعر تذكرة، خصم متفق عليه مع المورد…" class="w-full bg-white border border-amber-300 rounded-xl p-2.5 font-bold dark:bg-slate-900 dark:border-slate-700 text-slate-900 dark:text-slate-100"></textarea>
+                    <div id="msDueReasonDiff" class="text-[11px] font-bold mt-1 text-slate-600 dark:text-slate-300"></div>
+                    <div id="msDueReasonErr" class="hidden text-[11px] font-black text-rose-600 mt-1">لازم تكتب سبب التعديل — مش هينفع الحفظ من غيره.</div>
+                    <div class="text-[11px] font-bold text-slate-500 mt-1">الفرق هيتسجل في كشف حساب المورد كـ«قيد تسوية» بالسبب والاسم والوقت.</div>
+                </div>
                 <div class="pt-2">
                     <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-gold-400 font-extrabold py-3 rounded-xl transition shadow-md cursor-pointer flex items-center justify-center gap-2">
                         <span>حفظ بيانات المورد</span>
@@ -4641,7 +4648,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.7</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.8</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -7332,6 +7339,27 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 el.className = 'text-[11px] font-bold mt-1 text-slate-500';
                 el.innerText = 'متصفّي — مفيش مستحقات';
             }
+            // تعديل «المستحق له» بالإيد: بيطلب سبب، والفرق بيتسجل قيد تسوية في كشف الحساب
+            const _idxEl = document.getElementById('msIndex');
+            const _wrap = document.getElementById('msDueReasonWrap');
+            const _diffEl = document.getElementById('msDueReasonDiff');
+            if (_idxEl && _wrap) {
+                const _d0raw = (_idxEl.dataset && _idxEl.dataset.due0 !== undefined) ? _idxEl.dataset.due0 : '';
+                const _d0 = (_d0raw === '' || _d0raw === null) ? null : Number(_d0raw);
+                const _d1 = Number(inp.value);
+                const _changed = (_d0 !== null) && isFinite(_d1) && Math.abs(_d1 - _d0) > 0.005;
+                _wrap.classList.toggle('hidden', !_changed);
+                if (_diffEl) {
+                    if (_changed) {
+                        const _df = Math.round((_d1 - _d0) * 100) / 100;
+                        _diffEl.innerText = 'قبل: ' + _d0.toLocaleString() + ' — بعد: ' + _d1.toLocaleString()
+                            + ' (' + (_df > 0 ? 'زيادة ' : 'خفض ') + Math.abs(_df).toLocaleString() + ' ' + cur + ')';
+                    } else {
+                        _diffEl.innerText = '';
+                        const _errEl = document.getElementById('msDueReasonErr'); if (_errEl) _errEl.classList.add('hidden');
+                    }
+                }
+            }
         }
         function costInSupplierCurrency(cost, bookingCur, sup) {
             const amt = supNum(cost);
@@ -7399,10 +7427,16 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 document.getElementById('msCur').value = s.cur;
                 document.getElementById('msTotal').value = supplierDealingsTotal(s) || '';
                 document.getElementById('msDue').value = supNum(s.due);
+                document.getElementById('msIndex').dataset.due0 = String(supNum(s.due));
+                const _rz0 = document.getElementById('msDueReason'); if (_rz0) _rz0.value = '';
+                const _re0 = document.getElementById('msDueReasonErr'); if (_re0) _re0.classList.add('hidden');
                 updateSupplierDueHint();
             } else {
                 document.getElementById('manageSupplierTitle').innerText = 'إضافة مورد / شركة طيران جديدة';
                 document.getElementById('msIndex').value = '';
+                document.getElementById('msIndex').dataset.due0 = '';
+                const _rz1 = document.getElementById('msDueReason'); if (_rz1) _rz1.value = '';
+                const _re1 = document.getElementById('msDueReasonErr'); if (_re1) _re1.classList.add('hidden');
                 updateSupplierDueHint();
             }
             document.getElementById('manageSupplierModal').classList.remove('hidden');
@@ -7421,6 +7455,23 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             normalizeSuppliers();
             const hit = (idx !== '') ? (state.suppliers || []).findIndex(x => String(x.id) === String(idx)) : -1;
+            // تعديل «المستحق له» بالإيد: مفيش حفظ من غير سبب، والفرق بيتسجل قيد تسوية في كشف الحساب
+            const _oldDue = (hit >= 0) ? supNum(state.suppliers[hit].due) : 0;
+            const _newDue = Number(due) || 0;
+            const _dueChanged = (hit >= 0) && Math.abs(_oldDue - _newDue) > 0.005;
+            const _reasonEl = document.getElementById('msDueReason');
+            const _reasonErr = document.getElementById('msDueReasonErr');
+            let _dueReason = '';
+            if (_dueChanged) {
+                _dueReason = ((_reasonEl && _reasonEl.value) || '').trim();
+                if (!_dueReason) {
+                    if (_reasonErr) _reasonErr.classList.remove('hidden');
+                    const _w2 = document.getElementById('msDueReasonWrap'); if (_w2) _w2.classList.remove('hidden');
+                    if (_reasonEl) _reasonEl.focus();
+                    return;
+                }
+            }
+            if (_reasonErr) _reasonErr.classList.add('hidden');
             const suppObj = {
                 id: hit >= 0 ? state.suppliers[hit].id : ('sup_' + Date.now()),
                 name: name,
@@ -7437,6 +7488,29 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 state.suppliers[hit] = suppObj;
             } else {
                 state.suppliers.unshift(suppObj);
+            }
+
+            if (_dueChanged) {
+                const _delta = Math.round((_newDue - _oldDue) * 100) / 100;
+                const _rate = fxRateOf(suppObj.cur) || 1;
+                const _who = (state.user && state.user.name) || '';
+                pushLedgerRow({
+                    partyType: 'SUPPLIER',
+                    partyId: suppObj.id,
+                    partyName: suppObj.name,
+                    docType: 'قيد تسوية',
+                    docRef: 'ADJ-' + Date.now(),
+                    cur: suppObj.cur,
+                    fxRate: _rate,
+                    debitOriginal: _delta > 0 ? _delta : 0,
+                    creditOriginal: _delta < 0 ? -_delta : 0,
+                    debitBase: _delta > 0 ? _delta * _rate : 0,
+                    creditBase: _delta < 0 ? -_delta * _rate : 0,
+                    notes: 'تسوية يدوية للمستحق له: ' + _oldDue.toLocaleString() + ' ← ' + _newDue.toLocaleString()
+                        + ' (فرق ' + (_delta > 0 ? '+' : '') + _delta.toLocaleString() + ' ' + suppObj.cur + ')'
+                        + ' — السبب: ' + _dueReason
+                        + ' — بواسطة: ' + _who
+                });
             }
 
             saveStateToLocalStorage();
@@ -12840,14 +12914,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.7';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.8';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.7';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.8';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
