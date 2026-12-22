@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v2.6</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v2.7</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1366,6 +1366,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 <tr>
                                     <th class="p-3.5 rounded-r-xl" data-i18n="th_pnr">رقم الحجز / PNR</th>
                                     <th class="p-3.5" data-i18n="th_client">اسم العميل</th>
+                                    <th class="p-3.5">اسم المسافر</th>
+                                    <th class="p-3.5">رقم التذكرة</th>
                                     <th class="p-3.5" data-i18n="th_client_phone">رقم العميل</th>
                                     <th class="p-3.5" data-i18n="th_from_to">خط السير (من وإلى)</th>
                                     <th class="p-3.5" data-i18n="th_travel_date">تاريخ السفر</th>
@@ -1375,6 +1377,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                     <th class="p-3.5" data-i18n="th_cost">سعر الشراء</th>
                                     <th class="p-3.5" data-i18n="th_paid_remaining">المسدد / المتبقي</th>
                                     <th class="p-3.5" data-i18n="th_profit">الربح</th>
+                                    <th class="p-3.5">الموظف</th>
                                     <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">الإجراءات</th>
                                 </tr>
                             </thead>
@@ -1397,7 +1400,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.6</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.7</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -1464,12 +1467,25 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </div>
                     </div>
 
+                    <!-- أزرار الفلترة السريعة -->
+                    <div class="flex flex-wrap items-center gap-2 pb-1" id="bookingsQuickFilters">
+                        <span class="text-[11px] font-bold text-slate-400">عرض:</span>
+                        <button type="button" onclick="filterBookingsQuick('ALL')" data-qf="ALL" class="qf-btn text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer">الكل</button>
+                        <button type="button" onclick="filterBookingsQuick('مؤكد')" data-qf="مؤكد" class="qf-btn text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer">مؤكد</button>
+                        <button type="button" onclick="filterBookingsQuick('قيد الانتظار')" data-qf="قيد الانتظار" class="qf-btn text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer">قيد الانتظار</button>
+                        <button type="button" onclick="filterBookingsQuick('DUE')" data-qf="DUE" class="qf-btn text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer">عليه باقي</button>
+                        <button type="button" onclick="filterBookingsQuick('ملغي')" data-qf="ملغي" class="qf-btn text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer">ملغي</button>
+                        <span class="text-[10px] font-bold text-slate-400" id="bookingsFilterCount"></span>
+                    </div>
+
                     <div class="overflow-x-auto">
-                        <table class="w-full text-right text-xs whitespace-nowrap min-w-[1300px]" id="fullBookingsTable">
+                        <table class="w-full text-right text-xs whitespace-nowrap min-w-[1500px]" id="fullBookingsTable">
                             <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase font-bold text-[11px] border-b border-slate-200 dark:border-slate-700">
                                 <tr>
                                     <th class="p-3.5 rounded-r-xl" data-i18n="th_pnr">رقم الحجز / PNR</th>
                                     <th class="p-3.5" data-i18n="th_client">اسم العميل</th>
+                                    <th class="p-3.5">اسم المسافر</th>
+                                    <th class="p-3.5">رقم التذكرة</th>
                                     <th class="p-3.5" data-i18n="th_client_phone">رقم العميل</th>
                                     <th class="p-3.5" data-i18n="th_from_to">خط السير (من وإلى)</th>
                                     <th class="p-3.5" data-i18n="th_travel_date">تاريخ السفر</th>
@@ -1479,6 +1495,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                     <th class="p-3.5" data-i18n="th_cost">سعر الشراء</th>
                                     <th class="p-3.5" data-i18n="th_paid_remaining">المسدد / المتبقي</th>
                                     <th class="p-3.5" data-i18n="th_profit">الربح</th>
+                                    <th class="p-3.5">الموظف</th>
                                     <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">الإجراءات</th>
                                 </tr>
                             </thead>
@@ -2828,6 +2845,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_client_phone">رقم العميل (الهاتف / المعرف) *</label>
                         <input type="text" id="mClientPhone" required placeholder="مثال: 01012345678" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold font-mono focus:bg-white focus:outline-none focus:border-gold-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم المسافر (اختياري)</label>
+                        <input type="text" id="mPassenger" placeholder="اسم المسافر لو مختلف عن العميل" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold focus:bg-white focus:outline-none focus:border-gold-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
@@ -3212,6 +3233,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_client">اسم العميل / الشركة</label>
                         <input type="text" id="ebClient" required class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم المسافر (اختياري)</label>
+                        <input type="text" id="ebPassenger" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_client_phone">رقم العميل (الهاتف)</label>
@@ -4433,7 +4458,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.6</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.7</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -4468,6 +4493,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <span class="text-slate-400 block font-bold mb-0.5">1. اسم العميل:</span>
                         <span class="font-black text-slate-900 dark:text-slate-100 text-sm" id="vouchClient">شركة النور</span>
+                    </div>
+                    <div id="vouchPassengerWrap">
+                        <span class="text-slate-400 block font-bold mb-0.5">اسم المسافر:</span>
+                        <span class="font-black text-slate-900 dark:text-slate-100 text-sm" id="vouchPassenger">—</span>
                     </div>
                     <div>
                         <span class="text-slate-400 block font-bold mb-0.5">2. رقم العميل (الهاتف):</span>
@@ -5308,8 +5337,39 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
 
         // Render Bookings Tables (supporting live global search filtering)
+        let bookingsQuickFilter = 'ALL';
+        function applyBookingsQuickFilter(list) {
+            const l = list || state.bookings || [];
+            if (bookingsQuickFilter === 'ALL') return l;
+            if (bookingsQuickFilter === 'DUE') {
+                return l.filter(b => !(b.cancel || b.tripStatus === 'ملغي') && Number(b.paid || 0) < Number(b.sell || 0));
+            }
+            return l.filter(b => (b.tripStatus || 'مؤكد') === bookingsQuickFilter);
+        }
+        function updateQuickFilterButtons() {
+            document.querySelectorAll('#bookingsQuickFilters .qf-btn').forEach(b => {
+                const on = (b.getAttribute('data-qf') || 'ALL') === bookingsQuickFilter;
+                b.className = 'qf-btn text-xs font-bold px-3.5 py-1.5 rounded-xl border transition cursor-pointer ' +
+                    (on ? 'bg-gold-600 text-white border-gold-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700');
+            });
+            const cnt = document.getElementById('bookingsFilterCount');
+            if (cnt) {
+                const total = (state.bookings || []).length;
+                const shown = applyBookingsQuickFilter(state.bookings).length;
+                cnt.innerText = bookingsQuickFilter === 'ALL' ? ('(' + total + ')') : ('(' + shown + ' من ' + total + ')');
+            }
+        }
+        function filterBookingsQuick(kind) {
+            bookingsQuickFilter = kind || 'ALL';
+            const sel = document.querySelector('#view-bookings select[onchange^="filterBookingsByStatus"]');
+            if (sel) sel.value = (bookingsQuickFilter === 'ALL' || bookingsQuickFilter === 'DUE') ? 'ALL' : bookingsQuickFilter;
+            updateQuickFilterButtons();
+            renderBookingsTables();
+        }
         function renderBookingsTables(customList = null) {
-            const list = customList !== null ? customList : state.bookings;
+            const list = customList !== null ? customList : applyBookingsQuickFilter(state.bookings);
+            try { updateQuickFilterButtons(); } catch (e) {}
             const isProfitHidden = isCurrentUserProfitHidden();
             const isEn = document.documentElement.lang === 'en';
 
@@ -5319,7 +5379,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (list.length === 0) {
                 const emptyRow = `
                     <tr>
-                        <td colspan="12" class="p-8 text-center text-slate-400 font-bold bg-slate-50/50">
+                        <td colspan="15" class="p-8 text-center text-slate-400 font-bold bg-slate-50/50">
                             <i class="fa-solid fa-magnifying-glass text-gold-600 text-lg mb-2 block"></i>
                             <span>${isEn ? 'No bookings or files found matching your search' : 'لم يتم العثور على أي حجوزات أو ملفات مطابقة للبحث'}</span>
                         </td>
@@ -5412,7 +5472,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <td class="p-3.5 font-mono font-bold text-slate-800 dark:text-slate-100">${b.pnr}</td>
                         <!-- 2. اسم العميل -->
                         <td class="p-3.5 font-bold text-slate-900 dark:text-slate-100">${b.client}</td>
-                        <!-- 3. رقم العميل (الهاتف) -->
+                        <!-- 3. اسم المسافر -->
+                        <td class="p-3.5 font-semibold text-slate-700 dark:text-slate-300">${b.passenger ? b.passenger : '<span class="text-slate-300 dark:text-slate-600">—</span>'}</td>
+                        <!-- 4. رقم التذكرة -->
+                        <td class="p-3.5 font-mono font-bold text-indigo-700 dark:text-indigo-300">${bookingTicketNo(b) ? bookingTicketNo(b) : '<span class="text-slate-300 dark:text-slate-600">—</span>'}</td>
+                        <!-- 5. رقم العميل (الهاتف) -->
                         <td class="p-3.5 font-mono text-slate-700 dark:text-slate-300 font-bold dir-ltr text-right">
                             <span class="inline-flex items-center gap-1"><i class="fa-solid fa-phone text-slate-400 text-[10px]"></i> ${b.clientPhone}</span>
                         </td>
@@ -5438,7 +5502,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <td class="p-3.5 ${isProfitHidden ? 'text-slate-400 font-bold' : 'text-emerald-600 dark:text-emerald-400 font-black font-mono'}">
                             ${isProfitHidden ? (isEn ? '🔒 Hidden' : '🔒 محجوب') : fmtSigned(profitNum, cur)}
                         </td>
-                        <!-- 12. الفاتورة والإجراءات -->
+                        <!-- 12. الموظف -->
+                        <td class="p-3.5 text-slate-600 dark:text-slate-400 font-bold">${b.createdBy ? b.createdBy : '<span class="text-slate-300 dark:text-slate-600">—</span>'}</td>
+                        <!-- 13. الفاتورة والإجراءات -->
                         <td class="p-3.5 text-center flex items-center justify-center gap-1.5">
                             <button onclick="viewBookingVoucher(${b.id})" class="text-gold-600 hover:text-gold-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'View Detailed Voucher' : 'عرض السند والفاتورة'}">
                                 <i class="fa-solid fa-file-invoice"></i><span class="text-[9px] mt-0.5 font-bold">سند</span>
@@ -5468,12 +5534,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // Render Tables
         
         function filterBookingsByStatus(status) {
-            if (!status || status === 'ALL') {
-                renderBookingsTables();
-            } else {
-                const filtered = (state.bookings || []).filter(b => (b.tripStatus || 'مؤكد') === status);
-                renderBookingsTables(filtered);
-            }
+            bookingsQuickFilter = (!status || status === 'ALL') ? 'ALL' : status;
+            try { updateQuickFilterButtons(); } catch (e) {}
+            renderBookingsTables();
         }
 
         function hideUnsupportedMetrics() {
@@ -6033,6 +6096,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 pnr: pnr,
                 client: client,
                 clientPhone: clientPhone,
+                passenger: ((document.getElementById('mPassenger') || {}).value || '').trim(),
+                ticketNo: ticketNoForPnr(pnr),
                 service: service,
                 fromTo: fromTo,
                 travelDate: travelDate,
@@ -6614,6 +6679,18 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
 
         // المتبقي على العميل: صفر لو الحجز ملغي (المديونية اتقفلت صراحةً)، وإلا الفرق بين البيع والمسدد
+        // رقم التذكرة: من جرد تذاكر المكتب لما الحجز مربوط بتذكرة (مش PNR)
+        function ticketNoForPnr(pnr) {
+            const k = String(pnr || '').trim().toUpperCase();
+            if (!k) return '';
+            const t = (state.ticketInventory || []).find(x => x && String(x.pnr || '').trim().toUpperCase() === k);
+            return (t && t.ticketNumber) ? String(t.ticketNumber) : '';
+        }
+        function bookingTicketNo(b) {
+            if (!b) return '';
+            if (b.ticketNo) return String(b.ticketNo);
+            return ticketNoForPnr(b.pnr);
+        }
         function bookingRemaining(b) {
             if (!b) return 0;
             if (b.cancel || b.tripStatus === 'ملغي') return 0;
@@ -7201,6 +7278,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             setTxt('vouchPnrCode', b.pnr || '—');
             setTxt('vouchDateNow', (isEn ? 'Issued: ' : 'تاريخ الإصدار: ') + new Date().toLocaleDateString(isEn ? 'en-US' : 'ar-EG'));
             setTxt('vouchClient', b.client || '—');
+            setTxt('vouchPassenger', b.passenger || '—');
+            const _vpw = document.getElementById('vouchPassengerWrap');
+            if (_vpw) _vpw.style.display = b.passenger ? '' : 'none';
             setTxt('vouchPhone', b.clientPhone || '—');
             setTxt('vouchTravelDate', fmtDateDisp(b.travelDate));
             setTxt('vouchFromTo', b.fromTo || b.service || '—');
@@ -7321,6 +7401,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             document.getElementById('ebId').value = b.id;
             document.getElementById('ebClient').value = b.client || '';
             document.getElementById('ebClientPhone').value = b.clientPhone || '';
+            const _ebPass = document.getElementById('ebPassenger');
+            if (_ebPass) _ebPass.value = b.passenger || '';
             document.getElementById('ebPnr').value = b.pnr || '';
             document.getElementById('ebSupplier').value = b.supplier || '';
             document.getElementById('ebService').value = b.service || '';
@@ -7355,6 +7437,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             b.client = document.getElementById('ebClient').value.trim();
             b.clientPhone = document.getElementById('ebClientPhone').value.trim();
+            b.passenger = ((document.getElementById('ebPassenger') || {}).value || '').trim();
             b.pnr = document.getElementById('ebPnr').value.trim();
             b.supplier = document.getElementById('ebSupplier').value.trim();
             b.service = document.getElementById('ebService').value.trim();
@@ -9717,6 +9800,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 id: _did,
                 pnr: ticket.pnr,
                 client: custName,
+                passenger: custName,
+                ticketNo: ticket.ticketNumber,
                 service: `تذكرة طيران (${ticket.routing})`,
                 supplier: ticket.airline || ticket.supplier,
                 sell: sellPrice,
@@ -12326,14 +12411,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v2.6';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v2.7';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.6';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.7';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -13919,8 +14004,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             let csv = '\uFEFF';
             csv += `"${_cpName} - سجل حجوزات الطيران والبرامج السياحية الشامل"\n`;
             csv += `"تاريخ التصدير:","${new Date().toLocaleString(isEn ? 'en-US' : 'ar-EG')}"\n\n`;
-            csv += isEn ? `"#","PNR / Booking No","Client Name","Client Phone","Route (From - To)","Travel Date","Supplier / Airline","Trip Status","Selling Price","Purchase Price","Paid Amount","Remaining Due","Net Profit","Currency"\n`
-                        : `"م","رقم الحجز / PNR","اسم العميل","رقم العميل","خط السير (من وإلى)","تاريخ السفر","اسم المورد","حالة الرحلة","سعر البيع","سعر الشراء","المسدد","المتبقي","صافي الربح","العملة"\n`;
+            csv += isEn ? `"#","PNR / Booking No","Client Name","Passenger Name","Ticket No","Client Phone","Route (From - To)","Travel Date","Supplier / Airline","Trip Status","Selling Price","Purchase Price","Paid Amount","Remaining Due","Net Profit","Staff","Currency"\n`
+                        : `"م","رقم الحجز / PNR","اسم العميل","اسم المسافر","رقم التذكرة","رقم العميل","خط السير (من وإلى)","تاريخ السفر","اسم المورد","حالة الرحلة","سعر البيع","سعر الشراء","المسدد","المتبقي","صافي الربح","الموظف","العملة"\n`;
             
             // كل صف بعملته، والإجمالي بيتحوّل لمعادل الجنيه بسعر صرف كل عملة
             let sumSell = 0, sumCost = 0, sumPaid = 0, sumRemaining = 0, sumProfit = 0;
@@ -13938,7 +14023,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 sumRemaining += remNum * rate;
                 sumProfit += profitNum * rate;
 
-                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.clientPhone || '')},${escapeCsv(b.fromTo || b.service)},${escapeCsv(b.travelDate || '')},${escapeCsv(b.supplier)},${escapeCsv(b.tripStatus || 'مؤكد')},"${sellNum}","${costNum}","${paidNum}","${remNum}","${profitNum}",${escapeCsv(b.currency || 'ج.م')}\n`;
+                csv += `"${idx + 1}",${escapeCsv(b.pnr)},${escapeCsv(b.client)},${escapeCsv(b.passenger || '')},${escapeCsv(bookingTicketNo(b))},${escapeCsv(b.clientPhone || '')},${escapeCsv(b.fromTo || b.service)},${escapeCsv(b.travelDate || '')},${escapeCsv(b.supplier)},${escapeCsv(b.tripStatus || 'مؤكد')},"${sellNum}","${costNum}","${paidNum}","${remNum}","${profitNum}",${escapeCsv(b.createdBy || '')},${escapeCsv(b.currency || 'ج.م')}\n`;
             });
             csv += isEn ? `"TOTALS (EGP equivalent)","","","","","","","","${Math.round(sumSell)}","${Math.round(sumCost)}","${Math.round(sumPaid)}","${Math.round(sumRemaining)}","${Math.round(sumProfit)}",""\n`
                         : `"الإجمالي العام (معادل ج.م)","","","","","","","","${Math.round(sumSell)}","${Math.round(sumCost)}","${Math.round(sumPaid)}","${Math.round(sumRemaining)}","${Math.round(sumProfit)}",""\n`;
