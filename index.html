@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.15</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.16</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.15</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.16</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -3144,7 +3144,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الطرف (العميل / المورد)</label>
-                    <input type="text" id="vParty" required placeholder="مثال: مجموعة الأهرام تورز" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    <input type="text" id="vParty" required oninput="updateVoucherPartyBalance()" placeholder="مثال: مجموعة الأهرام تورز" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    <div id="vPartyBalance" class="mt-2 text-[11px] font-black hidden"></div>
                     <div id="vPartyWarn" class="hidden mt-2 rounded-xl border border-rose-300 bg-rose-50 dark:bg-slate-800 dark:border-rose-700 p-3">
                         <div id="vPartyWarnMsg" class="text-[11px] font-black text-rose-700 dark:text-rose-300 leading-5"></div>
                         <div class="flex gap-2 mt-2">
@@ -3156,7 +3157,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المبلغ</label>
-                        <input type="number" id="vAmount" oninput="updateVoucherAccountWarn()" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" id="vAmount" oninput="updateVoucherAccountWarn(); updateVoucherPartyBalance()" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عملة المبلغ</label>
@@ -4655,7 +4656,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.15</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.16</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -6548,6 +6549,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (vCur === accCur || !(amt > 0)) { hint.innerText = 'الحساب المستلم بعملة: ' + accCur; return; }
             const converted = (amt * fxRateOf(vCur)) / fxRateOf(accCur);
             hint.innerText = 'هيتحول ' + amt.toLocaleString() + ' ' + vCur + ' إلى ' + Math.round(converted).toLocaleString() + ' ' + accCur + ' على حساب (' + (accEl ? accEl.value : '') + ')';
+            if (typeof updateVoucherPartyBalance === 'function') updateVoucherPartyBalance();
         }
         function closeVoucherModal() {
             document.getElementById('voucherModal').classList.add('hidden');
@@ -6576,6 +6578,46 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 }
             }
             updateVoucherAccountWarn();
+        }
+        // خانة رصيد الطرف: بتقرا رصيده الحقيقي لحظة الفتح وبتتحدّث مع المبلغ والعملة والخزينة
+        function updateVoucherPartyBalance() {
+            const box = document.getElementById('vPartyBalance');
+            if (!box) return;
+            const type = (document.getElementById('vType') || {}).value || 'receipt';
+            const partyName = ((document.getElementById('vParty') || {}).value || '').trim();
+            const amtEl = document.getElementById('vAmount');
+            const curEl = document.getElementById('vCur');
+            const accEl = document.getElementById('vAccount');
+            const amt = parseFloat(amtEl ? amtEl.value : '') || 0;
+            const vCur = (curEl && curEl.value) || 'ج.م';
+            const fmt = (n, cur) => (Math.round(Number(n || 0) * 100) / 100).toLocaleString() + ' ' + cur;
+            if (!partyName) { box.classList.add('hidden'); return; }
+            const m = voucherPartyMatch(partyName, type);
+            box.classList.remove('hidden');
+            if (!m || m.kind === 'supplier-ambiguous') {
+                box.className = 'mt-2 text-[11px] font-black text-slate-500 dark:text-slate-400';
+                box.innerText = (type === 'payment' ? 'عليه: —   |   هيفضل عليه: —' : 'مديونيته: —   |   هتبقى: —') + ' — اختار طرف موجود عشان يبان الرصيد';
+                return;
+            }
+            const accChosen = (accEl && accEl.value && accEl.value !== NO_ACCOUNT_OPT) ? accEl.value : '';
+            const accCur = accChosen ? (accountCurrency(accChosen) || 'ج.م') : vCur;
+            const amountInAccount = (vCur === accCur) ? amt : (amt * fxRateOf(vCur)) / (fxRateOf(accCur) || 1);
+            if (m.kind === 'supplier') {
+                const sup = m.rec;
+                const sCur = sup.cur || 'ج.م';
+                const amtSup = Math.round((amountInAccount / (fxRateOf(sCur) || 1)) * 100) / 100;
+                const due = supNum(sup.due);
+                const after = Math.round((due - amtSup) * 100) / 100;
+                box.className = 'mt-2 text-[11px] font-black ' + (after < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400');
+                box.innerText = 'عليه: ' + fmt(due, sCur) + '   |   ' + (after < 0 ? ('هيفضل له: ' + fmt(Math.abs(after), sCur)) : ('هيفضل عليه: ' + fmt(after, sCur))) + (amt > 0 ? '' : '   (اكتب المبلغ)');
+                return;
+            }
+            const rec = m.rec || {};
+            const cur = rec.currency || 'ج.م';
+            const dueRaw = (m.kind === 'client') ? (parseFloat(String(rec.due || '').replace(/[^0-9.-]/g, '')) || 0) : Number(rec.due || 0);
+            const after = Math.round((dueRaw - amountInAccount) * 100) / 100;
+            box.className = 'mt-2 text-[11px] font-black ' + (after <= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400');
+            box.innerText = 'مديونيته: ' + fmt(dueRaw, cur) + '   |   ' + (after < 0 ? ('يبقى له: ' + fmt(Math.abs(after), cur)) : ('هتبقى: ' + fmt(after, cur))) + (amt > 0 ? '' : '   (اكتب المبلغ)');
         }
         function updateVoucherAccountWarn() {
             const box = document.getElementById('vAccountWarn');
@@ -13146,14 +13188,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.15';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.16';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.15';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.16';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
