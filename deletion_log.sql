@@ -1,0 +1,162 @@
+-- ============================================================
+-- Travel ERP — سجل الحذف (admin-only) + تحديث تريجر الحماية
+-- ============================================================
+
+create table if not exists public.erp_deletions (
+  id            bigserial primary key,
+  tenant_id     uuid not null,
+  field         text not null,
+  record_id     text,
+  label         text,
+  snapshot      jsonb,
+  deleted_by    uuid,
+  deleted_by_name text,
+  deleted_at    timestamptz not null default now()
+);
+
+
+-- صلاحية عرض سجل الحذف: المدير افتراضيًا، وقابلة للفتح لأي دور من شاشة الصلاحيات
+insert into public.role_perms (tenant_id, role, perms, updated_at)
+select p.tenant_id, r.role, jsonb_build_object('del', (r.role = 'admin'), 'dellog', (r.role = 'admin')), now()
+from (select distinct tenant_id from public.profiles where tenant_id is not null) p
+cross join (values ('admin'),('accountant'),('ticketing'),('umrah'),('sales'),('viewer')) r(role)
+on conflict (tenant_id, role) do nothing;
+
+update public.role_perms
+   set perms = perms || jsonb_build_object('dellog', coalesce((perms->>'dellog')::boolean, role = 'admin')),
+       updated_at = now()
+ where perms->>'dellog' is null;
+
+create index if not exists erp_deletions_tenant_time on public.erp_deletions (tenant_id, deleted_at desc);
+
+alter table public.erp_deletions enable row level security;
+
+drop policy if exists deletions_read on public.erp_deletions;
+create policy deletions_read on public.erp_deletions
+  for select to authenticated
+  using (
+    tenant_id = my_tenant()
+    and exists (
+      select 1 from public.profiles p
+       where p.user_id = auth.uid()
+         and (
+           p.role = 'admin'
+           or coalesce((select (rp.perms->>'dellog')::boolean from public.role_perms rp
+                         where rp.tenant_id = p.tenant_id and rp.role = p.role), false)
+         )
+    )
+  );
+
+
+grant select on public.erp_deletions to authenticated;
+
+-- مفيش سياسة إدخال: التريجر بس هو اللي بيكتب (security definer)
+
+create or replace function public.erp_data_guard_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_role text;
+  v_name text;
+  v_allow boolean := false;
+  v_fields text[];
+  f text;
+  v_old_ids text[];
+  v_new_ids text[];
+  v_removed text[];
+  v_tomb_added int;
+  rec jsonb;
+  v_label text;
+begin
+  if tg_op <> 'UPDATE' then return new; end if;
+  if old.payload is not distinct from new.payload then return new; end if;
+
+  -- أي تنفيذ من غير مستخدم تطبيق (SQL editor / service_role / صيانة) يعدي
+  if auth.uid() is null then return new; end if;
+
+  select role, coalesce(full_name, username, '') into v_role, v_name
+    from public.profiles where user_id = auth.uid() limit 1;
+  if v_role is null then
+    raise exception 'الحذف مرفوض: مفيش حساب معروف للمستخدم' using errcode = '42501';
+  end if;
+
+  if v_role <> 'admin' then
+    select coalesce((perms->>'del')::boolean, false) into v_allow
+      from public.role_perms
+     where tenant_id = new.tenant_id and role = v_role;
+    v_allow := coalesce(v_allow, false);
+  else
+    v_allow := true;
+  end if;
+
+  v_fields := case new.key
+    when 'core'       then array['bookings','suppliers','services','companies','retailCustomers','ticketInventory','currentAccountLedger','currencies','umrahGroups','vouchers']
+    when 'accounting' then array['expenses','chartOfAccounts']
+    when 'team'       then array['staff']
+    when 'bank'       then array['bankAccounts','cashDrawers']
+    else array[]::text[]
+  end;
+
+  foreach f in array v_fields loop
+    if old.payload ? f then
+      select array_agg(x->>'id') into v_old_ids
+        from jsonb_array_elements(coalesce(old.payload->f, '[]'::jsonb)) x
+       where x->>'id' is not null;
+      select array_agg(x->>'id') into v_new_ids
+        from jsonb_array_elements(coalesce(new.payload->f, '[]'::jsonb)) x
+       where x->>'id' is not null;
+      if v_old_ids is not null then
+        v_removed := array((select unnest(v_old_ids) except select unnest(coalesce(v_new_ids, array[]::text[]))));
+
+        if v_removed is not null then
+          -- تسجيل كل سجل محذوف قبل أي رفض (لو اترفض الاتنين بيترجعوا مع بعض)
+          for rec in select x from jsonb_array_elements(coalesce(old.payload->f,'[]'::jsonb)) x where x->>'id' = any(v_removed) loop
+            v_label := case f
+              when 'bookings' then 'حجز ' || coalesce(rec->>'pnr','') || ' — ' || coalesce(rec->>'client','') || ' — ' || coalesce(rec->>'sell','0') || ' ' || coalesce(rec->>'currency','')
+              when 'vouchers' then 'سند ' || coalesce(rec->>'no','') || ' — ' || coalesce(rec->>'party','') || ' — ' || coalesce(rec->>'amount','0') || ' ' || coalesce(rec->>'currency','')
+              when 'ticketInventory' then 'تذكرة ' || coalesce(rec->>'ticketNumber','') || ' — ' || coalesce(rec->>'airline', rec->>'supplier','')
+              when 'retailCustomers' then 'عميل أفراد ' || coalesce(rec->>'name','')
+              when 'companies' then 'شركة ' || coalesce(rec->>'name','')
+              when 'suppliers' then 'مورد ' || coalesce(rec->>'name','')
+              when 'expenses' then 'مصروف ' || coalesce(rec->>'category','') || ' — ' || coalesce(rec->>'amount','0')
+              when 'currentAccountLedger' then 'قيد كشف ' || coalesce(rec->>'docType','') || ' — ' || coalesce(rec->>'docRef','')
+              when 'umrahGroups' then 'مجموعة عمرة ' || coalesce(rec->>'name','')
+              when 'staff' then 'موظف ' || coalesce(rec->>'name', rec->>'username','')
+              when 'bankAccounts' then 'حساب بنكي ' || coalesce(rec->>'name','')
+              when 'cashDrawers' then 'خزينة ' || coalesce(rec->>'name','')
+              when 'services' then 'خدمة ' || coalesce(rec->>'name','')
+              when 'currencies' then 'عملة ' || coalesce(rec->>'code', rec->>'name','')
+              when 'chartOfAccounts' then 'بند محاسبي ' || coalesce(rec->>'name','')
+              else f || ' — ' || coalesce(rec->>'name', rec->>'id','')
+            end;
+
+            insert into public.erp_deletions (tenant_id, field, record_id, label, snapshot, deleted_by, deleted_by_name)
+            values (new.tenant_id, f, rec->>'id', v_label, rec, auth.uid(), v_name);
+          end loop;
+
+          if not v_allow then
+            raise exception 'الحذف من صلاحية المدير فقط (% سجل من %)', coalesce(array_length(v_removed,1),0), f using errcode = '42501';
+          end if;
+        end if;
+      end if;
+    end if;
+  end loop;
+
+  -- شواهد الحذف: ممنوع دور يضيف شاهد حذف جديد من غير الصلاحية
+  if (new.payload->'tombstones' is not null) and (not v_allow) then
+    select count(*) into v_tomb_added
+      from (
+        select jsonb_object_keys(new.payload->'tombstones')
+        except
+        select jsonb_object_keys(coalesce(old.payload->'tombstones', '{}'::jsonb))
+      ) k;
+    if coalesce(v_tomb_added, 0) > 0 then
+      raise exception 'تسجيل حذف من صلاحية المدير فقط' using errcode = '42501';
+    end if;
+  end if;
+
+  return new;
+end $$;
