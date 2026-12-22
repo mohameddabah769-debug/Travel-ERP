@@ -9363,7 +9363,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     id: String((e && e.id) || ''),
                     date: String((e && e.date) || ''),
                     party: String((e && e.partyName) || ''),
-                    ptype: String((e && e.partyType) || ''),
+                    ptype: String((e && e.partyType) || '').toUpperCase(),
                     docType: String((e && e.docType) || ''),
                     docRef: String((e && e.docRef) || ''),
                     cur: cur, kind: sysLedCurrencyKind(cur), fx: fx,
