@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.9</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.10</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.9</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.10</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4655,7 +4655,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.9</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.10</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -6740,22 +6740,43 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 }
             }
 
+            // تحصيل من مورد/شركة طيران (استرداد): الفلوس بتدخل الخزينة، والمستحق بيقل، وبيتسجل سطر في كشفه
+            let supReceiptApplied = null;
+            if (type === 'receipt' && !dueApplied) {
+                normalizeSuppliers();
+                const supR = (state.suppliers || []).find(x => String(x.name || '').trim() === party);
+                if (supR) {
+                    const _rCur = supR.cur || 'ج.م';
+                    const _rAmt = Math.round((amountInAccount / (fxRateOf(_rCur) || 1)) * 100) / 100;
+                    if (_rAmt > 0) {
+                        supR.due = Math.round((supNum(supR.due) - _rAmt) * 100) / 100;
+                        supR.paid = Math.max(0, Math.round((supNum(supR.paid) - _rAmt) * 100) / 100);
+                        ledgerParty = { type: 'SUPPLIER', id: supR.id, name: supR.name };
+                        supReceiptApplied = { partyId: supR.id, amount: _rAmt, currency: _rCur };
+                    }
+                }
+            }
+
             const v = recordVoucher({
                 type: type, party: party, amount: amountInAccount, currency: accCur, account: accChosen,
                 notes: desc + (vCur !== accCur ? ' — الأصل ' + amt.toLocaleString() + ' ' + vCur : '')
             });
             if (dueApplied) v.dueApplied = dueApplied;
+            if (supReceiptApplied) v.supplierReceipt = supReceiptApplied;
             // سند الصرف الجديد مش بيخصم من الخزينة — العلامة دي بتمنع رد المبلغ للخزينة لو السند اتحذف
             if (isPayment) v.noTreasury = true;
 
             // سند قبض بيقلّل مديونية الطرف، فلازم يبان في كشف حسابه — من غير السطر ده الكشف ماكانش بيطابق الرصيد
             if (ledgerParty) {
-                const _lpRate = fxRateOf(accCur) || 1;
+                const _isSupParty = (ledgerParty.type === 'SUPPLIER');
+                const _lpCur = _isSupParty ? ((supReceiptApplied && supReceiptApplied.currency) || 'ج.م') : accCur;
+                const _lpRate = fxRateOf(_lpCur) || 1;
+                const _lpAmt = _isSupParty ? Number((supReceiptApplied && supReceiptApplied.amount) || amountInAccount) : amountInAccount;
                 pushLedgerRow({
                     partyType: ledgerParty.type, partyId: ledgerParty.id, partyName: ledgerParty.name,
-                    docType: 'سند قبض', docRef: v.no, cur: accCur, fxRate: _lpRate,
-                    debitOriginal: 0, creditOriginal: amountInAccount, debitBase: 0, creditBase: amountInAccount * _lpRate,
-                    notes: 'تحصيل على حساب (' + accChosen + ')' + (desc ? ' — ' + desc : ''),
+                    docType: _isSupParty ? 'تحصيل من مورد' : 'سند قبض', docRef: v.no, cur: _lpCur, fxRate: _lpRate,
+                    debitOriginal: 0, creditOriginal: _lpAmt, debitBase: 0, creditBase: _lpAmt * _lpRate,
+                    notes: (_isSupParty ? 'تحصيل من المورد على حساب (' : 'تحصيل على حساب (') + accChosen + ')' + (desc ? ' — ' + desc : ''),
                     voucherId: v.id
                 });
             }
@@ -6940,6 +6961,16 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     const curPaid = parseFloat((cl.paid || '').replace(/[^0-9.-]/g, '')) || 0;
                     cl.due = (curDue + amt).toLocaleString() + ' ج.م';
                     cl.paid = Math.max(0, curPaid - amtIn).toLocaleString() + ' ج.م';
+                }
+            }
+            // سند قبض من مورد (استرداد) — نرجّع اللي اتخصم من مستحقه
+            if (v.type === 'receipt' && v.supplierReceipt && Number(v.supplierReceipt.amount) > 0) {
+                normalizeSuppliers();
+                const _supR2 = (state.suppliers || []).find(x => String(x.id) === String(v.supplierReceipt.partyId))
+                    || (state.suppliers || []).find(x => String(x.name || '') === v.party);
+                if (_supR2) {
+                    _supR2.due = Math.round((supNum(_supR2.due) + Number(v.supplierReceipt.amount)) * 100) / 100;
+                    _supR2.paid = Math.round((supNum(_supR2.paid) + Number(v.supplierReceipt.amount)) * 100) / 100;
                 }
             }
             // سند صرف لمورد — نرجّع المستحق على المورد
@@ -12983,14 +13014,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.9';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.10';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.9';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.10';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
