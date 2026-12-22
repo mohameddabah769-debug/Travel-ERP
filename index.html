@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v2.7</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v2.9</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1053,6 +1053,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <button onclick="navTo('permissions')" id="nav-permissions" class="sidebar-link w-full flex items-center gap-3 px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
                     <i class="fa-solid fa-user-shield w-5 text-center text-sm"></i>
                     <span data-i18n="permissions">صلاحيات فريق العمل</span>
+                </button>
+                <button onclick="navTo('deletions')" id="nav-deletions" class="sidebar-link w-full items-center gap-3 px-3.5 py-3 rounded-xl transition text-right cursor-pointer" style="display:none">
+                    <i class="fa-solid fa-trash-can-arrow-up w-5 text-center text-sm"></i>
+                    <span>سجل الحذف</span>
                 </button>
             </nav>
         </div>
@@ -1361,24 +1365,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </div>
                     </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-right text-xs whitespace-nowrap min-w-[1300px]">
+                        <table class="w-full text-right text-xs whitespace-nowrap">
                             <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase font-bold text-[11px] border-b border-slate-200 dark:border-slate-700">
                                 <tr>
-                                    <th class="p-3.5 rounded-r-xl" data-i18n="th_pnr">رقم الحجز / PNR</th>
+                                    <th class="p-3.5 rounded-r-xl" data-i18n="th_travel_date">تاريخ السفر</th>
                                     <th class="p-3.5" data-i18n="th_client">اسم العميل</th>
-                                    <th class="p-3.5">اسم المسافر</th>
-                                    <th class="p-3.5">رقم التذكرة</th>
-                                    <th class="p-3.5" data-i18n="th_client_phone">رقم العميل</th>
-                                    <th class="p-3.5" data-i18n="th_from_to">خط السير (من وإلى)</th>
-                                    <th class="p-3.5" data-i18n="th_travel_date">تاريخ السفر</th>
-                                    <th class="p-3.5" data-i18n="th_supplier">اسم المورد</th>
-                                    <th class="p-3.5" data-i18n="th_trip_status">حالة الرحلة</th>
-                                    <th class="p-3.5" data-i18n="th_sales">سعر البيع</th>
-                                    <th class="p-3.5" data-i18n="th_cost">سعر الشراء</th>
-                                    <th class="p-3.5" data-i18n="th_paid_remaining">المسدد / المتبقي</th>
-                                    <th class="p-3.5" data-i18n="th_profit">الربح</th>
-                                    <th class="p-3.5">الموظف</th>
-                                    <th class="p-3.5 rounded-l-xl text-center" data-i18n="th_actions">الإجراءات</th>
+                                    <th class="p-3.5" data-i18n="th_from_to">الخدمة / خط السير</th>
+                                    <th class="p-3.5" data-i18n="th_sales">المبلغ</th>
+                                    <th class="p-3.5" data-i18n="th_trip_status">الحالة</th>
+                                    <th class="p-3.5 rounded-l-xl text-center">عرض</th>
                                 </tr>
                             </thead>
                             <tbody id="dashBookingsTbody" class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -1400,7 +1395,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.7</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.9</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -2243,6 +2238,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                     <th class="p-3.5" data-i18n="th_profit_perm">الاطلاع على الأرباح</th>
                                     <th class="p-3.5" data-i18n="th_voucher_perm">سندات الصرف والقبض</th>
                                     <th class="p-3.5" data-i18n="th_delete_perm">صلاحية الحذف</th>
+                                    <th class="p-3.5">سجل الحذف</th>
                                     <th class="p-3.5 text-center" data-i18n="th_status">الحالة</th>
                                     <th class="p-3.5 text-center" data-i18n="th_actions">الإجراءات</th>
                                 </tr>
@@ -2261,6 +2257,48 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </h4>
                         <div class="space-y-1.5 text-[11px] text-slate-600 font-medium" id="auditLogList"></div>
                     </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- 7.5. DELETION LOG (سجل الحذف)                   -->
+            <!-- ============================================== -->
+            <div id="view-deletions" class="section-view space-y-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-4 gap-3">
+                        <div>
+                            <h3 class="font-black text-lg text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-trash-can-arrow-up text-rose-500"></i>
+                                <span>سجل الحذف والعمليات المحذوفة</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">كل سجل اتحذف من النظام: إيه اللي اتحذف، مين حذفه، وامتى — بيتكتب من السيرفر وقت الحذف نفسه.</p>
+                        </div>
+                        <button type="button" onclick="loadDeletionLog(true)" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-rotate text-[11px]"></i><span>تحديث السجل</span>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="text-[11px] font-bold text-slate-400">عدد الحركات المعروضة:</span>
+                        <span class="text-[11px] font-black text-slate-700 dark:text-slate-200" id="deletionLogCount"></span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase font-bold text-[11px] border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="p-3 rounded-r-xl">التاريخ والوقت</th>
+                                    <th class="p-3">الموظف</th>
+                                    <th class="p-3">النوع</th>
+                                    <th class="p-3 rounded-l-xl">السجل المحذوف</th>
+                                </tr>
+                            </thead>
+                            <tbody id="deletionLogBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                <tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">لسه مفيش حذف مسجل.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-bold mt-3">السجل للمدير/المالك افتراضيًا، ويقدر يفتحه لأي دور من شاشة صلاحيات فريق العمل. القراءة محمية على السيرفر نفسه.</p>
                 </div>
             </div>
 
@@ -3863,6 +3901,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عرض سجل الحذف</label>
+                        <select id="stfDelLogPerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <option value="🔒 محجوب">🔒 محجوب</option>
+                            <option value="✓ متاح">✓ متاح</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">صلاحية الحذف (حجوزات/سندات/مصروفات)</label>
                         <select id="stfDeletePerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="🔒 محجوب">🔒 محجوب (الافتراضي للموظفين)</option>
@@ -4458,7 +4503,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.7</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.9</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -5045,7 +5090,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
         function allowedViews() {
             const role = (state.user && state.user.role) ? state.user.role : null;
-            return ROLE_VIEWS[role] || ROLE_VIEWS.ticketing;
+            const base = (ROLE_VIEWS[role] || ROLE_VIEWS.ticketing).slice();
+            try { if (canViewDeletionLog() && base.indexOf('deletions') === -1) base.push('deletions'); } catch (e) {}
+            return base;
         }
 
         function canView(viewId) {
@@ -5240,6 +5287,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const mobLink = document.getElementById('mobnav-' + viewId);
             if (mobLink) mobLink.classList.add('active');
 
+            if (viewId === 'deletions' && typeof loadDeletionLog === 'function') {
+                try { loadDeletionLog(true); } catch (e) { console.warn(e); }
+            }
             if (viewId === 'expenses' && typeof renderExpensesTable === 'function') {
                 populateExpensePaymentMethods();
                 renderExpensesTable();
@@ -5385,7 +5435,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </td>
                     </tr>
                 `;
-                if (dBody) dBody.innerHTML = emptyRow;
+                if (dBody) dBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold bg-slate-50/50"><i class="fa-solid fa-magnifying-glass text-gold-600 text-lg mb-2 block"></i><span>${isEn ? 'No bookings yet' : 'مفيش حجوزات لسه'}</span></td></tr>`;
                 if (fBody) fBody.innerHTML = emptyRow;
                 updateBookingsKpis(isEn, isProfitHidden);
                 const _n = (state.bookings || []).filter(b => !(b.cancel || b.tripStatus === 'ملغي')).length;
@@ -5396,35 +5446,24 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }
 
             // مفيش أي توليد بيانات: الحقل الناقص بيتعرض "—" زي ما هو.
-            // 1. Dashboard summary rows (6 columns)
+            // 1. Dashboard summary rows (مختصرة: تاريخ / عميل / خدمة / مبلغ / حالة / عرض)
+            const dashStatus = (b) => {
+                const st = b.tripStatus || '';
+                if (b.cancel || st === 'ملغي') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-100 text-rose-700 border border-rose-200">ملغي</span>';
+                if (st === 'قيد الانتظار') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-200">قيد الانتظار</span>';
+                if (st === 'مكتمل') return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-blue-100 text-blue-800 border border-blue-200">مكتمل</span>';
+                if (!st) return '<span class="text-slate-400">—</span>';
+                return '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">مؤكد</span>';
+            };
             const dashHtml = list.map(b => `
-                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition">
-                    <td class="p-3.5 font-mono font-bold text-slate-800 dark:text-slate-100">${b.pnr}</td>
-                    <td class="p-3.5 font-bold text-slate-900 dark:text-slate-100">
-                        <div>${b.client}</div>
-                        <div class="text-[10px] text-slate-400 font-mono font-normal flex items-center gap-1 mt-0.5">
-                            <i class="fa-solid fa-phone text-[9px]"></i> ${b.clientPhone}
-                        </div>
-                    </td>
-                    <td class="p-3.5 text-slate-700 dark:text-slate-300">
-                        <div class="font-bold">${b.fromTo}</div>
-                        <div class="text-[10px] text-slate-500">${b.service}</div>
-                    </td>
-                    <td class="p-3.5 font-bold text-slate-800 dark:text-slate-100">${Number(b.sell || 0).toLocaleString()} ${b.currency || 'ج.م'}</td>
-                    <td class="p-3.5 ${isProfitHidden ? 'text-slate-400 font-bold' : 'text-emerald-600 font-extrabold'}">
-                        ${isProfitHidden ? (isEn ? '🔒 Hidden' : '🔒 محجوب') : fmtSigned(Number(b.profit || 0), b.currency || 'ج.م')}
-                    </td>
-                    <td class="p-3.5 text-center flex items-center justify-center gap-2">
-                        <button onclick="openEditBooking(${b.id})" class="text-blue-600 hover:text-blue-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Edit Booking' : 'تعديل الحجز'}">
-                            <i class="fa-solid fa-pen-to-square"></i><span class="text-[9px] mt-0.5 font-bold">تعديل</span>
-                        </button>
-                        <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
-                                <i class="fa-solid fa-calendar-day"></i><span class="text-[9px] mt-0.5 font-bold">موعد</span>
-                            </button>
-                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i><span class="text-[9px] mt-0.5 font-bold">إلغاء</span></button>` : ''}
-                            <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
-                            <i class="fa-solid fa-trash-can"></i><span class="text-[9px] mt-0.5 font-bold">حذف</span>
-                        </button>
+                <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition cursor-pointer" onclick="viewBookingVoucher(${b.id})">
+                    <td class="p-3.5 font-mono font-bold text-slate-700 dark:text-slate-300">${fmtDateDisp(b.travelDate)}</td>
+                    <td class="p-3.5 font-bold text-slate-900 dark:text-slate-100">${b.client}</td>
+                    <td class="p-3.5 text-slate-700 dark:text-slate-300">${b.fromTo || b.service || '—'}</td>
+                    <td class="p-3.5 font-black text-slate-900 dark:text-slate-100 font-mono">${Number(b.sell || 0).toLocaleString()} ${b.currency || 'ج.م'}</td>
+                    <td class="p-3.5">${dashStatus(b)}</td>
+                    <td class="p-3.5 text-center">
+                        <button onclick="event.stopPropagation(); viewBookingVoucher(${b.id})" class="text-gold-600 hover:text-gold-800 text-xs font-bold cursor-pointer" title="عرض السند">سند ↗</button>
                     </td>
                 </tr>
             `).join('');
@@ -5524,8 +5563,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 `;
             }).join('');
 
-            // Both dashboard and full bookings tables display all 11 fields
-            if (dBody) dBody.innerHTML = fullHtml;
+            // لوحة المؤشرات: جدول مختصر — الدفتر: كل الأعمدة
+            if (dBody) dBody.innerHTML = dashHtml;
             if (fBody) fBody.innerHTML = fullHtml;
 
             updateBookingsKpis(isEn, isProfitHidden);
@@ -12411,14 +12450,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v2.7';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v2.9';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.7';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.9';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -13286,17 +13325,58 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }).join('');
         }
 
+        // 🗑️ سجل الحذف — للمدير فقط (القراءة محمية على السيرفر بـ RLS)
+        const DELETION_FIELD_AR = {
+            bookings: 'حجز', vouchers: 'سند', ticketInventory: 'تذكرة عهدة', retailCustomers: 'عميل أفراد',
+            companies: 'شركة/وكيل', suppliers: 'مورد', expenses: 'مصروف', currentAccountLedger: 'قيد كشف',
+            umrahGroups: 'مجموعة عمرة', staff: 'موظف', bankAccounts: 'حساب بنكي', cashDrawers: 'خزينة',
+            services: 'خدمة', currencies: 'عملة', chartOfAccounts: 'بند محاسبي'
+        };
+        async function loadDeletionLog(force) {
+            const body = document.getElementById('deletionLogBody');
+            if (!body) return;
+            if (!canViewDeletionLog()) { body.innerHTML = '<tr><td colspan="4" class="p-3 text-slate-400 font-bold">سجل الحذف مش متاح لدورك.</td></tr>'; return; }
+            if (!sb) return;
+            try {
+                const { data, error } = await sb.from('erp_deletions')
+                    .select('deleted_at, deleted_by_name, field, label, record_id')
+                    .eq('tenant_id', myProfile.tenant_id)
+                    .order('deleted_at', { ascending: false })
+                    .limit(100);
+                if (error) throw error;
+                const rows = data || [];
+                const cnt = document.getElementById('deletionLogCount');
+                if (cnt) cnt.innerText = rows.length ? ('(' + rows.length + ')') : '';
+                if (!rows.length) {
+                    body.innerHTML = '<tr><td colspan="4" class="p-3 text-slate-400 font-bold">لسه مفيش حذف مسجل.</td></tr>';
+                    return;
+                }
+                body.innerHTML = rows.map(r => {
+                    const d = new Date(r.deleted_at);
+                    const when = d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                    return '<tr class="border-b border-rose-100/60">' +
+                        '<td class="p-2 font-mono font-bold text-slate-600">' + when + '</td>' +
+                        '<td class="p-2 font-bold text-slate-800">' + (r.deleted_by_name || '—') + '</td>' +
+                        '<td class="p-2"><span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold">' + (DELETION_FIELD_AR[r.field] || r.field) + '</span></td>' +
+                        '<td class="p-2 font-bold text-slate-700">' + (r.label || r.record_id || '—') + '</td>' +
+                        '</tr>';
+                }).join('');
+            } catch (e) {
+                body.innerHTML = '<tr><td colspan="4" class="p-3 text-rose-600 font-bold">تعذر تحميل السجل: ' + (e.message || e) + '</td></tr>';
+            }
+        }
+
         // 👥 STAFF & PERMISSIONS (CRUD & RBAC)
         // الصلاحيات الحقيقية لكل دور — نفس خريطة KEY_READ / KEY_WRITE اللي السيرفر (RLS + RPC) بينفذها
         // صلاحيات كل دور: صاحب الحساب (admin) هو اللي بيحددها من شاشة صلاحيات فريق العمل،
         // والسيرفر بينفذها كمان (my_perm) فمش بتتغير من المتصفح.
         const ROLE_PERM_DEFAULTS = {
-            admin:      { booking: 'full',  profit: true,  voucher: 'full',    collect: true,  del: true },
-            accountant: { booking: 'full',  profit: false, voucher: 'full',    collect: true,  del: false },
-            ticketing:  { booking: 'air',   profit: false, voucher: 'deposit', collect: true,  del: false },
-            umrah:      { booking: 'hotel', profit: false, voucher: 'deposit', collect: true,  del: false },
-            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true,  del: false },
-            viewer:     { booking: 'view',  profit: true,  voucher: 'none',    collect: false, del: false }
+            admin:      { booking: 'full',  profit: true,  voucher: 'full',    collect: true,  del: true,  dellog: true },
+            accountant: { booking: 'full',  profit: false, voucher: 'full',    collect: true,  del: false, dellog: false },
+            ticketing:  { booking: 'air',   profit: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            umrah:      { booking: 'hotel', profit: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            viewer:     { booking: 'view',  profit: true,  voucher: 'none',    collect: false, del: false, dellog: false }
         };
         function rolePerms(role) {
             const d = ROLE_PERM_DEFAULTS[role] || ROLE_PERM_DEFAULTS.ticketing;
@@ -13338,6 +13418,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 collect: p.collect !== false,
                 del: p.del === true,
                 delText: p.del === true ? '✓ متاح (حذف)' : '🔒 محجوب',
+                dellog: p.dellog === true,
+                dellogText: p.dellog === true ? '✓ متاح' : '🔒 محجوب',
                 bookingText: bookingText,
                 profitText: p.profit ? '✓ متاح كامل' : '🔒 محجوب للموظف',
                 voucherText: voucherText
@@ -13371,7 +13453,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         function syncStaffPermsFromRole() {
             const roleEl = document.getElementById('stfRoleKey');
             const p = staffPermsForRole((roleEl && roleEl.value) || 'ticketing');
-            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfVoucherPerm: p.voucherText, stfDeletePerm: p.delText };
+            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfVoucherPerm: p.voucherText, stfDeletePerm: p.delText, stfDelLogPerm: p.dellogText };
             const canEdit = isPermsOwner();
             Object.keys(map).forEach(id => {
                 const el = document.getElementById(id);
@@ -13444,6 +13526,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                     ${rolePerms.delText}
                                 </span>
                             </td>
+                            <td class="p-3.5">
+                                <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold ${rolePerms.dellog ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+                                    ${rolePerms.dellogText}
+                                </span>
+                            </td>
                             <td class="p-3.5 text-center">
                                 <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
                                     ${isActive ? (isEn ? '● Active' : '● نشط') : (isEn ? '○ Inactive' : '○ موقوف')}
@@ -13487,6 +13574,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 document.getElementById('stfVoucherPerm').value = s.voucherPerm;
                 const _dp = document.getElementById('stfDeletePerm');
                 if (_dp) _dp.value = staffPermsForRole(s.role).delText;
+                const _dlp = document.getElementById('stfDelLogPerm');
+                if (_dlp) _dlp.value = staffPermsForRole(s.role).dellogText;
                 document.getElementById('stfStatus').value = s.status || 'نشط';
                 title.innerHTML = '<i class="fa-solid fa-user-pen text-gold-600"></i> <span>تعديل بيانات الموظف والصلاحيات</span>';
                 const ownerRow = isOwnerStaff(s);
@@ -13546,6 +13635,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const profitPerm = document.getElementById('stfProfitPerm').value;
             const voucherPerm = document.getElementById('stfVoucherPerm').value;
             const deletePerm = (document.getElementById('stfDeletePerm') || {}).value || '🔒 محجوب';
+            const delLogPerm = (document.getElementById('stfDelLogPerm') || {}).value || '🔒 محجوب';
             const status = document.getElementById('stfStatus').value;
 
             const staffObj = {
@@ -13567,8 +13657,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     booking: BOOKING_PERM_CODES[bookingPerm] || 'full',
                     profit: profitPerm === '✓ متاح كامل',
                     voucher: VOUCHER_PERM_CODES[voucherPerm] || 'deposit',
-                    del: deletePerm === '✓ متاح (حذف)'
+                    del: deletePerm === '✓ متاح (حذف)',
+                    dellog: delLogPerm === '✓ متاح'
                 });
+                try { applyRolePermissions(); } catch (e) {}
             }
 
             let isCurrentOrAdmin = false;
@@ -15127,6 +15219,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
         // 🗑️ صلاحية الحذف: مستقلة عن باقي الصلاحيات. المدير/المالك بس افتراضيًا،
         // وصاحب الحساب يقدر يمنحها لدور من شاشة صلاحيات فريق العمل (role_perms.del على السيرفر).
+        // سجل الحذف: المدير افتراضيًا، وصاحب الحساب يقدر يفتحه لأي دور (role_perms.dellog)
+        function canViewDeletionLog() {
+            if (!myProfile) return false;
+            if (myProfile.role === 'admin') return true;
+            try { return staffPermsForRole(myProfile.role).dellog === true; } catch (e) { return false; }
+        }
         function canDeleteRecords() {
             if (!myProfile) return false;
             if (myProfile.role === 'admin') return true;
