@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.16</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.17</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.16</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.17</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -2100,9 +2100,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <div class="flex items-center gap-3 flex-wrap">
                                 <span class="text-xs font-bold text-slate-600 flex items-center gap-1.5">
                                     <i class="fa-solid fa-calendar-days text-gold-600"></i>
-                                    تاريخ التقرير اليومي:
+                                    فترة التقرير اليومي:
                                 </span>
-                                <input type="date" id="reportDailyDate" onchange="renderDailyReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
+                                <span class="text-[11px] font-black text-slate-500">من</span>
+                                <input type="date" id="reportDailyFrom" onchange="renderDailyReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
+                                <span class="text-[11px] font-black text-slate-500">إلى</span>
+                                <input type="date" id="reportDailyTo" onchange="renderDailyReport()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-gold-500/50">
                                 <span class="bg-slate-100 text-slate-600 text-[10px] font-black px-2 py-0.5 rounded-full">أرقام من السجلات الفعلية فقط</span>
                             </div>
                             <div class="text-xs text-slate-500 font-medium">
@@ -4656,7 +4659,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.16</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.17</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -12315,12 +12318,22 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             return total;
         }
 
+        function repMonthStartStr() {
+            const t = new Date();
+            return repDateStr(new Date(t.getFullYear(), t.getMonth(), 1));
+        }
+
+        // التقرير اليومي: بقى «من / إلى» — نفس الفلترة ونفس الأعمدة، بس على مدى تواريخ.
         function renderDailyReport() {
             const isEn = repIsEn();
-            const dateInput = document.getElementById('reportDailyDate');
+            const fromInput = document.getElementById('reportDailyFrom');
+            const toInput = document.getElementById('reportDailyTo');
             const today = repDateStr(new Date());
-            if (dateInput && !dateInput.value) dateInput.value = today;
-            const selectedDate = (dateInput && dateInput.value) ? dateInput.value : today;
+            if (fromInput && !fromInput.value) fromInput.value = repMonthStartStr();
+            if (toInput && !toInput.value) toInput.value = today;
+            let fromDay = (fromInput && fromInput.value) ? fromInput.value : repMonthStartStr();
+            let toDay = (toInput && toInput.value) ? toInput.value : today;
+            if (fromDay > toDay) { const tmp = fromDay; fromDay = toDay; toDay = tmp; if (fromInput) fromInput.value = fromDay; if (toInput) toInput.value = toDay; }
 
             const lastUpdEl = document.getElementById('dailyReportLastUpdated');
             if (lastUpdEl) lastUpdEl.innerText = new Date().toLocaleTimeString(isEn ? 'en-US' : 'ar-EG', { hour: '2-digit', minute: '2-digit' });
@@ -12328,24 +12341,31 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const body = document.getElementById('dailyReportBody');
             if (!body) return;
 
-            const dayBookings = (state.bookings || []).filter(b => repBookingDay(b) === selectedDate);
-            const dayActive = dayBookings.filter(b => !(b.cancel || b.tripStatus === 'ملغي')).length;
-            let sales = 0, profit = 0;
-            dayBookings.forEach(b => { sales += repSales(b); profit += repProfit(b); });
-            const collected = repReceiptsSum(selectedDate, selectedDate);
+            const rangeLabel = fromDay === toDay ? fromDay : (fromDay + (isEn ? ' → ' : ' ← ') + toDay);
+            const inRange = (d, a, b) => !!d && d >= a && d <= b;
 
-            const prev = new Date(selectedDate + 'T00:00:00');
-            prev.setDate(prev.getDate() - 1);
-            const prevDay = repDateStr(prev);
+            const periodBookings = (state.bookings || []).filter(b => inRange(repBookingDay(b), fromDay, toDay));
+            const periodActive = periodBookings.filter(b => !(b.cancel || b.tripStatus === 'ملغي')).length;
+            let sales = 0, profit = 0;
+            periodBookings.forEach(b => { sales += repSales(b); profit += repProfit(b); });
+            const collected = repReceiptsSum(fromDay, toDay);
+
+            // الفترة اللي قبلها بنفس عدد الأيام — للمقارنة
+            const fromD = new Date(fromDay + 'T00:00:00');
+            const toD = new Date(toDay + 'T00:00:00');
+            const spanDays = Math.max(1, Math.round((toD - fromD) / 86400000) + 1);
+            const prevTo = new Date(fromD); prevTo.setDate(prevTo.getDate() - 1);
+            const prevFrom = new Date(prevTo); prevFrom.setDate(prevFrom.getDate() - (spanDays - 1));
+            const prevFromDay = repDateStr(prevFrom), prevToDay = repDateStr(prevTo);
             let prevSales = 0;
-            (state.bookings || []).forEach(b => { if (repBookingDay(b) === prevDay) prevSales += repSales(b); });
+            (state.bookings || []).forEach(b => { if (inRange(repBookingDay(b), prevFromDay, prevToDay)) prevSales += repSales(b); });
             const diffTxt = prevSales
-                ? (sales >= prevSales ? '+' : '') + Math.round(((sales - prevSales) / prevSales) * 1000) / 10 + '% ' + (isEn ? 'vs previous day' : 'مقارنة باليوم السابق')
-                : (isEn ? 'No sales recorded the previous day' : 'مفيش مبيعات مسجلة اليوم السابق');
+                ? (sales >= prevSales ? '+' : '') + Math.round(((sales - prevSales) / prevSales) * 1000) / 10 + '% ' + (isEn ? 'vs previous ' + spanDays + ' days' : 'مقارنة بالـ ' + spanDays + ' يوم اللي قبلها')
+                : (isEn ? 'No sales recorded in the previous period' : 'مفيش مبيعات في الفترة اللي قبلها');
 
             const hours = [];
             for (let h = 9; h <= 19; h++) hours.push({ h: h, value: 0 });
-            dayBookings.forEach(b => {
+            periodBookings.forEach(b => {
                 const h = repBookingHour(b);
                 const slot = hours.find(x => x.h === h);
                 if (slot) slot.value += repSales(b);
@@ -12359,26 +12379,31 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             };
 
             let html = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">' +
-                repCard(isEn ? 'Sales on the selected day' : 'مبيعات اليوم المحدد', repMoney(sales), diffTxt) +
-                repCard(isEn ? 'Net operating profit' : 'صافي الربح التشغيلي', repMoney(profit), isEn ? 'From recorded bookings' : 'من الحجوزات المسجلة', 'text-emerald-600') +
-                repCard(isEn ? 'Bookings count' : 'عدد الحجوزات', dayActive + (isEn ? '' : ' حجز'), isEn ? 'Bookings recorded on that day' : 'حجوزات مسجلة في نفس اليوم', 'text-purple-700') +
-                repCard(isEn ? 'Collections (receipt vouchers)' : 'التحصيلات (سندات قبض)', repMoney(collected), isEn ? 'Receipt vouchers dated that day' : 'سندات قبض بنفس التاريخ', 'text-amber-600') +
+                repCard(isEn ? 'Sales for the period' : 'مبيعات الفترة', repMoney(sales), rangeLabel + ' • ' + diffTxt) +
+                repCard(isEn ? 'Net operating profit' : 'صافي الربح التشغيلي', repMoney(profit), (isEn ? 'From bookings of the period' : 'من حجوزات الفترة') + ': ' + rangeLabel, 'text-emerald-600') +
+                repCard(isEn ? 'Bookings count' : 'عدد الحجوزات', periodActive + (isEn ? '' : ' حجز'), (isEn ? 'Bookings recorded in the period' : 'حجوزات مسجلة في الفترة') + ': ' + rangeLabel, 'text-purple-700') +
+                repCard(isEn ? 'Collections (receipt vouchers)' : 'التحصيلات (سندات قبض)', repMoney(collected), (isEn ? 'Receipt vouchers dated in the period' : 'سندات قبض بتاريخ الفترة') + ': ' + rangeLabel, 'text-amber-600') +
                 '</div>';
 
-            if (!dayBookings.length) {
-                html += repEmpty(isEn ? 'No bookings recorded on ' + selectedDate : 'لا توجد حجوزات مسجلة بتاريخ ' + selectedDate);
+            if (!periodBookings.length) {
+                html += repEmpty(isEn ? 'No bookings recorded from ' + fromDay + ' to ' + toDay : 'لا توجد حجوزات مسجلة من ' + fromDay + ' إلى ' + toDay);
             } else {
                 html += '<div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-6">' +
                     '<div class="flex justify-between items-center flex-wrap gap-2">' +
-                    '<div><div class="text-xs font-bold text-slate-500">' + (isEn ? 'Peak hour' : 'ساعة الذروة') + '</div>' +
+                    '<div><div class="text-xs font-bold text-slate-500">' + (isEn ? 'Peak hour in the period' : 'ساعة الذروة في الفترة') + '</div>' +
                     '<h3 class="text-xl font-black text-amber-600">' + (peak.value ? fmtHour(peak.h) + ' — ' + fmtHour(peak.h + 1) : (isEn ? 'Not enough timestamps' : 'مفيش توقيتات كافية')) + '</h3></div>' +
                     '<div class="text-left"><div class="text-[11px] text-slate-500 font-bold">' + (isEn ? 'Sales in that hour' : 'مبيعات تلك الساعة') + '</div>' +
                     '<div class="text-lg font-black text-slate-800">' + repMoney(peak.value) + (peak.value ? ' <span class="text-xs text-slate-500">(' + repPct(peak.value, sales) + '%)</span>' : '') + '</div></div>' +
                     '</div></div>';
-                html += repBars(hours.map(x => ({ label: String(x.h), value: x.value })), isEn ? 'Sales by hour (9 AM - 7 PM) from booking time' : 'توزيع المبيعات على ساعات العمل (9 ص - 7 م) حسب وقت تسجيل الحجز');
-                const rows = dayBookings.slice().sort((a, b) => (repBookingHour(b) || 0) - (repBookingHour(a) || 0)).map(b => {
+                html += repBars(hours.map(x => ({ label: String(x.h), value: x.value })), isEn ? 'Sales by hour (9 AM - 7 PM) across the period' : 'توزيع المبيعات على ساعات العمل (9 ص - 7 م) في الفترة');
+                const rows = periodBookings.slice().sort((a, b) => {
+                    const da = repBookingDay(a) || '', db = repBookingDay(b) || '';
+                    if (da !== db) return da < db ? -1 : 1;
+                    return (repBookingHour(a) || 0) - (repBookingHour(b) || 0);
+                }).map(b => {
                     const h = repBookingHour(b);
                     return '<tr class="hover:bg-slate-50">' +
+                        '<td class="p-3 font-mono text-slate-600">' + (repBookingDay(b) || '—') + '</td>' +
                         '<td class="p-3 font-mono text-slate-600">' + (h === null ? '—' : fmtHour(h)) + '</td>' +
                         '<td class="p-3 font-mono font-bold text-slate-900">' + (b.pnr || '—') + '</td>' +
                         '<td class="p-3 font-bold text-slate-900">' + (b.client || '—') + '</td>' +
@@ -12387,7 +12412,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         '<td class="p-3 font-black text-emerald-600">' + repMoney(repProfit(b)) + '</td>' +
                         '<td class="p-3 text-slate-600">' + (b.tripStatus || '—') + '</td></tr>';
                 }).join('');
-                html += repTable([isEn ? 'Time' : 'التوقيت', 'PNR', isEn ? 'Client' : 'العميل', isEn ? 'Service' : 'الخدمة', isEn ? 'Sales' : 'المبيعات', isEn ? 'Net profit' : 'صافي الربح', isEn ? 'Status' : 'الحالة'], rows);
+                const totalRow = '<tr class="bg-slate-50">' +
+                    '<td class="p-3 font-black text-slate-800" colspan="5">' + (isEn ? 'Total' : 'الإجمالي') + ' (' + periodBookings.length + (isEn ? ' bookings' : ' حجز') + ' — ' + periodActive + (isEn ? ' active' : ' نشط') + ' — ' + rangeLabel + ')</td>' +
+                    '<td class="p-3 font-black text-slate-900">' + repMoney(sales) + '</td>' +
+                    '<td class="p-3 font-black text-emerald-700">' + repMoney(profit) + '</td>' +
+                    '<td class="p-3 text-slate-500">—</td></tr>';
+                html += repTable([isEn ? 'Date' : 'التاريخ', isEn ? 'Time' : 'التوقيت', 'PNR', isEn ? 'Client' : 'العميل', isEn ? 'Service' : 'الخدمة', isEn ? 'Sales' : 'المبيعات', isEn ? 'Net profit' : 'صافي الربح', isEn ? 'Status' : 'الحالة'], rows + totalRow);
             }
             body.innerHTML = html;
         }
@@ -13188,14 +13218,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.16';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.17';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.16';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.17';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -13313,11 +13343,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
             dateBadge.innerText = now.toLocaleDateString(isEn ? 'en-US' : 'ar-EG', options);
 
-            // Also default report daily date to today if present
-            const rDate = document.getElementById('reportDailyDate');
-            if (rDate && !rDate.value) {
-                rDate.value = cairoToday();
-            }
+            // التقرير اليومي بقى فترة: «من» أول الشهر الحالي و«إلى» النهارده
+            const rFrom = document.getElementById('reportDailyFrom');
+            const rTo = document.getElementById('reportDailyTo');
+            if (rFrom && !rFrom.value) rFrom.value = repMonthStartStr();
+            if (rTo && !rTo.value) rTo.value = cairoToday();
         }
 
         // ====================================================
