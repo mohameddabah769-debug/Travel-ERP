@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.17</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.18</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.17</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.18</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4659,7 +4659,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.17</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.18</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -7498,6 +7498,21 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             return { debitOriginal: cOrig, creditOriginal: dOrig, debitBase: cBase, creditBase: dBase };
         }
         // مستحق المورد بالجنيه بنفس سعر عملته
+        // معادل رصيد المورد بالمصري — بيتحسب بسعر العملة الحالي من إدارة العملات، وبيظهر بس لو عملة المورد غير الأساسية
+        function supplierDueEgpNote(sup) {
+            if (!sup) return '';
+            const cur = String(sup.cur || 'ج.م');
+            const base = (state.currencies || []).find(c => c && c.isBase) || { symbol: 'ج.م', code: 'EGP' };
+            const baseSym = base.symbol || 'ج.م';
+            if (cur === baseSym || cur === (base.code || 'EGP')) return '';
+            const due = supNum(sup.due);
+            if (!due) return '';
+            const egp = supplierDueEgp(sup);
+            if (!isFinite(egp)) return '';
+            const txt = Math.abs(egp).toLocaleString('en-US', { maximumFractionDigits: 2 });
+            const label = (document.documentElement.lang === 'en') ? 'Equals ' : 'يعادل ';
+            return '<div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-1">' + label + txt + ' ' + baseSym + '</div>';
+        }
         function supplierDueEgp(sup) {
             if (!sup) return 0;
             return Math.round(supNum(sup.due) * (fxRateOf(sup.cur || 'ج.م') || 1) * 100) / 100;
@@ -11273,7 +11288,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <td class="p-3.5 text-slate-600">${supplierTypeLabel(s.type)}</td>
                     <td class="p-3.5 font-bold text-slate-800">${s.cur}</td>
                     <td class="p-3.5 font-semibold text-slate-800">${supNum(s.total).toLocaleString() + ' ' + (s.cur || '')}</td>
-                    <td class="p-3.5">${supplierBalanceBadge(s.due, s.cur)}</td>
+                    <td class="p-3.5">${supplierBalanceBadge(s.due, s.cur)}${supplierDueEgpNote(s)}</td>
                     <td class="p-3.5 text-center flex items-center justify-center gap-1.5 flex-wrap">
                         <button onclick="openCurrentAccountLedger('SUPPLIER', '${s.name.replace(/'/g, "\\'")}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer flex items-center gap-1" title="كشف الحساب الجاري المالي للمورد">
                             <i class="fa-solid fa-file-invoice-dollar text-[10px]"></i>
@@ -13218,14 +13233,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.17';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.18';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.17';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.18';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
