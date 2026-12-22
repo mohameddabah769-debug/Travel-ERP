@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.5</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.6</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.5</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.6</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -3137,7 +3137,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             <form id="voucherForm" onsubmit="handleVoucherSubmit(event)" class="space-y-3 text-xs">
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">نوع السند</label>
-                    <select id="vType" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    <select id="vType" onchange="onVoucherTypeChange()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                         <option value="receipt">سند قبض (تحصيل من عميل)</option>
                         <option value="payment">سند صرف (سداد لمورد أو شركة طيران)</option>
                     </select>
@@ -3149,7 +3149,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المبلغ</label>
-                        <input type="number" id="vAmount" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" id="vAmount" oninput="updateVoucherAccountWarn()" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عملة المبلغ</label>
@@ -3159,7 +3159,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الخزينة / الحساب البنكي</label>
-                        <select id="vAccount" onchange="syncVoucherCurrency()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <select id="vAccount" onchange="syncVoucherCurrency(); updateVoucherAccountWarn()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="الخزينة الرئيسية كاش">الخزينة الرئيسية كاش</option>
                             <option value="البنك الأهلي المصري">البنك الأهلي المصري</option>
                             <option value="بنك مصر">بنك مصر</option>
@@ -3167,6 +3167,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </select>
                     </div>
                 </div>
+                <div id="vAccountWarn" class="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 hidden"></div>
                 <div id="vFxHint" class="text-[10px] text-slate-500 dark:text-slate-400 font-bold"></div>
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">البيان / الوصف</label>
@@ -4640,7 +4641,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.5</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.6</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -6500,6 +6501,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     if (!codes.length) codes.push('ج.م');
                     curEl.innerHTML = codes.map(c => '<option value="' + String(c).replace(/"/g, '&quot;') + '">' + c + '</option>').join('');
                 }
+                try { onVoucherTypeChange(); } catch (e) {}
                 syncVoucherCurrency();
             } catch (e) {}
             document.getElementById('voucherModal').classList.remove('hidden');
@@ -6532,6 +6534,59 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             document.getElementById('voucherModal').classList.add('hidden');
         }
 
+        // الخزينة اختيارية في سند الصرف: السداد بيتسجل على حساب المورد من غير ما يخصم من الخزينة
+        const NO_ACCOUNT_OPT = 'بدون خزينة — سداد على الحساب';
+        function voucherTypeNow() {
+            const el = document.getElementById('vType');
+            return el ? el.value : 'receipt';
+        }
+        function onVoucherTypeChange() {
+            const accEl = document.getElementById('vAccount');
+            const isPayment = voucherTypeNow() === 'payment';
+            if (accEl) {
+                const hasNo = [...accEl.options].some(o => o.value === NO_ACCOUNT_OPT);
+                if (isPayment && !hasNo) {
+                    const opt = document.createElement('option');
+                    opt.value = NO_ACCOUNT_OPT;
+                    opt.text = 'بدون خزينة (سداد على الحساب فقط)';
+                    accEl.appendChild(opt);
+                } else if (!isPayment && hasNo) {
+                    const cur = [...accEl.options].find(o => o.value === NO_ACCOUNT_OPT);
+                    if (cur) cur.remove();
+                    if (accEl.value === NO_ACCOUNT_OPT && accEl.options.length) accEl.selectedIndex = 0;
+                }
+            }
+            updateVoucherAccountWarn();
+        }
+        function updateVoucherAccountWarn() {
+            const box = document.getElementById('vAccountWarn');
+            if (!box) return;
+            const isPayment = voucherTypeNow() === 'payment';
+            const accEl = document.getElementById('vAccount');
+            const amtEl = document.getElementById('vAmount');
+            const acc = accEl ? accEl.value : '';
+            const amt = parseFloat(amtEl ? amtEl.value : '') || 0;
+            box.classList.add('hidden');
+            box.innerText = '';
+            if (!isPayment) return;
+            if (!acc || acc === NO_ACCOUNT_OPT) {
+                box.innerText = 'السند هيتسجل على حساب المورد من غير أي خصم من الخزينة.';
+                box.classList.remove('hidden');
+                return;
+            }
+            const cur = accountCurrency(acc) || 'ج.م';
+            const vCur = (document.getElementById('vCur') || {}).value || cur;
+            const inAcc = (vCur === cur) ? amt : (amt * fxRateOf(vCur)) / fxRateOf(cur);
+            const available = accountAvailable(acc);
+            if (amt > 0 && inAcc > Number(available || 0) + 0.005) {
+                box.innerText = 'المبلغ أكبر من رصيد (' + acc + ') — ' + Number(available || 0).toLocaleString() + ' ' + cur + '. السند هيتعتمد عادي ومش هيتخصم من الخزينة.';
+                box.classList.remove('hidden');
+            }
+        }
+        function accountAvailable(name) {
+            const acc = (state.cashDrawers || []).concat(state.bankAccounts || []).find(a => a && a.name === name);
+            return acc ? Number(acc.bal || 0) : 0;
+        }
         function handleVoucherSubmit(e) {
             e.preventDefault();
             const type = document.getElementById('vType').value;
@@ -6552,22 +6607,26 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             if (!party) { alert('اكتب اسم الطرف (العميل أو المورد).'); return; }
             if (!(amt > 0)) { alert('اكتب مبلغ صحيح أكبر من صفر.'); return; }
-            if (!acc) { alert('اختار الخزينة أو الحساب البنكي الأول من شاشة التعريفات.'); return; }
+            const isPayment = (type === 'payment');
+            // الخزينة اختيارية في سند الصرف: السداد بيتسجل على حساب المورد من غير خصم من أي خزينة
+            const accChosen = (acc && acc !== NO_ACCOUNT_OPT) ? acc : '';
+            if (!isPayment && !accChosen) { alert('اختار الخزينة أو الحساب البنكي الأول من شاشة التعريفات.'); return; }
 
             // تحويل المبلغ لعملة الحساب المستلم قبل أي حركة على الرصيد (منع خلط العملات)
-            const accCur = accountCurrency(acc) || 'ج.م';
-            const vCur = (document.getElementById('vCur') || {}).value || accCur;
+            const vCur = (document.getElementById('vCur') || {}).value || 'ج.م';
+            const accCur = accChosen ? (accountCurrency(accChosen) || 'ج.م') : vCur;
             const amountInAccount = (vCur === accCur) ? amt : (amt * fxRateOf(vCur)) / fxRateOf(accCur);
             if (!(amountInAccount > 0)) { alert('تعذر تحويل المبلغ لعملة الحساب (' + accCur + '). راجع أسعار الصرف في شاشة التعريفات.'); return; }
-            const delta = type === 'receipt' ? amountInAccount : -amountInAccount;
-            const res = applyExpenseBalanceDelta(acc, delta);
-            if (!res.ok) {
-                if (res.reason === 'insufficient') {
-                    alert('الرصيد المتاح في (' + acc + ') ' + Number(res.available || 0).toLocaleString() + ' ' + (res.currency || '') + ' — المبلغ أكبر من الرصيد.');
-                } else {
-                    alert('الحساب (' + acc + ') مش موجود. اختار حساب من الخزائن أو البنوك.');
+            if (!isPayment) {
+                const res = applyExpenseBalanceDelta(accChosen, amountInAccount);
+                if (!res.ok) {
+                    if (res.reason === 'insufficient') {
+                        alert('الرصيد المتاح في (' + accChosen + ') ' + Number(res.available || 0).toLocaleString() + ' ' + (res.currency || '') + ' — المبلغ أكبر من الرصيد.');
+                    } else {
+                        alert('الحساب (' + accChosen + ') مش موجود. اختار حساب من الخزائن أو البنوك.');
+                    }
+                    return;
                 }
-                return;
             }
 
             // تحصيل من عميل: نقص مديونيته — ونسجل بالظبط قد إيه نقص عشان الحذف يرجّع نفس الرقم بس
@@ -6604,10 +6663,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }
 
             const v = recordVoucher({
-                type: type, party: party, amount: amountInAccount, currency: accCur, account: acc,
+                type: type, party: party, amount: amountInAccount, currency: accCur, account: accChosen,
                 notes: desc + (vCur !== accCur ? ' — الأصل ' + amt.toLocaleString() + ' ' + vCur : '')
             });
             if (dueApplied) v.dueApplied = dueApplied;
+            // سند الصرف الجديد مش بيخصم من الخزينة — العلامة دي بتمنع رد المبلغ للخزينة لو السند اتحذف
+            if (isPayment) v.noTreasury = true;
 
             // سند قبض بيقلّل مديونية الطرف، فلازم يبان في كشف حسابه — من غير السطر ده الكشف ماكانش بيطابق الرصيد
             if (ledgerParty) {
@@ -6616,7 +6677,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     partyType: ledgerParty.type, partyId: ledgerParty.id, partyName: ledgerParty.name,
                     docType: 'سند قبض', docRef: v.no, cur: accCur, fxRate: _lpRate,
                     debitOriginal: 0, creditOriginal: amountInAccount, debitBase: 0, creditBase: amountInAccount * _lpRate,
-                    notes: 'تحصيل على حساب (' + acc + ')' + (desc ? ' — ' + desc : ''),
+                    notes: 'تحصيل على حساب (' + accChosen + ')' + (desc ? ' — ' + desc : ''),
                     voucherId: v.id
                 });
             }
@@ -6658,7 +6719,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         partyType: 'supplier', partyId: sup.id, partyName: sup.name,
                         docType: 'سداد مورد', docRef: v.no, cur: sCur, fxRate: fxRateOf(sCur) || 1,
                         debitOriginal: 0, creditOriginal: amtSupp, debitBase: 0, creditBase: amtSupp * (fxRateOf(sCur) || 1),
-                        notes: 'سداد على حساب (' + acc + ')'
+                        notes: accChosen ? ('سداد على حساب (' + accChosen + ')') : 'سداد على حساب المورد — بدون خزينة'
                     });
                     if (applied > 0) v.supplierApplied = { partyId: sup.id, amount: applied, currency: sCur };
                 }
@@ -6667,7 +6728,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             closeVoucherModal();
             document.getElementById('voucherForm').reset();
             renderTables();
-            alert('✓ تم اعتماد سند ال' + (type === 'receipt' ? 'قبض' : 'صرف') + ' رقم ' + v.no + ' بمبلغ ' + amountInAccount.toLocaleString() + ' ' + accCur + ' للطرف: ' + party + ' على حساب (' + acc + ') وحفظه في سجل السندات.' + (vCur !== accCur ? ' (المبلغ الأصلي ' + amt.toLocaleString() + ' ' + vCur + ')' : ''));
+            alert('✓ تم اعتماد سند ال' + (type === 'receipt' ? 'قبض' : 'صرف') + ' رقم ' + v.no + ' بمبلغ ' + amountInAccount.toLocaleString() + ' ' + accCur + ' للطرف: ' + party + (accChosen ? (' على حساب (' + accChosen + ')') : ' — على حساب المورد بدون خزينة') + ' وحفظه في سجل السندات.' + (vCur !== accCur ? ' (المبلغ الأصلي ' + amt.toLocaleString() + ' ' + vCur + ')' : ''));
         }
 
         // ==========================================
@@ -6771,11 +6832,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 alert('السند ' + v.no + ' مربوط بحجز (' + (_linkedBooking.pnr || '') + '). عدّل الحجز أو احذفه — الحجز هو اللي بيعكس السند والتحصيل مع بعض.');
                 return;
             }
-            if (!confirm('حذف السند ' + v.no + ' بمبلغ ' + Number(v.amount || 0).toLocaleString() + ' ' + v.currency + '؟ هيتم عكس أثره على رصيد (' + v.account + ').')) return;
+            const _noTreasury = (v.type === 'payment' && v.noTreasury);
+            if (!confirm('حذف السند ' + v.no + ' بمبلغ ' + Number(v.amount || 0).toLocaleString() + ' ' + v.currency + '؟' + (_noTreasury ? ' (سند صرف مش مربوط بخزينة — مش هيتغير أي رصيد خزينة.)' : (' هيتم عكس أثره على رصيد (' + v.account + ').')))) return;
+            if (!_noTreasury) {
             const _rev = applyExpenseBalanceDelta(v.account, v.type === 'receipt' ? -Number(v.amount || 0) : Number(v.amount || 0));
             if (!_rev.ok) {
                 alert('مش ممكن حذف السند ' + v.no + ' دلوقتي: ' + balanceFailureMessage(_rev, v.account) + '\nالفلوس اللي اتقبضت اتصرفت من الحساب، فحذف السند لوحده هيخلي السجل مش متطابق. حوّل المبلغ للحساب الأول أو سجّل حركة تعوّض الفرق.');
                 return;
+            }
             }
             // سند قبض كان بيزوّد المدفوع بالمبلغ كله وينقّص المديونية بالجزء اللي اتخصم بس — بنعكس الاتنين زي ما اتسجلوا
             // (السندات القديمة اللي مش مسجلة فيها dueApplied خالص مش بنلمس بيها مديونية حد)
@@ -12774,14 +12838,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.5';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.6';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.5';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.6';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
