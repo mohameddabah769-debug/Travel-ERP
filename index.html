@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.13</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.15</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.13</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.15</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4655,7 +4655,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.13</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.15</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -6612,18 +6612,20 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!nm) return null;
             if (type === 'payment') {
                 normalizeSuppliers();
-                const sup = (state.suppliers || []).find(x => String(x.name || '').trim() === nm);
-                return sup ? { kind: 'supplier', rec: sup } : null;
+                const hits = (state.suppliers || []).filter(x => normPartyName(x.name) === normPartyName(nm));
+                if (hits.length > 1) return { kind: 'supplier-ambiguous', list: hits };
+                return hits.length ? { kind: 'supplier', rec: hits[0] } : null;
             }
-            const comp = (state.companies || []).find(c => String(c.name || '').trim() === nm);
+            const comp = (state.companies || []).find(c => normPartyName(c.name) === normPartyName(nm));
             if (comp) return { kind: 'company', rec: comp };
-            const rc = (state.retailCustomers || []).find(r => String(r.name || '').trim() === nm);
+            const rc = (state.retailCustomers || []).find(r => normPartyName(r.name) === normPartyName(nm));
             if (rc) return { kind: 'retail', rec: rc };
-            const cl = (state.clients || []).find(c => String(c.name || '').trim() === nm);
+            const cl = (state.clients || []).find(c => normPartyName(c.name) === normPartyName(nm));
             if (cl) return { kind: 'client', rec: cl };
             normalizeSuppliers();
-            const sup = (state.suppliers || []).find(x => String(x.name || '').trim() === nm);
-            if (sup) return { kind: 'supplier', rec: sup };
+            const supHits = (state.suppliers || []).filter(x => normPartyName(x.name) === normPartyName(nm));
+            if (supHits.length > 1) return { kind: 'supplier-ambiguous', list: supHits };
+            if (supHits.length) return { kind: 'supplier', rec: supHits[0] };
             return null;
         }
         function showVoucherPartyWarn(partyName, type) {
@@ -6652,6 +6654,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (type === 'payment') {
                 normalizeSuppliers();
                 state.suppliers = state.suppliers || [];
+                if (state.suppliers.some(x => normPartyName(x.name) === normPartyName(partyName))) {
+                    const _m = document.getElementById('vPartyWarnMsg');
+                    if (_m) _m.innerText = 'فيه مورد بنفس الاسم «' + partyName + '» بالفعل — اختاره بدل إنشاء واحد جديد.';
+                    return;
+                }
                 state.suppliers.unshift({ id: 'sup_' + Date.now(), name: partyName, type: 'أخرى', cur: cur, total: 0, due: 0, paid: 0 });
                 persistLocalKey('alharamain_suppliers', state.suppliers);
                 if (typeof renderSuppliersTable === 'function') renderSuppliersTable();
@@ -6686,7 +6693,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!party) { alert('اكتب اسم الطرف (العميل أو المورد).'); return; }
             const _pWarn = document.getElementById('vPartyWarn'); if (_pWarn) _pWarn.classList.add('hidden');
             // مفيش سند يتسجل على الفاضي: الطرف لازم يكون حساب موجود
-            if (!voucherPartyMatch(party, type)) { showVoucherPartyWarn(party, type); return; }
+            const _partyMatch = voucherPartyMatch(party, type);
+            if (!_partyMatch) { showVoucherPartyWarn(party, type); return; }
+            if (_partyMatch.kind === 'supplier-ambiguous') {
+                const _msg = document.getElementById('vPartyWarnMsg');
+                if (_msg) _msg.innerText = 'فيه أكتر من مورد بنفس الاسم «' + party + '» — السند مش هيتسجل لحد ما تحدّد أي واحد. غيّر اسم واحد منهم من شاشة الموردين الأول.';
+                const _btn = document.getElementById('vPartyCreateBtn'); if (_btn) _btn.classList.add('hidden');
+                if (_pWarn) _pWarn.classList.remove('hidden');
+                return;
+            }
             if (!(amt > 0)) { alert('اكتب مبلغ صحيح أكبر من صفر.'); return; }
             const isPayment = (type === 'payment');
             // الخزينة اختيارية في سند الصرف: السداد بيتسجل على حساب المورد من غير خصم من أي خزينة
@@ -6824,6 +6839,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         notes: accChosen ? ('سداد على حساب (' + accChosen + ')') : 'سداد على حساب المورد — بدون خزينة'
                     });
                     if (applied > 0) v.supplierApplied = { partyId: sup.id, amount: applied, currency: sCur };
+                    v.partyId = sup.id;
                 }
             }
             saveStateToLocalStorage();
@@ -7379,11 +7395,19 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             return (state.suppliers || []).find(x => String(x.id) === String(idOrIdx));
         }
         // 💸 كلفة الحجز بتتخصم من رصيد المورد (المستحق له) — وبتترد لو الحجز اتحذف أو اتعدل
+        // اسم الطرف بيتطابق بعد توحيد المسافات — «وندر   SR» و«وندر SR» يبقوا نفس الاسم
+        function normPartyName(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
         function supplierForBooking(name) {
-            const nm = String(name || '').trim();
+            const nm = normPartyName(name);
             if (!nm || nm === 'بدون مورد') return null;
             normalizeSuppliers();
-            return (state.suppliers || []).find(x => String(x.name || '').trim() === nm) || null;
+            const hits = (state.suppliers || []).filter(x => normPartyName(x.name) === nm);
+            if (hits.length > 1) {
+                // أسماء مكررة قديمة: بنختار الأقدم بالـ id ونبين تحذير بدل ما الحركة تروح لحد غلط بصمت
+                hits.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+                console.warn('supplier name duplicated:', nm, hits.map(h => h.id).join(','));
+            }
+            return hits[0] || null;
         }
         // رصيد المورد بالكلام بدل رقم بإشارة: موجب = إحنا مدينين له (دائن)، سالب = هو مدين لنا (مدين)
         function supplierBalanceSide(due) {
@@ -7589,6 +7613,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             normalizeSuppliers();
             const hit = (idx !== '') ? (state.suppliers || []).findIndex(x => String(x.id) === String(idx)) : -1;
+            // اسم المورد لازم يكون فريد — الاسم المكرر بيخلّي الحركة تروح لحد غلط
+            const _dupName = (state.suppliers || []).some(x => (hit < 0 || String(x.id) !== String(state.suppliers[hit].id)) && normPartyName(x.name) === normPartyName(name));
+            if (_dupName) {
+                alert('فيه مورد تاني بنفس الاسم («' + name + '»). غيّر الاسم شوية أو عدّل المورد الموجود بدل إنشاء واحد جديد.');
+                return;
+            }
             // تعديل «المستحق له» بالإيد: مفيش حفظ من غير سبب، والفرق بيتسجل قيد تسوية في كشف الحساب
             const _oldDue = (hit >= 0) ? supNum(state.suppliers[hit].due) : 0;
             const _newDue = Number(due) || 0;
@@ -7657,6 +7687,21 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             normalizeSuppliers();
             const s = supplierById(idxOrId);
             if (!s) return;
+            // ممنوع حذف مورد ليه حركات: الحذف بيسيب كشوف وحجوزات معلقة على اسم مش موجود
+            const _nm = normPartyName(s.name);
+            const _ledRows = (state.currentAccountLedger || []).filter(r => String(r.partyId) === String(s.id) || normPartyName(r.partyName) === _nm).length;
+            const _bkRows = (state.bookings || []).filter(b => normPartyName(b.supplier) === _nm).length;
+            const _tkRows = (state.ticketInventory || []).filter(t => normPartyName(t.supplier || t.airline) === _nm).length;
+            const _hasMoney = Math.abs(supNum(s.due)) > 0.005 || Math.abs(supNum(s.paid)) > 0.005;
+            if (_ledRows || _bkRows || _tkRows || _hasMoney) {
+                const _why = [];
+                if (_ledRows) _why.push(_ledRows + ' حركة في كشف حسابه');
+                if (_bkRows) _why.push(_bkRows + ' حجز');
+                if (_tkRows) _why.push(_tkRows + ' تذكرة');
+                if (_hasMoney) _why.push('رصيد مش متسوّي (' + supNum(s.due).toLocaleString() + ' ' + (s.cur || 'ج.م') + ')');
+                alert('مش ممكن حذف المورد (' + s.name + ') لأنه عليه: ' + _why.join(' + ') + '.\nسوّي رصيده أو احذف حركاته الأول، أو غيّر اسمه لو مش محتاجه.');
+                return;
+            }
             if (confirm(`هل أنت متأكد من حذف المورد (${s.name})؟`)) {
                 markDeleted('suppliers', s.id);
                 state.suppliers = (state.suppliers || []).filter(x => String(x.id) !== String(s.id));
@@ -9888,7 +9933,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
                             <td class="p-3 font-mono text-[11px] text-slate-500">${e.date || '—'}</td>
                             <td class="p-3 font-bold text-slate-800 dark:text-slate-200">
-                                <div>${e.docType}</div>
+                                <div>${e.docType}${ledgerRowIsManual(e) ? '<button onclick="deleteManualLedgerRow(\'' + e.id + '\')" class="text-rose-500 hover:text-rose-700 ml-1 cursor-pointer" title="حذف القيد وعكس أثره"><i class="fa-solid fa-trash-can text-[10px]"></i></button>' : ''}</div>
                                 <div class="text-[10px] font-mono text-sky-600 font-bold">#${e.docRef}</div>
                             </td>
                             <td class="p-3 text-xs text-slate-600 dark:text-slate-400">${e.notes || '—'}</td>
@@ -9995,7 +10040,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 if (_sup) {
                     activeLedgerParty.party = _sup;
                     const _sCur = _sup.cur || 'ج.م';
-                    const _amtSup = Math.round(((type === 'debit' ? debitBase : creditBase) / (fxRateOf(_sCur) || 1)) * 100) / 100;
+                    // لو القيد بعملة المورد نفسها بنحرّك الرصيد بالمبلغ الأصلي، وإلا بنحوّل من الجنيه
+                    const _amtSup = (String(cur) === String(_sCur))
+                        ? Math.round((type === 'debit' ? debitOriginal : creditOriginal) * 100) / 100
+                        : Math.round(((type === 'debit' ? debitBase : creditBase) / (fxRateOf(_sCur) || 1)) * 100) / 100;
                     _sup.due = Math.round((supNum(_sup.due) + (type === 'debit' ? _amtSup : -_amtSup)) * 100) / 100;
                     persistLocalKey('alharamain_suppliers', state.suppliers);
                     if (typeof renderSuppliersTable === 'function') renderSuppliersTable();
@@ -10006,6 +10054,55 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             document.getElementById('ledDocRef').value = '';
             document.getElementById('ledAmount').value = '';
             alert(`✓ تم تسجيل حركة القيد بالحساب الجاري بنجاح: (${docRef}) بقيمة ${amt.toLocaleString()} ${cur}`);
+        }
+
+        // السطور اللي بيولّدها النظام مع مستند مش بتتحذف لوحدها؛ اللي بيتكتب بالإيد هو اللي ينفع يتحذف
+        const AUTO_LEDGER_TYPES = ['فاتورة حجز', 'تحصيل مع الحجز', 'حذف حجز — عكس الفاتورة', 'حذف حجز — عكس التحصيل',
+            'تكلفة حجز', 'تعديل حجز — فرق سعر', 'تعديل حجز — فرق تحصيل', 'إلغاء حجز — إقفال مديونية',
+            'سداد مورد', 'تحصيل من مورد', 'سند قبض', 'استلام تذكرة', 'استرداد تذكرة', 'حذف تذكرة من العهدة',
+            'استرداد من المورد عند إلغاء حجز', 'قيد تسوية'];
+        function ledgerRowIsManual(e) {
+            if (!e) return false;
+            if (e.voucherId || e.bookingId) return false;
+            return AUTO_LEDGER_TYPES.indexOf(String(e.docType || '')) === -1;
+        }
+
+        // حذف قيد يدوي: بيرجّع أثره على الرصيد وبياخد شاهدة حذف عشان مايرجعش من نسخة السيرفر
+        function deleteManualLedgerRow(id) {
+            const row = (state.currentAccountLedger || []).find(r => String(r.id) === String(id));
+            if (!row) return;
+            if (!ledgerRowIsManual(row)) {
+                alert('السطر ده مرتبط بمستند (' + (row.docType || '') + ') — احذف المستند نفسه وهو بيتشال معاه.');
+                return;
+            }
+            if (!confirm('حذف القيد ' + (row.docRef || '') + ' وإرجاع أثره على الرصيد؟')) return;
+            const isSupRow = String(row.partyType || '').toUpperCase() === 'SUPPLIER';
+            const base = Math.round((Number(row.debitBase || 0) - Number(row.creditBase || 0)) * 100) / 100;
+            if (isSupRow) {
+                normalizeSuppliers();
+                const sup = (state.suppliers || []).find(x => String(x.id) === String(row.partyId))
+                    || (state.suppliers || []).find(x => normPartyName(x.name) === normPartyName(row.partyName));
+                if (sup) {
+                    const sCur = sup.cur || 'ج.م';
+                    const orig = (String(row.cur || '') === String(sCur))
+                        ? Math.round((Number(row.debitOriginal || 0) - Number(row.creditOriginal || 0)) * 100) / 100
+                        : Math.round((base / (fxRateOf(sCur) || 1)) * 100) / 100;
+                    sup.due = Math.round((supNum(sup.due) - orig) * 100) / 100;
+                }
+            } else if (String(row.partyType || '').toUpperCase() === 'COMPANY') {
+                const comp = (state.companies || []).find(c => String(c.id) === String(row.partyId)) || (state.companies || []).find(c => c.name === row.partyName);
+                if (comp) comp.due = Number(comp.due || 0) - base;
+            } else if (String(row.partyType || '').toUpperCase() === 'RETAIL') {
+                const rc = (state.retailCustomers || []).find(r => String(r.id) === String(row.partyId)) || (state.retailCustomers || []).find(r => r.name === row.partyName);
+                if (rc) rc.due = Number(rc.due || 0) - base;
+            }
+            markDeleted('currentAccountLedger', row.id);
+            state.currentAccountLedger = (state.currentAccountLedger || []).filter(r => String(r.id) !== String(id));
+            saveStateToLocalStorage();
+            if (activeLedgerParty && activeLedgerParty.party) {
+                renderLedgerModalRows(activeLedgerParty.partyType, activeLedgerParty.party.id || activeLedgerParty.party.name, activeLedgerParty.party.name);
+            }
+            if (typeof renderTables === 'function') renderTables();
         }
 
         function printCurrentAccountLedger() {
@@ -13049,14 +13146,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.13';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.15';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.13';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.15';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
