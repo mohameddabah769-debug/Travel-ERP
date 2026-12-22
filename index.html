@@ -794,8 +794,18 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             <!-- Gateway Body -->
             <div class="p-7">
+                <!-- 🛡️ حارس الجلسة: بيتعرض أثناء التحقق من الجلسة المحفوظة على الجهاز -->
+                <div id="sessionChecking" class="hidden py-10 text-center">
+                    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-gold-600"></i>
+                    <p class="mt-4 text-xs font-bold text-slate-700">جاري التحقق من الجلسة المحفوظة على هذا الجهاز...</p>
+                    <p class="mt-1 text-[10px] text-slate-400">لحظات والنظام يفتح على آخر شاشة كنت فيها.</p>
+                </div>
                 <form id="gatewayForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
                     <div id="loginSuccessNote" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold p-3 rounded-xl leading-relaxed"></div>
+                    <div id="loginSessionNote" class="hidden"></div>
+                    <div id="loginRetryRow" class="hidden text-center">
+                        <button type="button" onclick="window.location.reload()" class="text-[11px] font-bold text-gold-700 hover:text-gold-800 underline">إعادة المحاولة</button>
+                    </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-800 mb-1.5 flex items-center gap-1.5">
                             <i class="fa-solid fa-user text-gold-600"></i>
@@ -5680,6 +5690,27 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             gw.style.opacity = '1';
         }
 
+        // 🛡️ حارس الجلسة: يا إما «جاري التحقق» يا إما فورم الدخول — مش الاتنين مع بعض
+        function setGatewayChecking(on) {
+            const chk = document.getElementById('sessionChecking');
+            const form = document.getElementById('gatewayForm');
+            if (chk) chk.classList.toggle('hidden', !on);
+            if (form) form.classList.toggle('hidden', !!on);
+        }
+        function showSessionChecking() {
+            showLoginGateway();
+            setGatewayChecking(true);
+        }
+        // بيفتح شاشة الدخول ومعاها رسالة واضحة + زرار إعادة المحاولة عند اللزوم
+        function revealLoginForm(msg, kind, retry) {
+            showLoginGateway();
+            setGatewayChecking(false);
+            if (msg) showAuthMessage('loginSessionNote', msg, kind || 'warn');
+            else hideAuthMessage('loginSessionNote');
+            const rr = document.getElementById('loginRetryRow');
+            if (rr) rr.classList.toggle('hidden', !retry);
+        }
+
         // ==========================================
         // EMPLOYEE ACCOUNTS & PASSWORD CHECKS
         // ==========================================
@@ -5736,11 +5767,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     if (remember && remember.checked) localStorage.setItem('alharamain_last_username', u);
                     else localStorage.removeItem('alharamain_last_username');
                 } catch (err) {}
-                const ok = await startSession(res.data.session);
+                const sessionResult = await startSession(res.data.session);
                 if (pInput) pInput.value = '';
-                if (!ok) {
+                if (sessionResult === 'inactive') {
+                    clearStoredSession();
                     await sb.auth.signOut();
                     alert('❌ الحساب ده مش مفعّل على النظام. كلّم مدير النظام.');
+                } else if (sessionResult !== 'ok' && !window.__appOpened) {
+                    revealLoginForm(fpText('تم تسجيل الدخول لكن تعذر تحميل بيانات الشركة من السيرفر. اضغط «إعادة المحاولة».', 'Signed in, but company data could not load. Tap Retry.'), 'err', true);
                 }
                 resetBtn();
             }).catch(() => { alert('❌ تعذر الاتصال بالسيرفر.'); resetBtn(); });
@@ -5797,6 +5831,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             // Instantly & smoothly dismiss gateway
             dismissLoginGateway();
+            // علامة إن النظام فتح فعلاً — عشان أي خطأ بعد كده ميرجّعش الموظف لشاشة الدخول وهو جوه
+            window.__appOpened = true;
 
             try {
                 renderTables();
@@ -5813,7 +5849,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         if (k.indexOf('erpui_') === 0) localStorage.removeItem(k);
                     });
                     localStorage.removeItem('sanad_enterprise_user');
-                } catch (e) {}
+                    clearStoredSession();
+                } catch (e) { clearStoredSession(); }
                 location.reload();
             };
             try { cloudStop(); } catch (e) {}
@@ -14690,6 +14727,40 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         const ROLE_USERNAMES = { admin: 'admin', ticketing: 'ticket', umrah: 'umrah', accountant: 'acc' };
         const clientSessionId = 'sess_' + Math.random().toString(36).slice(2, 10);
 
+        // 🔐 تخزين الجلسة: Supabase بيحفظ التوكن في localStorage عشان الموظف يفضل داخل بعد الريفريش،
+        // وبعد فتح تاب جديد، وبعد قفل المتصفح وفتحه تاني — بدل ما يترجع لشاشة الدخول كل مرة.
+        // مفتاح التخزين هو الافتراضي لنفس مشروع Supabase (sb-<ref>-auth-token) — نفس المفتاح القديم بالحرف.
+        const SUPABASE_PROJECT_REF = (String(SUPABASE_URL).match(/^https:\/\/([a-z0-9-]+)\.supabase\.co/i) || [])[1] || '';
+        const SB_AUTH_KEY = 'sb-' + SUPABASE_PROJECT_REF + '-auth-token';
+        function sbTokenKeys(store) {
+            const out = [];
+            try {
+                Object.keys(store || {}).forEach(k => {
+                    if (k === SB_AUTH_KEY || (k.indexOf('sb-') === 0 && k.indexOf('-auth-token') > -1)) out.push(k);
+                });
+            } catch (e) {}
+            return out;
+        }
+        // ترحيل جلسة قديمة كانت في sessionStorage (قبل التحديث) عشان الموظف اللي داخل بالفعل ميتطردش
+        function migrateSessionStorageToLocal() {
+            try {
+                if (!localStorage.getItem(SB_AUTH_KEY)) {
+                    sbTokenKeys(window.sessionStorage).forEach(k => {
+                        const v = window.sessionStorage.getItem(k);
+                        if (v) localStorage.setItem(k, v);
+                    });
+                }
+            } catch (e) { console.warn('session migrate:', e && e.message); }
+            try { sbTokenKeys(window.sessionStorage).forEach(k => window.sessionStorage.removeItem(k)); } catch (e) {}
+        }
+        function hasStoredSession() {
+            try { return !!localStorage.getItem(SB_AUTH_KEY); } catch (e) { return false; }
+        }
+        function clearStoredSession() {
+            try { sbTokenKeys(window.localStorage).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+            try { sbTokenKeys(window.sessionStorage).forEach(k => window.sessionStorage.removeItem(k)); } catch (e) {}
+        }
+
         let sb = null;            // supabase client (real auth, session kept for this tab only)
         let authSession = null;
         let myProfile = null;
@@ -15143,18 +15214,25 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             cloudRealtimeChannel = null;
         }
 
+        // بترجع 'ok' لو الجلسة سليمة والنظام فتح، أو 'inactive' لو الحساب مش مفعّل،
+        // أو 'error' لو بيانات الشركة نفسها متحملتش (الجلسة في الحالتين بتفضل زي ما هي).
         async function startSession(session) {
             window.__sessionStarting = true;
             authSession = session;
-            const { data: prof, error } = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
-            if (error || !prof || !prof.active) return false;
+            const stop = (code) => { window.__sessionStarting = false; return code; };
+            let prof = null, error = null;
+            try {
+                const res = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
+                prof = res.data; error = res.error;
+            } catch (e) { console.error('profile load:', e); return stop('error'); }
+            if (error || !prof || !prof.active) return stop('inactive');
             myProfile = prof;
             await loadOwnerFlags();
             await loadRolePerms();
             state.clients = [];
             let got;
             try { got = await pullAllStateFromCloud(); }
-            catch (err) { console.error(err); updateCloudStatusUI('error', 'تعذر تحميل البيانات: ' + (err.message || err)); return false; }
+            catch (err) { console.error(err); updateCloudStatusUI('error', 'تعذر تحميل البيانات: ' + (err.message || err)); return stop('error'); }
             // شركة جديدة: مفيش أي بيانات وهمية بتتبعت للسيرفر. المدير يبدأ من التعريفات.
             if (!got.core) {
                 updateCloudStatusUI('connected', 'الشركة لسه مفيهاش بيانات. ابدأ بإضافة الخدمات والموردين وحسابات الخزائن من شاشة التعريفات.');
@@ -15177,16 +15255,24 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 }).subscribe();
             restoreLastView();
             window.__sessionStarting = false;
-            return true;
+            return 'ok';
         }
 
         async function initCloudSync() {
             if (typeof window.supabase === 'undefined' || !window.supabase.createClient) {
                 updateCloudStatusUI('error', 'مكتبة Supabase لم تكتمل تحميلها — تحقق من الإنترنت.');
+                window.__authResolved = true;
+                revealLoginForm(fpText('تعذر تحميل ملفات النظام من السيرفر. اتأكد من الإنترنت واضغط «إعادة المحاولة».', 'Could not load the app files. Check your connection and tap Retry.'), 'err', true);
                 return;
             }
             sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-                auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+                auth: {
+                    storage: window.localStorage,
+                    storageKey: SB_AUTH_KEY,
+                    persistSession: true,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: false
+                }
             });
             sb.auth.onAuthStateChange((evt) => {
                 if (evt === 'SIGNED_OUT' && authSession) { authSession = null; myProfile = null; location.reload(); }
@@ -15194,6 +15280,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             // لينك استعادة الباسورد جاي من الإيميل: نفتح شاشة الباسورد الجديد بدل ما ندخل النظام
             const recParams = readRecoveryParams();
+            if (recParams.get('type') === 'recovery' || recParams.get('error_code') || recParams.get('error_description')) window.__authResolved = true;
             if (recParams.get('type') === 'recovery' && recParams.get('access_token')) {
                 const { error: recError } = await sb.auth.setSession({
                     access_token: recParams.get('access_token'),
@@ -15216,11 +15303,41 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 return;
             }
 
-            const { data } = await sb.auth.getSession();
-            if (data && data.session) {
-                const ok = await startSession(data.session);
-                if (!ok) await sb.auth.signOut();
+            // 🛡️ حارس أول تحميل: بنقرا الجلسة المحفوظة قبل أي قرار
+            const hadStored = hasStoredSession();
+            let session = null;
+            try {
+                const { data, error } = await sb.auth.getSession();
+                if (error) console.warn('getSession:', error.message || error);
+                session = (data && data.session) ? data.session : null;
+            } catch (e) { console.warn('getSession failed:', e && e.message); session = null; }
+
+            if (session) {
+                let res = 'error';
+                try { res = await startSession(session); } catch (e) { console.error('startSession:', e); res = 'error'; }
+                window.__authResolved = true;
+                if (res === 'ok' || window.__appOpened) return;
+                if (res === 'inactive') {
+                    // الحساب مش مفعّل أو اتقفل: نمسح الجلسة ونرجّعه للدخول برسالة واضحة
+                    authSession = null; myProfile = null;
+                    clearStoredSession();
+                    try { await sb.auth.signOut(); } catch (e) {}
+                    revealLoginForm(fpText('الحساب ده مش مفعّل على النظام أو اتقفل. كلّم مدير النظام.', 'This account is not active on the system. Contact the system admin.'), 'err', false);
+                    return;
+                }
+                // الجلسة سليمة لكن تحميل بيانات الشركة فشل (شبكة/سيرفر) — منمسحش الجلسة
+                revealLoginForm(fpText('الجلسة موجودة لكن تعذر تحميل بيانات الشركة من السيرفر. اتأكد من الإنترنت واضغط «إعادة المحاولة».', 'Your session is valid but company data could not load. Check your connection and tap Retry.'), 'err', true);
+                return;
+            }
+
+            // مفيش جلسة صالحة على الجهاز
+            clearStoredSession();
+            window.__authResolved = true;
+            if (hadStored) {
+                try { await sb.auth.signOut(); } catch (e) {}
+                revealLoginForm(fpText('انتهت صلاحية الجلسة أو التوكن باظ. سجّل الدخول من جديد.', 'Your session expired or the token is invalid. Please sign in again.'), 'err', false);
             } else {
+                revealLoginForm('', 'warn', false);
                 updateCloudStatusUI('local', 'سجّل الدخول للاتصال بالسيرفر');
             }
         }
@@ -15249,7 +15366,24 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (loginUserField) loginUserField.value = rememberedUser;
             if (loginPassField) loginPassField.value = '';
             try { applyRolePermissions(); } catch (e) {}
-            showLoginGateway();
+
+            // 🛡️ حارس الجلسة عند أول تحميل:
+            // مفيش جلسة محفوظة → شاشة الدخول على طول. فيه جلسة → «جاري التحقق» لحد ما نتأكد منها.
+            try { migrateSessionStorageToLocal(); } catch (e) { console.warn('migrate:', e); }
+            const storedSession = hasStoredSession();
+            if (storedSession) {
+                showSessionChecking();
+                // شبكة بطيئة: منسيبش الشاشة معلقة على «جاري التحقق» للأبد
+                setTimeout(function () {
+                    if (!window.__authResolved) {
+                        revealLoginForm(fpText('الاتصال بالسيرفر بطيء. استنى لحظة أو اضغط «إعادة المحاولة».', 'The server is taking too long. Wait a moment or tap Retry.'), 'warn', true);
+                    }
+                }, 25000);
+            } else {
+                showLoginGateway();
+                setGatewayChecking(false);
+                hideAuthMessage('loginSessionNote');
+            }
             initCloudSync();
         });
     </script>
