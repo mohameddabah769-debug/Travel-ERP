@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.11</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.12</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.11</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.12</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4655,7 +4655,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.11</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.12</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -6998,7 +6998,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }
             // السند بيتشال من السجل، فحركاته في كشوف الحسابات لازم تتشال معاه
             if (Array.isArray(state.currentAccountLedger)) {
-                state.currentAccountLedger = state.currentAccountLedger.filter(e => !(e && String(e.docRef || '') === String(v.no)));
+                // السطور اللي بتتشال لازم تاخد شاهدة حذف، وإلا الدمج مع نسخة السيرفر بيرجّعها بعد الريفريش
+                const _keepLed = [];
+                state.currentAccountLedger.forEach(e => {
+                    if (e && String(e.docRef || '') === String(v.no)) {
+                        markDeleted('currentAccountLedger', e.id);
+                    } else { _keepLed.push(e); }
+                });
+                state.currentAccountLedger = _keepLed;
             }
             markDeleted('vouchers', id);
             state.vouchers = state.vouchers.filter(x => x.id !== id);
@@ -13042,14 +13049,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.11';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.12';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.11';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.12';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -13553,7 +13560,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 || (state.vouchers || []).find(v => v.auto && v.type === 'payment' && v.account === exp.paymentMethod && Math.abs(Number(v.amount || 0) - Number(exp.amount || 0)) < 0.01);
             if (_expV) { markDeleted('vouchers', _expV.id); state.vouchers = (state.vouchers || []).filter(v => v.id !== _expV.id); }
             if (Array.isArray(state.currentAccountLedger)) {
-                state.currentAccountLedger = state.currentAccountLedger.filter(e => !(e && _expV && String(e.docRef || '') === String(_expV.no)));
+                const _keepExpLed = [];
+                state.currentAccountLedger.forEach(e => {
+                    if (e && _expV && String(e.docRef || '') === String(_expV.no)) {
+                        markDeleted('currentAccountLedger', e.id);
+                    } else { _keepExpLed.push(e); }
+                });
+                state.currentAccountLedger = _keepExpLed;
             }
             markDeleted('expenses', exp.id || id);
             state.expenses = state.expenses.filter(x => x.id !== id);
