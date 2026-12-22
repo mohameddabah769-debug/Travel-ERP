@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.3</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.5</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.3</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.5</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -2384,22 +2384,33 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <i class="fa-solid fa-rotate text-[11px]"></i><span>تحديث السجل</span>
                         </button>
                     </div>
-                    <div class="flex items-center gap-2 mb-3">
+                    <div class="flex flex-wrap items-center gap-3 mb-3">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-bold text-slate-400">نوع العملية:</span>
+                            <select id="deletionLogAction" onchange="loadDeletionLog(true)" class="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-[11px] font-bold">
+                                <option value="">الكل</option>
+                                <option value="delete">حذف</option>
+                                <option value="edit">تعديل</option>
+                            </select>
+                        </div>
                         <span class="text-[11px] font-bold text-slate-400">عدد الحركات المعروضة:</span>
                         <span class="text-[11px] font-black text-slate-700 dark:text-slate-200" id="deletionLogCount"></span>
                     </div>
-                    <div class="overflow-x-auto">
+                    <div class="overflow-auto max-h-[60vh] rounded-xl border border-slate-200 dark:border-slate-700">
                         <table class="w-full text-right text-xs whitespace-nowrap">
-                            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase font-bold text-[11px] border-b border-slate-200 dark:border-slate-700">
+                            <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-[10px] border-b border-slate-200 dark:border-slate-700">
                                 <tr>
-                                    <th class="p-3 rounded-r-xl">التاريخ والوقت</th>
-                                    <th class="p-3">الموظف</th>
-                                    <th class="p-3">النوع</th>
-                                    <th class="p-3 rounded-l-xl">السجل المحذوف</th>
+                                    <th class="p-2 sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">التاريخ والوقت</th>
+                                    <th class="p-2 sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">الموظف</th>
+                                    <th class="p-2 sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">العملية</th>
+                                    <th class="p-2 sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">النوع</th>
+                                    <th class="p-2 sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">السجل</th>
+                                    <th class="p-2 sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">الجهاز</th>
+                                    <th class="p-2 sticky top-0 bg-slate-100 dark:bg-slate-800 z-10">المستند</th>
                                 </tr>
                             </thead>
                             <tbody id="deletionLogBody" class="divide-y divide-slate-100 dark:divide-slate-800">
-                                <tr><td colspan="4" class="p-6 text-center text-slate-400 font-bold">لسه مفيش حذف مسجل.</td></tr>
+                                <tr><td colspan="7" class="p-6 text-center text-slate-400 font-bold">لسه مفيش حركة مسجلة.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -2869,6 +2880,27 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
     <!-- ============================================== -->
     <!-- SYSTEM RESET & BACKUP MODAL                    -->
     <!-- ============================================== -->
+    <!-- عرض المستند المحذوف/المعدّل -->
+    <div id="deletionDocModal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-3 hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden">
+            <div class="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 p-4">
+                <div class="min-w-0">
+                    <h3 id="deletionDocTitle" class="font-black text-sm text-slate-900 dark:text-slate-100">مستند</h3>
+                    <p id="deletionDocMeta" class="text-[10px] text-slate-500 mt-1"></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="printDeletionDoc()" class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg cursor-pointer"><i class="fa-solid fa-print text-[10px]"></i> طباعة</button>
+                    <button type="button" onclick="closeDeletionDoc()" class="text-slate-400 hover:text-slate-700 text-lg cursor-pointer px-1">✕</button>
+                </div>
+            </div>
+            <div class="overflow-auto p-4">
+                <table class="w-full text-right text-[11px]">
+                    <tbody id="deletionDocBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <div id="systemResetModal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4 hidden">
         <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl max-w-2xl w-full p-6 sm:p-7 shadow-2xl border border-rose-200 dark:border-rose-900/60 animate-[fadeIn_0.2s_ease-in-out] max-h-[92vh] overflow-y-auto">
             <!-- Modal Header -->
@@ -4608,7 +4640,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.3</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.5</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -8399,7 +8431,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 normAr(b.service).includes(nq) ||
                 normAr(b.supplier).includes(nq) ||
                 (b.sell + '').includes(nq) ||
-                normAr(b.currency || '').includes(nq)
+                normAr(b.currency || '').includes(nq) ||
+                normAr(b.clientPhone || '').includes(nq) ||
+                normAr(b.ticketNo || '').includes(nq) ||
+                normAr(typeof bookingTicketNo === 'function' ? bookingTicketNo(b) : '').includes(nq)
             );
 
             // 2. Search B2B Companies
@@ -12739,14 +12774,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.3';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.5';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.3';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.5';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -13621,38 +13656,144 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             umrahGroups: 'مجموعة عمرة', staff: 'موظف', bankAccounts: 'حساب بنكي', cashDrawers: 'خزينة',
             services: 'خدمة', currencies: 'عملة', chartOfAccounts: 'بند محاسبي'
         };
+        // وصف مختصر للجهاز من الـ user-agent (بلا IP ولا تتبع)
+        function describeDevice(ua) {
+            const u = String(ua || '');
+            if (!u) return '—';
+            let os = 'غير معروف';
+            if (/Windows NT 10/i.test(u)) os = 'Windows';
+            else if (/Windows/i.test(u)) os = 'Windows';
+            else if (/Android/i.test(u)) os = 'Android';
+            else if (/iPhone|iPad|iPod/i.test(u)) os = 'iOS';
+            else if (/Mac OS X|Macintosh/i.test(u)) os = 'macOS';
+            else if (/Linux/i.test(u)) os = 'Linux';
+            let br = 'غير معروف';
+            if (/Edg\//i.test(u)) br = 'Edge';
+            else if (/OPR\/|Opera/i.test(u)) br = 'Opera';
+            else if (/Chrome\//i.test(u)) br = 'Chrome';
+            else if (/Firefox\//i.test(u)) br = 'Firefox';
+            else if (/Safari\//i.test(u)) br = 'Safari';
+            const mobile = /Mobile|Android|iPhone/i.test(u) ? ' 📱' : '';
+            return br + ' / ' + os + mobile;
+        }
+        const LEDGER_RECORD_LABELS = {
+            pnr: 'رقم الحجز (PNR)', client: 'اسم العميل', clientPhone: 'رقم العميل', passenger: 'اسم المسافر',
+            ticketNo: 'رقم التذكرة', service: 'الخدمة', from: 'من', to: 'إلى', route: 'خط السير',
+            supplier: 'المورد', travelDate: 'تاريخ السفر', sell: 'سعر البيع', cost: 'سعر الشراء',
+            paid: 'المسدد', currency: 'العملة', tripStatus: 'الحالة', createdBy: 'الموظف', notes: 'ملاحظات',
+            type: 'النوع', no: 'رقم السند', party: 'الطرف', amount: 'المبلغ', account: 'الحساب',
+            category: 'البند', date: 'التاريخ', staff: 'الموظف', name: 'الاسم', phone: 'الهاتف',
+            docType: 'نوع القيد', docRef: 'رقم المستند', debitOriginal: 'مدين (بعملته)', creditOriginal: 'دائن (بعملته)',
+            fxRate: 'سعر التحويل', cur: 'العملة', airline: 'شركة الطيران', ticketNumber: 'رقم التذكرة',
+            bal: 'الرصيد', custodian: 'أمين الخزينة', iban: 'IBAN', code: 'الكود'
+        };
+        function ledgerFieldLabel(k) { return LEDGER_RECORD_LABELS[k] || k; }
+        function escHtml(v) {
+            return String(v === null || v === undefined ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+        let deletionLogRows = [];
         async function loadDeletionLog(force) {
             const body = document.getElementById('deletionLogBody');
             if (!body) return;
-            if (!canViewDeletionLog()) { body.innerHTML = '<tr><td colspan="4" class="p-3 text-slate-400 font-bold">سجل الحذف مش متاح لدورك.</td></tr>'; return; }
+            if (!canViewDeletionLog()) { body.innerHTML = '<tr><td colspan="7" class="p-3 text-slate-400 font-bold">سجل الحذف مش متاح لدورك.</td></tr>'; return; }
             if (!sb) return;
             try {
-                const { data, error } = await sb.from('erp_deletions')
-                    .select('deleted_at, deleted_by_name, field, label, record_id')
+                const filter = (document.getElementById('deletionLogAction') || {}).value || '';
+                let q = sb.from('erp_deletions')
+                    .select('id, deleted_at, deleted_by_name, field, label, record_id, action, device, snapshot, changes')
                     .eq('tenant_id', myProfile.tenant_id)
                     .order('deleted_at', { ascending: false })
-                    .limit(100);
+                    .limit(150);
+                if (filter) q = q.eq('action', filter);
+                const { data, error } = await q;
                 if (error) throw error;
                 const rows = data || [];
+                deletionLogRows = rows;
                 const cnt = document.getElementById('deletionLogCount');
                 if (cnt) cnt.innerText = rows.length ? ('(' + rows.length + ')') : '';
                 if (!rows.length) {
-                    body.innerHTML = '<tr><td colspan="4" class="p-3 text-slate-400 font-bold">لسه مفيش حذف مسجل.</td></tr>';
+                    body.innerHTML = '<tr><td colspan="7" class="p-3 text-slate-400 font-bold">لسه مفيش حركة مسجلة.</td></tr>';
                     return;
                 }
                 body.innerHTML = rows.map(r => {
                     const d = new Date(r.deleted_at);
                     const when = d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-                    return '<tr class="border-b border-rose-100/60">' +
-                        '<td class="p-2 font-mono font-bold text-slate-600">' + when + '</td>' +
-                        '<td class="p-2 font-bold text-slate-800">' + (r.deleted_by_name || '—') + '</td>' +
-                        '<td class="p-2"><span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold">' + (DELETION_FIELD_AR[r.field] || r.field) + '</span></td>' +
-                        '<td class="p-2 font-bold text-slate-700">' + (r.label || r.record_id || '—') + '</td>' +
+                    const isEdit = String(r.action || 'delete') === 'edit';
+                    const opBadge = isEdit
+                        ? '<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-700 font-bold">تعديل</span>'
+                        : '<span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 font-bold">حذف</span>';
+                    const nChanged = isEdit && r.changes ? Object.keys(r.changes).length : 0;
+                    const summary = isEdit ? ('تعديل ' + nChanged + ' حقل') : (r.label || r.record_id || '—');
+                    return '<tr class="border-b border-slate-100 dark:border-slate-800">' +
+                        '<td class="p-2 font-mono font-bold text-slate-600 dark:text-slate-300">' + when + '</td>' +
+                        '<td class="p-2 font-bold text-slate-800 dark:text-slate-100">' + escHtml(r.deleted_by_name || '—') + '</td>' +
+                        '<td class="p-2">' + opBadge + '</td>' +
+                        '<td class="p-2"><span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold">' + escHtml(DELETION_FIELD_AR[r.field] || r.field) + '</span></td>' +
+                        '<td class="p-2 font-bold text-slate-700 dark:text-slate-200">' + escHtml(summary) + '</td>' +
+                        '<td class="p-2 text-[11px] text-slate-500">' + escHtml(describeDevice(r.device)) + '</td>' +
+                        '<td class="p-2"><button type="button" onclick="openDeletionDoc(' + Number(r.id) + ')" class="bg-slate-900 hover:bg-slate-800 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg cursor-pointer">عرض المستند</button></td>' +
                         '</tr>';
                 }).join('');
             } catch (e) {
-                body.innerHTML = '<tr><td colspan="4" class="p-3 text-rose-600 font-bold">تعذر تحميل السجل: ' + (e.message || e) + '</td></tr>';
+                body.innerHTML = '<tr><td colspan="7" class="p-3 text-rose-600 font-bold">تعذر تحميل السجل: ' + escHtml(e.message || e) + '</td></tr>';
             }
+        }
+
+        // عرض المستند المحذوف/المعدّل كامل + طباعة
+        function openDeletionDoc(id) {
+            const row = (deletionLogRows || []).find(r => Number(r.id) === Number(id));
+            if (!row) return;
+            const modal = document.getElementById('deletionDocModal');
+            const title = document.getElementById('deletionDocTitle');
+            const meta = document.getElementById('deletionDocMeta');
+            const bodyEl = document.getElementById('deletionDocBody');
+            const isEdit = String(row.action || 'delete') === 'edit';
+            if (title) title.innerText = (isEdit ? 'مستند معدّل — ' : 'مستند محذوف — ') + (DELETION_FIELD_AR[row.field] || row.field);
+            if (meta) {
+                const d = new Date(row.deleted_at);
+                meta.innerText = (isEdit ? 'اتعدّل بواسطة ' : 'اتحذف بواسطة ') + (row.deleted_by_name || '—') + ' — ' +
+                    d.toLocaleDateString('ar-EG') + ' ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) +
+                    ' — الجهاز: ' + describeDevice(row.device);
+            }
+            const snap = row.snapshot || {};
+            let html = '';
+            if (isEdit && row.changes) {
+                html += '<tr><td colspan="2" class="p-2 bg-sky-50 dark:bg-slate-800 font-black text-sky-800 dark:text-sky-300">الحقول اللي اتغيرت</td></tr>';
+                Object.keys(row.changes).forEach(k => {
+                    const ch = row.changes[k] || {};
+                    html += '<tr><td class="p-2 font-bold text-slate-600 dark:text-slate-300 align-top">' + escHtml(ledgerFieldLabel(k)) + '</td>' +
+                        '<td class="p-2 font-mono text-[11px]"><span class="text-rose-600 line-through">' + escHtml(ch.from === null || ch.from === undefined ? '—' : (typeof ch.from === 'object' ? JSON.stringify(ch.from) : ch.from)) + '</span>' +
+                        ' <span class="text-slate-400">←</span> <span class="text-emerald-700 font-bold">' + escHtml(ch.to === null || ch.to === undefined ? '—' : (typeof ch.to === 'object' ? JSON.stringify(ch.to) : ch.to)) + '</span></td></tr>';
+                });
+                html += '<tr><td colspan="2" class="p-2 bg-slate-50 dark:bg-slate-800 font-black text-slate-700 dark:text-slate-200">بيانات السجل بعد التعديل</td></tr>';
+            }
+            Object.keys(snap).forEach(k => {
+                if (k === 'id') return;
+                const v = snap[k];
+                const shown = (v === null || v === undefined) ? '—' : (typeof v === 'object' ? JSON.stringify(v) : String(v));
+                html += '<tr><td class="p-2 font-bold text-slate-600 dark:text-slate-300 align-top w-1/3">' + escHtml(ledgerFieldLabel(k)) + '</td><td class="p-2 font-mono text-[11px] text-slate-800 dark:text-slate-100 break-all">' + escHtml(shown) + '</td></tr>';
+            });
+            if (!html) html = '<tr><td class="p-3 text-slate-400 font-bold" colspan="2">مفيش بيانات محفوظة للسجل ده.</td></tr>';
+            if (bodyEl) bodyEl.innerHTML = html;
+            if (modal) modal.classList.remove('hidden');
+        }
+        function closeDeletionDoc() {
+            const modal = document.getElementById('deletionDocModal');
+            if (modal) modal.classList.add('hidden');
+        }
+        function printDeletionDoc() {
+            const t = document.getElementById('deletionDocTitle');
+            const m = document.getElementById('deletionDocMeta');
+            const b = document.getElementById('deletionDocBody');
+            if (!t || !b) return;
+            const w = window.open('', '_blank');
+            if (!w) { alert('المتصفح منع فتح نافذة الطباعة.'); return; }
+            w.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>' + escHtml(t.innerText) + '</title>' +
+                '<style>body{font-family:Arial,sans-serif;padding:18px}h2{margin:0 0 4px;font-size:16px}p{font-size:11px;color:#555;margin:0 0 10px}' +
+                'table{width:100%;border-collapse:collapse;font-size:11px}td{border:1px solid #ccc;padding:6px;text-align:right;vertical-align:top}</style></head><body>' +
+                '<h2>' + escHtml(t.innerText) + '</h2><p>' + escHtml(m ? m.innerText : '') + '</p><table>' + b.innerHTML + '</table></body></html>');
+            w.document.close(); w.focus();
+            setTimeout(() => { try { w.print(); } catch (e) {} }, 350);
         }
 
         // 👥 STAFF & PERMISSIONS (CRUD & RBAC)
