@@ -15304,7 +15304,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }
 
             // 🛡️ حارس أول تحميل: بنقرا الجلسة المحفوظة قبل أي قرار
-            const hadStored = hasStoredSession();
+            // (بنستخدم اللي اتقرأ وقت فتح الصفحة قبل ما مكتبة Supabase تمسح توكن باظ بنفسها)
+            const hadStored = (typeof window.__hadStoredSession === 'boolean') ? window.__hadStoredSession : hasStoredSession();
             let session = null;
             try {
                 const { data, error } = await sb.auth.getSession();
@@ -15371,6 +15372,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             // مفيش جلسة محفوظة → شاشة الدخول على طول. فيه جلسة → «جاري التحقق» لحد ما نتأكد منها.
             try { migrateSessionStorageToLocal(); } catch (e) { console.warn('migrate:', e); }
             const storedSession = hasStoredSession();
+            window.__hadStoredSession = storedSession;
             if (storedSession) {
                 showSessionChecking();
                 // شبكة بطيئة: منسيبش الشاشة معلقة على «جاري التحقق» للأبد
