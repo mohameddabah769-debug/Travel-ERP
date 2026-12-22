@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v2.9</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.0</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1035,6 +1035,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <span data-i18n="expenses">المصروفات العمومية للمكتب</span>
                     </div>
                     <span class="badge-amber text-[10px] font-bold px-2 py-0.5 rounded-full" id="sidebarExpensesCount">5 قيود</span>
+                </button>
+                <button onclick="navTo('ledger')" id="nav-ledger" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <i class="fa-solid fa-list-ol w-5 text-center text-sm text-sky-600"></i>
+                        <span data-i18n="ledger">كشف السيستم</span>
+                    </div>
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">متسلسل</span>
                 </button>
                 <button onclick="navTo('reports')" id="nav-reports" class="sidebar-link w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition text-right cursor-pointer">
                     <div class="flex items-center gap-3">
@@ -1395,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.9</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.0</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -2265,6 +2272,120 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             <!-- ============================================== -->
             <!-- 7.5. DELETION LOG (سجل الحذف)                   -->
             <!-- ============================================== -->
+            <!-- ============================================== -->
+            <!-- كشف السيستم: كشف واحد متسلسل لكل الحركات -->
+            <!-- ============================================== -->
+            <div id="view-ledger" class="section-view space-y-6">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-4 gap-3">
+                        <div>
+                            <h3 class="font-black text-lg text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-list-ol text-sky-600"></i>
+                                <span>كشف السيستم</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">كل حركة في النظام بالترتيب الزمني: الطرف، نوع الحركة، المبلغ بعملته وسعر التحويل، والرصيد بعد كل حركة. عرض فقط — مفيش أي حساب جديد أو تعديل على البيانات.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="exportSystemLedgerCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-file-csv text-[11px]"></i><span>تصدير CSV</span>
+                            </button>
+                            <button type="button" onclick="printSystemLedger()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-print text-[11px]"></i><span>طباعة</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                        <div class="rounded-xl border border-sky-200 bg-sky-50/40 dark:bg-slate-800/40 dark:border-slate-700 p-3">
+                            <div class="text-[11px] font-black text-sky-800 dark:text-sky-300 mb-2">صافي حركة الكشف (من القيود)</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">جنيه</div>
+                                    <div class="font-black text-sm text-slate-900 dark:text-slate-100" id="sysLedEgp">0 ج.م</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">دولار</div>
+                                    <div class="font-black text-sm text-slate-900 dark:text-slate-100" id="sysLedUsd">0 $</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">ريال</div>
+                                    <div class="font-black text-sm text-slate-900 dark:text-slate-100" id="sysLedSar">0 ر.س</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 dark:bg-slate-800/40 dark:border-slate-700 p-3">
+                            <div class="text-[11px] font-black text-emerald-800 dark:text-emerald-300 mb-2">الكاش المتاح (الخزائن والبنوك)</div>
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">جنيه</div>
+                                    <div class="font-black text-sm text-emerald-700" id="sysCashEgp">0 ج.م</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">دولار</div>
+                                    <div class="font-black text-sm text-emerald-700" id="sysCashUsd">0 $</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] font-bold text-slate-500">ريال</div>
+                                    <div class="font-black text-sm text-emerald-700" id="sysCashSar">0 ر.س</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3">
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">من تاريخ</label>
+                            <input type="date" id="sysLedFrom" onchange="renderSystemLedger()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">إلى تاريخ</label>
+                            <input type="date" id="sysLedTo" onchange="renderSystemLedger()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">نوع الطرف</label>
+                            <select id="sysLedParty" onchange="renderSystemLedger()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                                <option value="">الكل</option>
+                                <option value="RETAIL">عميل أفراد</option>
+                                <option value="COMPANY">شركة/وكيل</option>
+                                <option value="SUPPLIER">مورد</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">بحث</label>
+                            <input type="text" id="sysLedSearch" oninput="renderSystemLedger()" placeholder="اسم الطرف أو رقم المستند" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="text-[11px] font-bold text-slate-400">عدد الحركات المعروضة:</span>
+                        <span class="text-[11px] font-black text-slate-700 dark:text-slate-200" id="sysLedCount">0</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-right text-xs whitespace-nowrap">
+                            <thead class="bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 uppercase font-bold text-[11px] border-b border-slate-200 dark:border-slate-700">
+                                <tr>
+                                    <th class="p-3 rounded-r-xl">#</th>
+                                    <th class="p-3">التاريخ</th>
+                                    <th class="p-3">الطرف</th>
+                                    <th class="p-3">نوع الطرف</th>
+                                    <th class="p-3">نوع الحركة</th>
+                                    <th class="p-3">المستند</th>
+                                    <th class="p-3">المبلغ بعملته</th>
+                                    <th class="p-3">سعر التحويل</th>
+                                    <th class="p-3">مدين ج.م</th>
+                                    <th class="p-3">دائن ج.م</th>
+                                    <th class="p-3 rounded-l-xl">الرصيد بعد الحركة</th>
+                                </tr>
+                            </thead>
+                            <tbody id="sysLedgerBody" class="divide-y divide-slate-100 dark:divide-slate-800">
+                                <tr><td colspan="11" class="p-6 text-center text-slate-400 font-bold">لسه مفيش حركات.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-[10px] text-slate-400 font-bold mt-3">الرصيد بعد الحركة = مجموع (مدين − دائن) بالجنيه من أول الشاشة لحد السطر. الأرقام دي عرض من قيود الكشف الموجودة، ومفيش أي تغيير في حسابات النظام.</p>
+                </div>
+            </div>
+
             <div id="view-deletions" class="section-view space-y-6">
                 <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xs border border-slate-200 dark:border-slate-800 p-6">
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 dark:border-slate-800 pb-4 mb-4 gap-3">
@@ -4503,7 +4624,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.9</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.0</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -5079,12 +5200,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // ==========================================
         // الأرباح والتقارير والخزائن والبنوك وصلاحيات الفريق للمدير العام بس.
         const ROLE_VIEWS = {
-            admin: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports', 'definitions', 'permissions'],
+            admin: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports', 'ledger', 'definitions', 'permissions'],
             // حساب العرض فقط: بيشوف كل شاشات التشغيل والتقارير، من غير التعريفات وصلاحيات الفريق
-            viewer: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports'],
+            viewer: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers', 'umrah', 'treasury', 'expenses', 'reports', 'ledger'],
             ticketing: ['dashboard', 'bookings', 'desksales', 'clients', 'suppliers'],
             umrah: ['dashboard', 'bookings', 'clients', 'suppliers', 'umrah'],
-            accountant: ['dashboard', 'bookings', 'clients', 'suppliers', 'treasury', 'expenses', 'definitions'],
+            accountant: ['dashboard', 'bookings', 'clients', 'suppliers', 'treasury', 'expenses', 'ledger', 'definitions'],
             sales: ['dashboard', 'bookings', 'clients']
         };
 
@@ -5289,6 +5410,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             if (viewId === 'deletions' && typeof loadDeletionLog === 'function') {
                 try { loadDeletionLog(true); } catch (e) { console.warn(e); }
+            }
+            if (viewId === 'ledger' && typeof renderSystemLedger === 'function') {
+                try { renderSystemLedger(); } catch (e) { console.warn(e); }
             }
             if (viewId === 'expenses' && typeof renderExpensesTable === 'function') {
                 populateExpensePaymentMethods();
@@ -9204,6 +9328,177 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             elC.className = sel.value === 'credit' ? activeCls : idleCls;
         }
 
+        // ================= كشف السيستم (عرض فقط) =================
+        function sysLedParse(d) {
+            const t = String(d || '').trim();
+            if (!t) return 0;
+            let m = t.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{1,2}):(\d{2})/);
+            if (m) return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime();
+            m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})\s*(ص|م|AM|PM)?)?/);
+            if (m) {
+                let h = +(m[4] || 0);
+                const ap = m[6] || '';
+                if ((ap === 'م' || ap === 'PM') && h < 12) h += 12;
+                if ((ap === 'ص' || ap === 'AM') && h === 12) h = 0;
+                return new Date(+m[3], +m[2] - 1, +m[1], h, +(m[5] || 0)).getTime();
+            }
+            const t2 = Date.parse(t);
+            return isNaN(t2) ? 0 : t2;
+        }
+        function sysLedCurrencyKind(cur) {
+            const c = String(cur || '').toUpperCase();
+            if (c.indexOf('USD') !== -1 || c.indexOf('$') !== -1 || c.indexOf('دولار') !== -1) return 'USD';
+            if (c.indexOf('SAR') !== -1 || c.indexOf('ريال') !== -1 || c.indexOf('ر.س') !== -1) return 'SAR';
+            return 'EGP';
+        }
+        function sysLedgerRows() {
+            const rows = (state.currentAccountLedger || []).map(e => {
+                const cur = String((e && e.cur) || 'ج.م');
+                const fx = Number((e && e.fxRate) || 1) || 1;
+                const dOrig = Number((e && e.debitOriginal) || 0);
+                const cOrig = Number((e && e.creditOriginal) || 0);
+                const dBase = Number((e && e.debitBase) || 0) || (dOrig * fx);
+                const cBase = Number((e && e.creditBase) || 0) || (cOrig * fx);
+                return {
+                    id: String((e && e.id) || ''),
+                    date: String((e && e.date) || ''),
+                    party: String((e && e.partyName) || ''),
+                    ptype: String((e && e.partyType) || ''),
+                    docType: String((e && e.docType) || ''),
+                    docRef: String((e && e.docRef) || ''),
+                    cur: cur, kind: sysLedCurrencyKind(cur), fx: fx,
+                    dOrig: dOrig, cOrig: cOrig, dBase: dBase, cBase: cBase,
+                    ts: sysLedParse((e && e.date) || '')
+                };
+            });
+            rows.sort((a, b) => (a.ts - b.ts) || String(a.id).localeCompare(String(b.id)));
+            return rows;
+        }
+        function sysLedPartyLabel(t) {
+            if (t === 'SUPPLIER') return 'مورد';
+            if (t === 'COMPANY') return 'شركة/وكيل';
+            if (t === 'RETAIL') return 'عميل أفراد';
+            return t || '—';
+        }
+        function sysLedCash() {
+            const out = { EGP: 0, USD: 0, SAR: 0 };
+            (state.cashDrawers || []).concat(state.bankAccounts || []).forEach(a => {
+                if (!a || !a.name) return;
+                let code = '';
+                try { code = String(typeof currencyCodeOf === 'function' ? currencyCodeOf(a.cur || 'ج.م') : sysLedCurrencyKind(a.cur)); }
+                catch (e) { code = sysLedCurrencyKind(a.cur); }
+                const kind = code === 'USD' ? 'USD' : code === 'SAR' ? 'SAR' : (code === 'EGP' ? 'EGP' : '');
+                if (!kind) return;
+                out[kind] += Number(a.bal || 0);
+            });
+            return out;
+        }
+        function sysLedFiltered() {
+            const from = ((document.getElementById('sysLedFrom') || {}).value) || '';
+            const to = ((document.getElementById('sysLedTo') || {}).value) || '';
+            const party = ((document.getElementById('sysLedParty') || {}).value) || '';
+            const q = (((document.getElementById('sysLedSearch') || {}).value) || '').trim().toLowerCase();
+            const fromTs = from ? new Date(from + 'T00:00:00').getTime() : null;
+            const toTs = to ? new Date(to + 'T23:59:59').getTime() : null;
+            return sysLedgerRows().filter(r => {
+                if (party && r.ptype !== party) return false;
+                if (fromTs !== null && r.ts && r.ts < fromTs) return false;
+                if (toTs !== null && r.ts && r.ts > toTs) return false;
+                if (q) {
+                    const hay = (r.party + ' ' + r.docRef + ' ' + r.docType + ' ' + sysLedPartyLabel(r.ptype)).toLowerCase();
+                    if (hay.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+        }
+        function sysLedNum(n) {
+            return (Number(n) || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        }
+        function renderSystemLedger() {
+            const tbody = document.getElementById('sysLedgerBody');
+            if (!tbody) return;
+            const all = sysLedgerRows();
+            let netEgp = 0, netUsd = 0, netSar = 0;
+            all.forEach(r => {
+                const orig = r.dOrig - r.cOrig;
+                if (r.kind === 'USD') netUsd += orig;
+                else if (r.kind === 'SAR') netSar += orig;
+                else netEgp += orig;
+            });
+            const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            setTxt('sysLedEgp', sysLedNum(netEgp) + ' ج.م');
+            setTxt('sysLedUsd', sysLedNum(netUsd) + ' $');
+            setTxt('sysLedSar', sysLedNum(netSar) + ' ر.س');
+            // الكاش المتاح فعليًا: أرصدة الخزائن والبنوك بعملاتها (عرض فقط، من غير أي حساب جديد)
+            const cash = sysLedCash();
+            setTxt('sysCashEgp', sysLedNum(cash.EGP) + ' ج.م');
+            setTxt('sysCashUsd', sysLedNum(cash.USD) + ' $');
+            setTxt('sysCashSar', sysLedNum(cash.SAR) + ' ر.س');
+
+            const rows = sysLedFiltered();
+            setTxt('sysLedCount', String(rows.length));
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-slate-400 font-bold">مفيش حركات مطابقة للفلتر.</td></tr>';
+                return;
+            }
+            let bal = 0;
+            tbody.innerHTML = rows.map((r, i) => {
+                bal += (r.dBase - r.cBase);
+                const amt = (r.dOrig ? '+' : (r.cOrig ? '-' : '')) + ' ' + sysLedNum(r.dOrig || r.cOrig) + ' ' + r.cur;
+                return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="p-3 font-mono text-[11px] text-slate-400">${i + 1}</td>
+                    <td class="p-3 font-mono text-[11px] text-slate-600 dark:text-slate-300">${r.date || '—'}</td>
+                    <td class="p-3 font-bold text-slate-800 dark:text-slate-100">${r.party || '—'}</td>
+                    <td class="p-3 text-[11px] text-slate-500">${sysLedPartyLabel(r.ptype)}</td>
+                    <td class="p-3 text-[11px] font-bold text-slate-700 dark:text-slate-200">${r.docType || '—'}</td>
+                    <td class="p-3 font-mono text-[11px] text-sky-700">${r.docRef || '—'}</td>
+                    <td class="p-3 font-mono font-bold text-slate-800 dark:text-slate-100">${amt}</td>
+                    <td class="p-3 font-mono text-[11px] text-slate-500">${sysLedNum(r.fx)}</td>
+                    <td class="p-3 font-mono font-bold text-amber-600">${r.dBase ? sysLedNum(r.dBase) : '—'}</td>
+                    <td class="p-3 font-mono font-bold text-emerald-600">${r.cBase ? sysLedNum(r.cBase) : '—'}</td>
+                    <td class="p-3 font-mono font-black ${bal >= 0 ? 'text-slate-900 dark:text-slate-100' : 'text-rose-600'}">${sysLedNum(bal)} ج.م</td>
+                </tr>`;
+            }).join('');
+        }
+        function exportSystemLedgerCsv() {
+            const rows = sysLedFiltered();
+            if (!rows.length) { alert('مفيش حركات للتصدير.'); return; }
+            const head = ['#', 'التاريخ', 'الطرف', 'نوع الطرف', 'نوع الحركة', 'المستند', 'المبلغ', 'العملة', 'سعر التحويل', 'مدين ج.م', 'دائن ج.م', 'الرصيد بعد الحركة'];
+            let bal = 0;
+            const lines = [head.join(',')];
+            rows.forEach((r, i) => {
+                bal += (r.dBase - r.cBase);
+                const cells = [i + 1, r.date, r.party, sysLedPartyLabel(r.ptype), r.docType, r.docRef, (r.dOrig || r.cOrig), r.cur, r.fx, r.dBase, r.cBase, bal];
+                lines.push(cells.map(c => '"' + String(c === undefined || c === null ? '' : c).replace(/"/g, '""') + '"').join(','));
+            });
+            const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'system-ledger-' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        }
+        function printSystemLedger() {
+            const table = document.querySelector('#view-ledger table');
+            if (!table) return;
+            const cards = ['sysLedEgp', 'sysLedUsd', 'sysLedSar'].map(id => {
+                const el = document.getElementById(id);
+                return el ? el.innerText : '';
+            }).join(' | ');
+            const cashCards = ['sysCashEgp', 'sysCashUsd', 'sysCashSar'].map(id => {
+                const el = document.getElementById(id);
+                return el ? el.innerText : '';
+            }).join(' | ');
+            const w = window.open('', '_blank');
+            if (!w) { alert('المتصفح منع فتح نافذة الطباعة.'); return; }
+            w.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>كشف السيستم</title>'
+                + '<style>body{font-family:Arial,sans-serif;padding:16px}h2{margin:0 0 6px}p{font-size:12px;color:#555}'
+                + 'table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #ccc;padding:5px;text-align:right}'
+                + 'th{background:#f1f5f9}</style></head><body><h2>كشف السيستم</h2>'
+                + '<p>صافي حركة الكشف: ' + cards + '</p><p>الكاش المتاح (خزائن وبنوك): ' + cashCards + '</p>' + table.outerHTML + '</body></html>');
+            w.document.close();
+            w.focus();
+            setTimeout(() => { try { w.print(); } catch (e) {} }, 350);
+        }
         function renderLedgerModalRows(partyType, partyId, partyName) {
             const tbody = document.getElementById('ledgerModalTbody');
             if (!tbody) return;
@@ -12450,14 +12745,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v2.9';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.0';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.9';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.0';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
