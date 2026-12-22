@@ -36,6 +36,7 @@
             .mobile-card-pad { padding: 1rem !important; }
         }
         .mob-nav-btn.active { color: #d97706 !important; font-weight: 900 !important; }
+        .del-locked { display: none !important; }
         .mob-nav-btn.active i { transform: scale(1.12); }
         
         /* Custom luxury scrollbar */
@@ -975,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v2.5</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v2.6</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1396,7 +1397,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.5</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v2.6</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -2224,6 +2225,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                     <th class="p-3.5" data-i18n="th_booking_perm">صلاحية الحجز</th>
                                     <th class="p-3.5" data-i18n="th_profit_perm">الاطلاع على الأرباح</th>
                                     <th class="p-3.5" data-i18n="th_voucher_perm">سندات الصرف والقبض</th>
+                                    <th class="p-3.5" data-i18n="th_delete_perm">صلاحية الحذف</th>
                                     <th class="p-3.5 text-center" data-i18n="th_status">الحالة</th>
                                     <th class="p-3.5 text-center" data-i18n="th_actions">الإجراءات</th>
                                 </tr>
@@ -3834,6 +3836,18 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                 </div>
 
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">صلاحية الحذف (حجوزات/سندات/مصروفات)</label>
+                        <select id="stfDeletePerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <option value="🔒 محجوب">🔒 محجوب (الافتراضي للموظفين)</option>
+                            <option value="✓ متاح (حذف)">✓ متاح (حذف)</option>
+                        </select>
+                        <p class="text-[9px] text-slate-400 dark:text-slate-500 mt-1 leading-tight font-bold">الحذف افتراضيًا للمدير/المالك بس، والسيرفر بيرفض أي حذف من دور مش معاه الصلاحية.</p>
+                    </div>
+                    <div></div>
+                </div>
+
                 <div id="stfOwnerNote" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800">
                     <i class="fa-solid fa-crown"></i> ده حساب مالك النظام — حذفه ممنوع من السيرفر نفسه.
                 </div>
@@ -4419,7 +4433,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.5</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v2.6</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -5483,6 +5497,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             try { renderUmrah(); } catch (e) { console.error(e); }
             renderCurrencyTicker();
             populateCurrencyDropdowns();
+            try { applyDeleteLockUI(); } catch (e) {}
             // لو شاشة التقارير مفتوحة، تتحدث فورًا بعد أي حركة (حجز/سند/مصروف)
             try {
                 const rv = document.getElementById('view-reports');
@@ -6503,6 +6518,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
 
         function deleteVoucher(id) {
+            if (denyDeleteIfNotAllowed()) return;
             const v = (state.vouchers || []).find(x => x.id === id);
             if (!v) return;
             // سند قبض تلقائي مربوط بحجز: حذفه لوحده بيسيب الحجز "مسدد" والفلوس رجعت للخزينة
@@ -6816,6 +6832,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             alert(`✓ تم حفظ بيانات البنك (${name}) بنجاح ورصيده المعتمد: ${bal.toLocaleString()} ${cur}`);
         }
         function deleteBank(bankId) {
+            if (denyDeleteIfNotAllowed()) return;
             const b = state.bankAccounts.find(x => String(x.id) === String(bankId));
             if (!b) return;
             const used = accountUsageCount(b.name);
@@ -6886,6 +6903,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             alert(`✓ تم حفظ بيانات العميل (${name}) بنجاح.`);
         }
         function deleteClient(idx) {
+            if (denyDeleteIfNotAllowed()) return;
             const c = state.clients[idx];
             if (!c) return;
             if (confirm(`هل أنت متأكد من حذف العميل (${c.name})؟`)) {
@@ -7105,6 +7123,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             alert(`✓ تم حفظ بيانات المورد (${name}) بنجاح.`);
         }
         function deleteSupplier(idxOrId) {
+            if (denyDeleteIfNotAllowed()) return;
             normalizeSuppliers();
             const s = supplierById(idxOrId);
             if (!s) return;
@@ -7602,6 +7621,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             });
         }
         function umrahDeleteGroup(id) {
+            if (denyDeleteIfNotAllowed()) return;
             const g = (state.umrahGroups || []).find(x => x.id === id); if (!g) return;
             if (!confirm('حذف المجموعة (' + g.name + ') بكل معتمريها وغرفها؟')) return;
             markDeleted('umrahGroups', id);
@@ -7616,6 +7636,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             ], v => { g.rooms.push({ id: 'r_' + Date.now(), no: v.no, hotel: v.hotel, cap: Number(v.cap) || 4 }); umrahSave(); });
         }
         function umrahDeleteRoom(rid) {
+            if (denyDeleteIfNotAllowed()) return;
             const g = umrahGroup(); if (!g) return;
             if (!confirm('حذف الغرفة؟ المعتمرون فيها هيتشال تسكينهم.')) return;
             g.rooms = g.rooms.filter(r => r.id !== rid); g.pilgrims.forEach(p => { if (p.roomId === rid) p.roomId = ''; }); umrahSave();
@@ -7644,6 +7665,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             });
         }
         function umrahDeletePilgrim(pid) {
+            if (denyDeleteIfNotAllowed()) return;
             const g = umrahGroup(); if (!g) return;
             const p = (g.pilgrims || []).find(x => x.id === pid);
             const paid = Number(p && p.paid || 0);
@@ -7798,6 +7820,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
 
         function deleteBooking(bId) {
+            if (denyDeleteIfNotAllowed()) return;
             const b = state.bookings.find(x => x.id === bId);
             if (!b) return;
             // كل السندات المربوطة بالحجز: سند القبض الأصلي + أي سند استرداد اتسجل عند الإلغاء
@@ -8067,6 +8090,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
 
         function deleteCurrency(code) {
+            if (denyDeleteIfNotAllowed()) return;
             const cur = state.currencies.find(c => c.code === code);
             if (!cur) return;
             if (cur.isBase) {
@@ -8657,6 +8681,20 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 else if (first.type === 'currency') selectCurrencyResult(first.idx);
             }
         }
+
+        // بعد أي رسم (جداول أو نوافذ) أزرار الحذف بتتقفل تاني لأي دور مش معاه الصلاحية
+        (function watchDeleteButtons() {
+            try {
+                const run = () => { try { applyDeleteLockUI(); } catch (e) {} };
+                document.addEventListener('DOMContentLoaded', () => {
+                    run();
+                    new MutationObserver(() => {
+                        clearTimeout(window.__delLockTimer);
+                        window.__delLockTimer = setTimeout(run, 50);
+                    }).observe(document.body, { childList: true, subtree: true });
+                });
+            } catch (e) {}
+        })();
 
         function clearGlobalSearch() {
             const input = document.getElementById('globalSearchInput');
@@ -9770,6 +9808,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
         // حذف تذكرة من العهدة بيرجّع مستحق المورد زي ما كان
         function deleteInventoryTicket(id) {
+            if (denyDeleteIfNotAllowed()) return;
             const list = state.ticketInventory || [];
             const idx = list.findIndex(t => String(t.id) === String(id));
             if (idx < 0) return;
@@ -10084,6 +10123,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             alert(`✓ تم اعتماد وحفظ بيانات الشركة (${name}) بنجاح.`);
         }
         function deleteCompany(idxOrId) {
+            if (denyDeleteIfNotAllowed()) return;
             const c = companyById(idxOrId);
             if (!c) return;
             if (confirm(`هل أنت متأكد من حذف شركة (${c.name}) وسجل الائتمان؟`)) {
@@ -10174,6 +10214,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             alert(`✓ تم حفظ بيانات العميل (${name}) بنجاح.`);
         }
         function deleteRetailCustomer(idxOrId) {
+            if (denyDeleteIfNotAllowed()) return;
             const r = retailById(idxOrId);
             if (!r) return;
             if (confirm(`هل أنت متأكد من حذف العميل (${r.name})؟`)) {
@@ -12117,6 +12158,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             alert(`✓ تم حفظ الخدمة (${name}) بنجاح وإتاحتها في قوائم الحجز فورياً.`);
         }
         function deleteService(idx) {
+            if (denyDeleteIfNotAllowed()) return;
             ensureRecordIds();
             const s = state.services[idx];
             if (!s) return;
@@ -12172,6 +12214,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             alert(`✓ تم حفظ البند المحاسبي (${name}) وتحديث دليل الحسابات وبنود المصروفات فورياً.`);
         }
         function deleteAccountItem(idx) {
+            if (denyDeleteIfNotAllowed()) return;
             const a = state.chartOfAccounts[idx];
             if (!a) return;
             if (confirm(`هل أنت متأكد من حذف البند المحاسبي (${a.name})؟`)) {
@@ -12240,6 +12283,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             return vs + bs + tr;
         }
         function deleteCashDrawer(idxOrId) {
+            if (denyDeleteIfNotAllowed()) return;
             const d = (typeof idxOrId === 'number') ? state.cashDrawers[idxOrId] : (state.cashDrawers || []).find(x => String(x.id) === String(idxOrId));
             if (!d) return;
             const used = accountUsageCount(d.name);
@@ -12282,14 +12326,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v2.5';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v2.6';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.5';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v2.6';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -12769,6 +12813,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
 
         function deleteExpense(id) {
+            if (denyDeleteIfNotAllowed()) return;
             const exp = (state.expenses || []).find(x => x.id === id);
             if (!exp) return;
 
@@ -13161,12 +13206,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // صلاحيات كل دور: صاحب الحساب (admin) هو اللي بيحددها من شاشة صلاحيات فريق العمل،
         // والسيرفر بينفذها كمان (my_perm) فمش بتتغير من المتصفح.
         const ROLE_PERM_DEFAULTS = {
-            admin:      { booking: 'full',  profit: true,  voucher: 'full',    collect: true },
-            accountant: { booking: 'full',  profit: false, voucher: 'full',    collect: true },
-            ticketing:  { booking: 'air',   profit: false, voucher: 'deposit', collect: true },
-            umrah:      { booking: 'hotel', profit: false, voucher: 'deposit', collect: true },
-            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true },
-            viewer:     { booking: 'view',  profit: true,  voucher: 'none',    collect: false }
+            admin:      { booking: 'full',  profit: true,  voucher: 'full',    collect: true,  del: true },
+            accountant: { booking: 'full',  profit: false, voucher: 'full',    collect: true,  del: false },
+            ticketing:  { booking: 'air',   profit: false, voucher: 'deposit', collect: true,  del: false },
+            umrah:      { booking: 'hotel', profit: false, voucher: 'deposit', collect: true,  del: false },
+            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true,  del: false },
+            viewer:     { booking: 'view',  profit: true,  voucher: 'none',    collect: false, del: false }
         };
         function rolePerms(role) {
             const d = ROLE_PERM_DEFAULTS[role] || ROLE_PERM_DEFAULTS.ticketing;
@@ -13206,6 +13251,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 voucher: p.voucher,
                 withdraw: p.voucher === 'full',
                 collect: p.collect !== false,
+                del: p.del === true,
+                delText: p.del === true ? '✓ متاح (حذف)' : '🔒 محجوب',
                 bookingText: bookingText,
                 profitText: p.profit ? '✓ متاح كامل' : '🔒 محجوب للموظف',
                 voucherText: voucherText
@@ -13239,7 +13286,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         function syncStaffPermsFromRole() {
             const roleEl = document.getElementById('stfRoleKey');
             const p = staffPermsForRole((roleEl && roleEl.value) || 'ticketing');
-            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfVoucherPerm: p.voucherText };
+            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfVoucherPerm: p.voucherText, stfDeletePerm: p.delText };
             const canEdit = isPermsOwner();
             Object.keys(map).forEach(id => {
                 const el = document.getElementById(id);
@@ -13307,6 +13354,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                     ${rolePerms.voucherText}
                                 </span>
                             </td>
+                            <td class="p-3.5">
+                                <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold ${rolePerms.del ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-600 border border-red-200'}">
+                                    ${rolePerms.delText}
+                                </span>
+                            </td>
                             <td class="p-3.5 text-center">
                                 <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
                                     ${isActive ? (isEn ? '● Active' : '● نشط') : (isEn ? '○ Inactive' : '○ موقوف')}
@@ -13348,6 +13400,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 document.getElementById('stfBookingPerm').value = s.bookingPerm;
                 document.getElementById('stfProfitPerm').value = s.profitPerm;
                 document.getElementById('stfVoucherPerm').value = s.voucherPerm;
+                const _dp = document.getElementById('stfDeletePerm');
+                if (_dp) _dp.value = staffPermsForRole(s.role).delText;
                 document.getElementById('stfStatus').value = s.status || 'نشط';
                 title.innerHTML = '<i class="fa-solid fa-user-pen text-gold-600"></i> <span>تعديل بيانات الموظف والصلاحيات</span>';
                 const ownerRow = isOwnerStaff(s);
@@ -13406,6 +13460,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const bookingPerm = document.getElementById('stfBookingPerm').value;
             const profitPerm = document.getElementById('stfProfitPerm').value;
             const voucherPerm = document.getElementById('stfVoucherPerm').value;
+            const deletePerm = (document.getElementById('stfDeletePerm') || {}).value || '🔒 محجوب';
             const status = document.getElementById('stfStatus').value;
 
             const staffObj = {
@@ -13426,7 +13481,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 saveRolePerms(role, {
                     booking: BOOKING_PERM_CODES[bookingPerm] || 'full',
                     profit: profitPerm === '✓ متاح كامل',
-                    voucher: VOUCHER_PERM_CODES[voucherPerm] || 'deposit'
+                    voucher: VOUCHER_PERM_CODES[voucherPerm] || 'deposit',
+                    del: deletePerm === '✓ متاح (حذف)'
                 });
             }
 
@@ -13455,6 +13511,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
 
         function deleteStaff(idx) {
+            if (denyDeleteIfNotAllowed()) return;
             const s = state.staff[idx];
             if (!s) return;
             if (isOwnerStaff(s)) {
@@ -14982,6 +15039,27 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             try { return !!staffPermsForRole(myProfile.role).profit; } catch (e) { return false; }
         }
         function canSeeProfit() { return canReadProfit(); }
+
+        // 🗑️ صلاحية الحذف: مستقلة عن باقي الصلاحيات. المدير/المالك بس افتراضيًا،
+        // وصاحب الحساب يقدر يمنحها لدور من شاشة صلاحيات فريق العمل (role_perms.del على السيرفر).
+        function canDeleteRecords() {
+            if (!myProfile) return false;
+            if (myProfile.role === 'admin') return true;
+            try { return staffPermsForRole(myProfile.role).del === true; } catch (e) { return false; }
+        }
+        const DELETE_DENIED_MSG = 'حذف البيانات من صلاحية المدير فقط. صاحب الحساب يقدر يمنح الصلاحية من شاشة صلاحيات فريق العمل.';
+        function denyDeleteIfNotAllowed() {
+            if (canDeleteRecords()) return false;
+            alert(DELETE_DENIED_MSG);
+            return true;
+        }
+        // أي زرار حذف بيتشال من الشاشة لأي دور مش معاه الصلاحية (والدوال نفسها بترفض كمان)
+        function applyDeleteLockUI() {
+            const locked = !canDeleteRecords();
+            document.querySelectorAll('[onclick^="delete"],[onclick*="delete"],[onclick*="umrahDelete"]').forEach(el => {
+                el.classList.toggle('del-locked', locked);
+            });
+        }
         const knownIds = { b: new Set(), t: new Set() };
         function rememberIds() {
             (state.bookings || []).forEach(b => knownIds.b.add(String(b.id)));
