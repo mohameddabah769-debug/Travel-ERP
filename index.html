@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.10</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.11</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.10</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.11</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4655,7 +4655,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.10</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.11</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -6352,7 +6352,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             try { postBookingToParty(state.bookings[0], paid, receiptAccount); } catch (e) { console.warn('party link:', e && e.message); }
 
             // كلفة الحجز بتتخصم من رصيد المورد (المستحق له) — بنعلّم الحجز إنه اتخصم فعلاً
-            try { const _supCh = chargeSupplierForBooking(supplier, cur, costFinal); if (_supCh) state.bookings[0].supCharge = _supCh; } catch (e) { console.warn('supplier due:', e && e.message); }
+            try {
+                const _supCh = chargeSupplierForBooking(supplier, cur, costFinal);
+                if (_supCh) { state.bookings[0].supCharge = _supCh; pushBookingCostRow(state.bookings[0], _supCh); }
+            } catch (e) { console.warn('supplier due:', e && e.message); }
 
             saveStateToLocalStorage();
             renderTables();
@@ -7486,6 +7489,30 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             sup.due = Math.round((supNum(sup.due) - Number(charge.amount)) * 100) / 100;
             return true;
         }
+        // سطر تكلفة الحجز في كشف حساب المورد — بيتسجل أوتوماتيك مع الحجز، وبيتعكس بالتعديل والحذف
+        function pushBookingCostRow(b, charge) {
+            if (!b || !charge || !(Number(charge.amount) > 0)) return;
+            const sup = supplierForBooking(charge.name);
+            const sCur = (sup && sup.cur) || 'ج.م';
+            const rate = fxRateOf(sCur) || 1;
+            pushLedgerRow({
+                partyType: 'SUPPLIER', partyId: sup ? sup.id : '', partyName: charge.name,
+                docType: 'تكلفة حجز', docRef: b.pnr, cur: sCur, fxRate: rate,
+                debitOriginal: 0, creditOriginal: Number(charge.amount), debitBase: 0, creditBase: Number(charge.amount) * rate,
+                notes: 'تكلفة الحجز ' + (b.pnr || '') + (b.fromTo ? ' — ' + b.fromTo : '')
+            });
+        }
+        // شيل سطور تكلفة الحجز من كشف المورد (بشاهدة حذف عشان ما ترجعش من نسخة السيرفر)
+        function removeBookingCostRows(pnr) {
+            if (!Array.isArray(state.currentAccountLedger)) return;
+            const keep = [];
+            state.currentAccountLedger.forEach(r => {
+                if (r && String(r.docRef || '') === String(pnr || '') && String(r.docType || '') === 'تكلفة حجز') {
+                    markDeleted('currentAccountLedger', r.id);
+                } else { keep.push(r); }
+            });
+            state.currentAccountLedger = keep;
+        }
         // سطر في كشف حساب المورد: الاستلام دائن (بيزوّد اللي علينا)، والاسترداد مدين (بيقلّله)
         // بنخزّن المبلغ بعملة المورد زي chargeSupplierForBooking، والأساس بالجنيه زي باقي السطور
         function supplierTicketRow(ticket, kind, amountInTicketCur) {
@@ -7928,10 +7955,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
             // رصيد المورد: نرجّع اللي اتخصم فعلاً من الحجز ده ونخصم الكلفة الجديدة (مش خصم مزدوج)
             try {
+                removeBookingCostRows(b.pnr);
                 releaseSupplierCharge(b.supCharge);
                 delete b.supCharge;
                 const _supCh = chargeSupplierForBooking(b.supplier, b.currency || 'ج.م', Number(b.cost || 0));
-                if (_supCh) b.supCharge = _supCh;
+                if (_supCh) { b.supCharge = _supCh; pushBookingCostRow(b, _supCh); }
             } catch (e) { console.warn('supplier due:', e && e.message); }
 
             saveStateToLocalStorage();
@@ -8352,7 +8380,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     state.vouchers = state.vouchers.filter(x => _ids.indexOf(x.id) === -1);
                 }
                 // رصيد المورد بيرجع بكلفة الحجز المحذوف (بس لو كان اتخصم منها فعلاً)
-                try { releaseSupplierCharge(b.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
+                try { removeBookingCostRows(b.pnr); releaseSupplierCharge(b.supCharge); } catch (e) { console.warn('supplier due:', e && e.message); }
                 markDeleted('bookings', bId);
                 // الحجز كان مسجل على حساب العميل/الشركة — لازم نعكسه زي ما عكسنا الخزينة والسند
                 reverseBookingOnDelete(b);
@@ -13014,14 +13042,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.10';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.11';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.10';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.11';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
