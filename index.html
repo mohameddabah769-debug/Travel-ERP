@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.18</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.19</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.18</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.19</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -1975,7 +1975,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </div>
                         <div>
                             <label class="block text-[10px] text-slate-500 dark:text-slate-400 mb-1">المبلغ (ج.م)</label>
-                            <input type="number" id="qExpAmount" step="1" min="1" required placeholder="0" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-mono font-black text-rose-600 dark:text-rose-400">
+                            <input type="number" id="qExpAmount" step="0.01" min="1" required placeholder="0" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs font-mono font-black text-rose-600 dark:text-rose-400">
                         </div>
                         <div>
                             <button type="submit" class="w-full bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 text-white font-extrabold py-2 px-3 rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
@@ -3075,11 +3075,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-3 gap-2.5">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_sales">سعر البيع *</label>
-                        <input type="number" id="mSell" required oninput="calcNewBookingProfitLive()" placeholder="18500" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="mSell" required oninput="calcNewBookingProfitLive()" placeholder="18500" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_cost">سعر الشراء (التكلفة) *</label>
-                        <input type="number" id="mCost" required oninput="calcNewBookingProfitLive()" placeholder="16000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="mCost" required oninput="calcNewBookingProfitLive()" placeholder="16000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_currency">العملة</label>
@@ -3102,7 +3102,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-end">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_paid_remaining">المبلغ المسدد (المدفوع كاش/بنك) *</label>
-                        <input type="number" id="mPaid" required oninput="this.dataset.touched='true';calcNewBookingProfitLive()" placeholder="المبلغ المسدد" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-700 dark:text-emerald-400 font-mono dark:bg-slate-800 dark:border-slate-700">
+                        <input type="number" step="0.01" id="mPaid" required oninput="this.dataset.touched='true';calcNewBookingProfitLive()" placeholder="المبلغ المسدد" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-700 dark:text-emerald-400 font-mono dark:bg-slate-800 dark:border-slate-700">
                     </div>
                     <!-- Live Profit & Remaining Summary Card -->
                     <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between font-bold text-xs">
@@ -3160,7 +3160,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المبلغ</label>
-                        <input type="number" id="vAmount" oninput="updateVoucherAccountWarn(); updateVoucherPartyBalance()" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="vAmount" oninput="updateVoucherAccountWarn(); updateVoucherPartyBalance()" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عملة المبلغ</label>
@@ -3228,7 +3228,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المبلغ</label>
-                        <input type="number" id="btAmount" required placeholder="50000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="btAmount" required placeholder="50000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">رقم المرجع / التحويل</label>
@@ -3272,7 +3272,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الرصيد الفعلي</label>
-                        <input type="number" id="mbBal" required placeholder="100000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="mbBal" required placeholder="100000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">العملة</label>
@@ -3326,15 +3326,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي المبيعات</label>
-                        <input type="number" id="mcSales" required placeholder="25000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="mcSales" required placeholder="25000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المسدد</label>
-                        <input type="number" id="mcPaid" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="mcPaid" required placeholder="15000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المتبقي (الآجل)</label>
-                        <input type="number" id="mcDue" required placeholder="10000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-amber-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="mcDue" required placeholder="10000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-amber-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                 </div>
                 <div class="pt-2">
@@ -3386,11 +3386,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي التعامل (من كشف حسابه)</label>
-                        <input type="number" id="msTotal" readonly placeholder="يتحسب تلقائيًا" title="إجمالي اللي اتحسب على المورد في كشف حسابه (فواتير + حركات) ومش بيتكتب بالإيد" class="w-full bg-slate-100 border rounded-xl p-2.5 font-bold text-slate-500 dark:bg-slate-800 dark:border-slate-700 cursor-not-allowed">
+                        <input type="number" step="0.01" id="msTotal" readonly placeholder="يتحسب تلقائيًا" title="إجمالي اللي اتحسب على المورد في كشف حسابه (فواتير + حركات) ومش بيتكتب بالإيد" class="w-full bg-slate-100 border rounded-xl p-2.5 font-bold text-slate-500 dark:bg-slate-800 dark:border-slate-700 cursor-not-allowed">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المستحق له</label>
-                        <input type="number" id="msDue" required placeholder="12000" oninput="updateSupplierDueHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+                        <input type="number" step="0.01" id="msDue" required placeholder="12000" oninput="updateSupplierDueHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
                         <div id="msDueHint" class="text-[11px] font-bold mt-1 text-slate-500">دائن / مدين</div>
                     </div>
                 </div>
@@ -3479,11 +3479,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-3 gap-2.5">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_sales">سعر البيع</label>
-                        <input type="number" id="ebSell" required oninput="calcEbProfit()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
+                        <input type="number" step="0.01" id="ebSell" required oninput="calcEbProfit()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_cost">سعر الشراء (التكلفة)</label>
-                        <input type="number" id="ebCost" required oninput="calcEbProfit()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
+                        <input type="number" step="0.01" id="ebCost" required oninput="calcEbProfit()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_currency">العملة</label>
@@ -3497,7 +3497,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" data-i18n="th_paid_remaining">المبلغ المسدد (المدفوع)</label>
-                    <input type="number" id="ebPaid" required oninput="calcEbProfit()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-400 font-mono rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
+                    <input type="number" step="0.01" id="ebPaid" required oninput="calcEbProfit()" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-400 font-mono rounded-xl p-2.5 font-bold focus:ring-2 focus:ring-gold-500">
                 </div>
 
                 <!-- Live Profit Badge -->
@@ -3839,11 +3839,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">سعر البيع المقترح</label>
-                        <input type="number" id="srvSell" required placeholder="4500" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="srvSell" required placeholder="4500" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">التكلفة التقديرية</label>
-                        <input type="number" id="srvCost" required placeholder="3800" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-700 dark:text-slate-300 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="srvCost" required placeholder="3800" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-700 dark:text-slate-300 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                 </div>
                 <div class="pt-2">
@@ -3959,11 +3959,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">سقف الرصيد المسموح</label>
-                        <input type="number" id="drwLimit" required placeholder="100000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="drwLimit" required placeholder="100000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">الرصيد الدفتري الحالي</label>
-                        <input type="number" id="drwBal" required placeholder="25000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                        <input type="number" step="0.01" id="drwBal" required placeholder="25000" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-emerald-600 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                     </div>
                 </div>
                 <div class="pt-2">
@@ -4429,7 +4429,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">سعر البيع للعميل (ج.م):</label>
-                        <input type="number" id="dsSellPrice" required oninput="calculateDeskSaleMargin()" placeholder="مثال: 18500" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 font-bold text-emerald-600 text-sm">
+                        <input type="number" step="0.01" id="dsSellPrice" required oninput="calculateDeskSaleMargin()" placeholder="مثال: 18500" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 font-bold text-emerald-600 text-sm">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">صافي ربح العملية:</label>
@@ -4520,11 +4520,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">التكلفة الصافية من المصدر:</label>
-                        <input type="number" id="invNetCost" required placeholder="14000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 font-bold text-red-500">
+                        <input type="number" step="0.01" id="invNetCost" required placeholder="14000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 font-bold text-red-500">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">سعر البيع المقترح:</label>
-                        <input type="number" id="invSellPrice" required placeholder="16500" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 font-bold text-emerald-600">
+                        <input type="number" step="0.01" id="invSellPrice" required placeholder="16500" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 font-bold text-emerald-600">
                     </div>
                 </div>
                 <div class="pt-2">
@@ -4574,7 +4574,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">سقف الائتمان المسموح (ج.م):</label>
-                        <input type="number" id="compCreditLimit" required placeholder="80000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 font-bold text-sky-600">
+                        <input type="number" step="0.01" id="compCreditLimit" required placeholder="80000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2.5 font-bold text-sky-600">
                     </div>
                 </div>
                 <div>
@@ -4624,11 +4624,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="grid grid-cols-3 gap-2">
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي الحساب:</label>
-                        <input type="number" id="custTotal" required placeholder="25000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 font-bold">
+                        <input type="number" step="0.01" id="custTotal" required placeholder="25000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 font-bold">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المسدد:</label>
-                        <input type="number" id="custPaid" required placeholder="15000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 font-bold text-emerald-600">
+                        <input type="number" step="0.01" id="custPaid" required placeholder="15000" class="w-full bg-slate-50 dark:bg-slate-800 border rounded-xl p-2 font-bold text-emerald-600">
                     </div>
                     <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تاريخ القسط:</label>
@@ -4659,7 +4659,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.18</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.19</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -4920,7 +4920,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <label class="block text-slate-700 dark:text-slate-300 mb-1">المبلغ (ج.م):</label>
-                        <input type="number" id="expInputAmount" step="1" min="1" required placeholder="0.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono font-black text-rose-600 dark:text-rose-400 text-sm focus:outline-hidden focus:border-rose-500">
+                        <input type="number" id="expInputAmount" step="0.01" min="1" required placeholder="0.00" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 font-mono font-black text-rose-600 dark:text-rose-400 text-sm focus:outline-hidden focus:border-rose-500">
                     </div>
                 </div>
 
@@ -7555,6 +7555,22 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 }
             }
         }
+        // 💱 خانات الفلوس: الرقم بيظهر بخانتين عشريتين بعد ما الكتابة تخلص (عرض وتحقق بس — مفيش أي تغيير في الحسابات)
+        function formatMoneyInput(el) {
+            if (!el || el.tagName !== 'INPUT' || el.type !== 'number') return;
+            if (el.readOnly || el.disabled) return;
+            if (String(el.getAttribute('step') || '') !== '0.01') return;
+            const raw = String(el.value || '').trim();
+            if (raw === '') return;
+            const n = Number(raw);
+            if (!isFinite(n)) return;
+            const fixed = n.toFixed(2);
+            if (fixed !== raw) {
+                el.value = fixed;
+                try { el.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+            }
+        }
+        document.addEventListener('blur', function (e) { formatMoneyInput(e.target); }, true);
         function costInSupplierCurrency(cost, bookingCur, sup) {
             const amt = supNum(cost);
             if (!amt) return 0;
@@ -8099,8 +8115,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 const paid = Number(b.paid || 0);
                 const drawers = (state.cashDrawers || []).map((d, i) => `<option value="${i}">${d.name} (${d.cur})</option>`).join('');
                 body = `<div class="text-xs text-slate-500 font-bold">المبلغ المسدد من العميل: ${paid.toLocaleString()} ${cur} | التكلفة: ${Number(b.cost || 0).toLocaleString()} ${cur}</div>
-                    <div><label class="block font-bold mb-1">المبلغ المسترد للعميل *</label><input type="number" id="bkaRefund" min="0" max="${paid}" value="${paid}" class="${inp}"></div>
-                    <div><label class="block font-bold mb-1">المسترد من المورد (لو في)</label><input type="number" id="bkaSupRefund" min="0" value="0" class="${inp}"></div>
+                    <div><label class="block font-bold mb-1">المبلغ المسترد للعميل *</label><input type="number" step="0.01" id="bkaRefund" min="0" max="${paid}" value="${paid}" class="${inp}"></div>
+                    <div><label class="block font-bold mb-1">المسترد من المورد (لو في)</label><input type="number" step="0.01" id="bkaSupRefund" min="0" value="0" class="${inp}"></div>
                     <div><label class="block font-bold mb-1">الخزينة المتأثرة</label><select id="bkaDrawer" class="${inp}"><option value="">بدون حركة خزينة</option>${drawers}</select></div>
                     <div><label class="block font-bold mb-1">سبب الإلغاء</label><input type="text" id="bkaReason" class="${inp}"></div>`;
             }
@@ -13233,14 +13249,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.18';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.19';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.18';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.19';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
