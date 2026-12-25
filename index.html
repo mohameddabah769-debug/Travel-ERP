@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.19</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.20</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.19</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.20</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4659,7 +4659,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.19</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.20</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -7513,6 +7513,25 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const label = (document.documentElement.lang === 'en') ? 'Equals ' : 'يعادل ';
             return '<div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-1">' + label + txt + ' ' + baseSym + '</div>';
         }
+        // معادل رصيد العميل بعملته — رصيد العميل مخزّن بالمصري دايماً، فبنقسم على سعر العملة الحالي
+        // بيظهر بس لو عملة العميل مسجلة وغير الجنيه المصري، والرصيد مش صفر
+        function customerDueForeignNote(rec) {
+            if (!rec) return '';
+            const cur = String(rec.currency || '').trim();
+            if (!cur) return '';
+            const base = (state.currencies || []).find(c => c && c.isBase) || { symbol: 'ج.م', code: 'EGP' };
+            const baseSym = base.symbol || 'ج.م';
+            if (cur === baseSym || cur === (base.code || 'EGP')) return '';
+            const due = Number(rec.due) || 0;
+            if (!due) return '';
+            const rate = fxRateOf(cur);
+            if (!(isFinite(rate) && rate > 0) || rate === 1) return '';
+            const foreign = Math.round((Math.abs(due) / rate) * 100) / 100;
+            if (!isFinite(foreign) || !foreign) return '';
+            const txt = foreign.toLocaleString('en-US', { maximumFractionDigits: 2 });
+            const label = (document.documentElement.lang === 'en') ? 'Equals ' : 'يعادل ';
+            return '<div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mt-1">' + label + txt + ' ' + cur + '</div>';
+        }
         function supplierDueEgp(sup) {
             if (!sup) return 0;
             return Math.round(supNum(sup.due) * (fxRateOf(sup.cur || 'ج.م') || 1) * 100) / 100;
@@ -9460,7 +9479,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </td>
                         <td class="p-3.5 font-bold text-slate-700 dark:text-slate-300">${(c.sales || 0).toLocaleString()} ج.م</td>
                         <td class="p-3.5 font-bold text-emerald-600">${(c.paid || 0).toLocaleString()} ج.م</td>
-                        <td class="p-3.5 font-black ${due > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${due.toLocaleString()} ج.م</td>
+                        <td class="p-3.5 font-black ${due > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${due.toLocaleString()} ج.م${customerDueForeignNote(c)}</td>
                         <td class="p-3.5 text-[11px] font-bold ${Number(c.credit || 0) > 0 ? 'text-emerald-600' : 'text-slate-300'}">${Number(c.credit || 0) > 0 ? Number(c.credit).toLocaleString() + ' ج.م' : '—'}</td>
                         <td class="p-3.5 text-center flex items-center justify-center gap-1.5 flex-wrap">
                             <button onclick="openCurrentAccountLedger('COMPANY', '${c.id}')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-700 text-[11px] px-2.5 py-1 rounded-lg transition font-bold cursor-pointer flex items-center gap-1" title="كشف الحساب الجاري التراكمي">
@@ -9513,6 +9532,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <td class="p-3.5 font-bold text-emerald-600">${paid.toLocaleString()} ج.م</td>
                         <td class="p-3.5">
                             <span class="inline-block font-black ${due > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}">${due.toLocaleString()} ج.م</span>
+                            ${customerDueForeignNote(c)}
                             ${Number(c.credit || 0) > 0 ? `<div class="text-[10px] font-bold text-emerald-600">رصيد دائن: ${Number(c.credit).toLocaleString()} ج.م</div>` : ''}
                             ${c.dueDate && c.dueDate !== '-' ? `<div class="text-[9px] text-slate-400">القسط: ${c.dueDate}</div>` : ''}
                         </td>
@@ -13249,14 +13269,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.19';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.20';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.19';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.20';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
