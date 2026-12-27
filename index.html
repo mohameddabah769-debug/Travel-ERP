@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.20</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.21</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.20</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.21</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -1749,6 +1749,11 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </p>
 
                     <div class="flex flex-wrap items-center gap-2 mb-3">
+                        <div class="relative flex-1 min-w-[220px]">
+                            <i class="fa-solid fa-magnifying-glass absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                            <input id="supSearchInput" type="text" autocomplete="off" oninput="onSupplierSearchInput()" placeholder="ابحث باسم المورد أو جزء من الاسم…" class="w-full bg-white border border-slate-300 rounded-xl py-2 pr-9 pl-9 text-xs font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+                            <button type="button" id="supSearchClearBtn" onclick="clearSupplierSearch()" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer" title="مسح البحث">✕</button>
+                        </div>
                         <button id="supFilterOwedBtn" onclick="toggleSupplierOwedFilter()" class="bg-white hover:bg-red-50 text-slate-700 border border-slate-300 font-bold text-xs px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 cursor-pointer dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700">
                             <i class="fa-solid fa-filter text-[11px]"></i>
                             <span>اللي عليّا بس</span>
@@ -1758,6 +1763,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <i class="fa-solid fa-print text-[11px]"></i>
                             <span>طباعة القايمة</span>
                         </button>
+                        <span id="supSearchResultNote" class="hidden text-xs font-black text-slate-600 dark:text-slate-300"></span>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -4659,7 +4665,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.20</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.21</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -11251,6 +11257,43 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 }
             }
         }
+        // بحث الموردين بالاسم: بيطابق أي جزء من الاسم بعد توحيد الحروف (أ/إ/آ ← ا، ى ← ي، ة ← ه، وبدون تشكيل)
+        let supplierSearchQuery = '';
+        function normalizeSearchText(v) {
+            return String(v || '')
+                .toLowerCase()
+                .replace(/[\u064B-\u0652\u0640]/g, '')
+                .replace(/[أإآٱ]/g, 'ا')
+                .replace(/ى/g, 'ي')
+                .replace(/ة/g, 'ه')
+                .replace(/[^\p{L}\p{N}]+/gu, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+        function onSupplierSearchInput() {
+            const inp = document.getElementById('supSearchInput');
+            supplierSearchQuery = inp ? inp.value : '';
+            const clr = document.getElementById('supSearchClearBtn');
+            if (clr) clr.classList.toggle('hidden', !supplierSearchQuery.trim());
+            renderSuppliersTable();
+        }
+        function clearSupplierSearch() {
+            const inp = document.getElementById('supSearchInput');
+            if (inp) { inp.value = ''; inp.focus(); }
+            supplierSearchQuery = '';
+            const clr = document.getElementById('supSearchClearBtn');
+            if (clr) clr.classList.add('hidden');
+            renderSuppliersTable();
+        }
+        function filterSuppliersBySearch(list) {
+            const q = normalizeSearchText(supplierSearchQuery);
+            if (!q) return list;
+            const words = q.split(' ').filter(Boolean);
+            return (list || []).filter(s => {
+                const hay = normalizeSearchText((s && s.name) || '');
+                return words.every(w => hay.indexOf(w) !== -1);
+            });
+        }
         function toggleSupplierOwedFilter() {
             supplierOwedOnly = !supplierOwedOnly;
             renderSuppliersTable();
@@ -11310,8 +11353,26 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const isEn = document.documentElement.lang === 'en';
             try { renderSupplierSummary(); } catch (e) {}
 
+            const _q = normalizeSearchText(supplierSearchQuery);
+            if (customList === null && _q) list = filterSuppliersBySearch(list);
+            const searchNote = document.getElementById('supSearchResultNote');
+            if (searchNote) {
+                if (customList === null && _q) {
+                    searchNote.classList.remove('hidden');
+                    searchNote.innerText = isEn
+                        ? ('Search results for "' + supplierSearchQuery.trim() + '": ' + list.length + ' supplier(s)')
+                        : ('نتيجة البحث عن «' + supplierSearchQuery.trim() + '»: ' + list.length + ' مورد');
+                } else {
+                    searchNote.classList.add('hidden');
+                    searchNote.innerText = '';
+                }
+            }
+
             if (list.length === 0) {
-                sBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">${isEn ? '🔍 No suppliers found matching your search' : (supplierOwedOnly ? '✅ مفيش أي مورد دائن — كله متصفّي' : '🔍 لم يتم العثور على شركات طيران أو موردين مطابقين للبحث')}</td></tr>`;
+                const emptyMsg = _q
+                    ? (isEn ? ('No supplier matches "' + supplierSearchQuery.trim() + '". Try part of the name.') : ('مفيش مورد بالاسم «' + supplierSearchQuery.trim() + '». جرّب جزء من الاسم.'))
+                    : (isEn ? 'No suppliers yet' : (supplierOwedOnly ? '✅ مفيش أي مورد دائن — كله متصفّي' : '🔍 لم يتم العثور على شركات طيران أو موردين مطابقين للبحث'));
+                sBody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400 font-bold">${emptyMsg}${_q ? '<div class="mt-2"><button type="button" onclick="clearSupplierSearch()" class="text-[11px] font-black text-slate-700 underline cursor-pointer">مسح البحث</button></div>' : ''}</td></tr>`;
                 return;
             }
 
@@ -13269,14 +13330,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.20';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.21';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.20';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.21';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
