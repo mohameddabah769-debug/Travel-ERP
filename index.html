@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.26</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.27</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.26</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.27</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -3396,9 +3396,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <input type="number" step="0.01" id="msTotal" readonly placeholder="يتحسب تلقائيًا" title="إجمالي اللي اتحسب على المورد في كشف حسابه (فواتير + حركات) ومش بيتكتب بالإيد" class="w-full bg-slate-100 border rounded-xl p-2.5 font-bold text-slate-500 dark:bg-slate-800 dark:border-slate-700 cursor-not-allowed">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">المستحق له</label>
-                        <input type="number" step="0.01" id="msDue" required placeholder="12000" oninput="updateSupplierDueHint()" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
-                        <div id="msDueHint" class="text-[11px] font-bold mt-1 text-slate-500">دائن / مدين</div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1" id="msDueLabel">المستحق له / المستحق عليه</label>
+                        <div class="flex gap-2">
+                            <select id="msDueSide" onchange="updateSupplierDueHint()" class="w-1/2 bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                                <option value="payable">المستحق له (علينا)</option>
+                                <option value="receivable">المستحق عليه (لينا)</option>
+                            </select>
+                            <input type="number" step="0.01" min="0" id="msDue" required placeholder="12000" oninput="updateSupplierDueHint()" class="w-1/2 bg-slate-50 border rounded-xl p-2.5 font-bold text-slate-900 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100">
+                        </div>
+                        <div id="msDueHint" class="text-[11px] font-bold mt-1 text-slate-500">متصفّي</div>
                     </div>
                 </div>
                 <div id="msDueReasonWrap" class="hidden rounded-xl border border-amber-300 bg-amber-50 dark:bg-slate-800 dark:border-amber-700 p-3">
@@ -4666,7 +4672,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.26</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.27</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -7475,9 +7481,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         }
         // 💸 كلفة الحجز بتتخصم من رصيد المورد (المستحق له) — وبتترد لو الحجز اتحذف أو اتعدل
         // اسم الطرف بيتطابق بعد توحيد المسافات — «وندر   SR» و«وندر SR» يبقوا نفس الاسم
-        function normPartyName(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
-        // مفتاح مطابقة اسم الطرف في شاشة السند: بيتجاهل الهمزات وأشكال الحروف (أ إ آ ٱ → ا، ة → ه، ى → ي) والتشكيل والمسافات الزيادة
-        function partyNameKey(v) {
+        // مفتاح مطابقة اسم الطرف في كل الشاشات: بيتجاهل الهمزات وأشكال الحروف (أ إ آ ٱ → ا، ة → ه، ى → ي) والتشكيل والتطويل والمسافات الزيادة
+        function normPartyName(v) {
             return String(v || '')
                 .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
                 .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
@@ -7486,6 +7491,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 .replace(/\s+/g, ' ')
                 .trim();
         }
+        function partyNameKey(v) { return normPartyName(v); }
         function supplierForBooking(name) {
             const nm = normPartyName(name);
             if (!nm || nm === 'بدون مورد') return null;
@@ -7503,17 +7509,17 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const v = Math.round(Number(due || 0) * 100) / 100;
             if (!v) return { side: 'zero', label: 'متصفّي', amount: 0 };
             return v > 0
-                ? { side: 'payable', label: 'دائن', amount: v }
-                : { side: 'receivable', label: 'مدين', amount: Math.abs(v) };
+                ? { side: 'payable', label: 'المستحق له', amount: v }
+                : { side: 'receivable', label: 'المستحق عليه', amount: Math.abs(v) };
         }
         function supplierBalanceBadge(due, cur) {
             const b = supplierBalanceSide(due);
             const amt = b.amount ? ('<span class="font-mono">' + b.amount.toLocaleString() + ' ' + String(cur || 'ج.م') + '</span>') : '';
             if (b.side === 'payable') {
-                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-red-600 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800"><span>دائن</span>' + amt + '</span>';
+                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-red-600 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800"><span>' + b.label + '</span>' + amt + '</span>';
             }
             if (b.side === 'receivable') {
-                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"><span>مدين</span>' + amt + '</span>';
+                return '<span class="inline-flex flex-col items-start leading-tight px-2 py-1 rounded-lg text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800"><span>' + b.label + '</span>' + amt + '</span>';
             }
             return '<span class="inline-flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-lg text-[11px] font-bold text-slate-500 bg-slate-100 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">متصفّي</span>';
         }
@@ -7584,14 +7590,16 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const inp = document.getElementById('msDue');
             const el = document.getElementById('msDueHint');
             if (!inp || !el) return;
-            const b = supplierBalanceSide(inp.value);
+            const _sideSel0 = document.getElementById('msDueSide');
+            const _signed0 = ((_sideSel0 && _sideSel0.value === 'receivable') ? -1 : 1) * Math.abs(Number(inp.value) || 0);
+            const b = supplierBalanceSide(_signed0);
             const cur = ((document.getElementById('msCur') || {}).value) || 'ج.م';
             if (b.side === 'payable') {
                 el.className = 'text-[11px] font-black mt-1 text-red-600';
-                el.innerText = 'دائن ' + b.amount.toLocaleString() + ' ' + cur;
+                el.innerText = b.label + ' ' + b.amount.toLocaleString() + ' ' + cur;
             } else if (b.side === 'receivable') {
                 el.className = 'text-[11px] font-black mt-1 text-emerald-700';
-                el.innerText = 'مدين ' + b.amount.toLocaleString() + ' ' + cur;
+                el.innerText = b.label + ' ' + b.amount.toLocaleString() + ' ' + cur;
             } else {
                 el.className = 'text-[11px] font-bold mt-1 text-slate-500';
                 el.innerText = 'متصفّي — مفيش مستحقات';
@@ -7723,7 +7731,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 document.getElementById('msType').value = supplierTypeLabel(s.type);
                 document.getElementById('msCur').value = s.cur;
                 document.getElementById('msTotal').value = supplierDealingsTotal(s) || '';
-                document.getElementById('msDue').value = supNum(s.due);
+                document.getElementById('msDue').value = Math.abs(supNum(s.due));
+                const _msSide = document.getElementById('msDueSide'); if (_msSide) _msSide.value = (supNum(s.due) < 0) ? 'receivable' : 'payable';
                 document.getElementById('msIndex').dataset.due0 = String(supNum(s.due));
                 const _rz0 = document.getElementById('msDueReason'); if (_rz0) _rz0.value = '';
                 const _re0 = document.getElementById('msDueReasonErr'); if (_re0) _re0.classList.add('hidden');
@@ -7748,7 +7757,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const type = supplierTypeLabel(document.getElementById('msType').value);
             const cur = document.getElementById('msCur').value;
             const total = parseFloat(document.getElementById('msTotal').value) || 0;
-            const due = parseFloat(document.getElementById('msDue').value) || 0;
+            // المبلغ بيتكتب موجب دايماً، والجهة بتتحدد من الاختيار (المستحق له = موجب، المستحق عليه = سالب في التخزين)
+            const _dueSideSel = ((document.getElementById('msDueSide') || {}).value) || 'payable';
+            const _dueAbs = Math.abs(parseFloat(document.getElementById('msDue').value) || 0);
+            const due = (_dueSideSel === 'receivable') ? -_dueAbs : _dueAbs;
 
             normalizeSuppliers();
             const hit = (idx !== '') ? (state.suppliers || []).findIndex(x => String(x.id) === String(idx)) : -1;
@@ -9060,7 +9072,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                                 <div class="text-[10px] text-slate-400 mt-0.5">سقف الائتمان: ${Number(c.creditLimit || 0).toLocaleString()} ج.م • المسؤول: ${c.contactPerson || '—'}</div>
                                             </div>
                                             <div class="flex items-center gap-2 shrink-0">
-                                                <div class="text-left font-black text-amber-600 text-xs">مدين: ${Number(c.due || c.currentDue || 0).toLocaleString()} ج.م</div>
+                                                <div class="text-left font-black text-amber-600 text-xs">${Number(c.due || c.currentDue || 0) > 0 ? ('المستحق عليه ' + Number(c.due || c.currentDue || 0).toLocaleString() + ' ج.م') : (Number(c.due || c.currentDue || 0) < 0 ? ('المستحق له ' + Math.abs(Number(c.due || c.currentDue || 0)).toLocaleString() + ' ج.م') : 'متصفّي')}</div>
                                                 <span class="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-black px-2 py-1 rounded-lg flex items-center gap-1 shadow-xs group-hover:scale-105 transition">
                                                     <span>كشف الحساب</span>
                                                     <i class="fa-solid fa-arrow-left text-[9px]"></i>
@@ -10342,7 +10354,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                                 <td style="padding:8px; text-align:right;"><bdi dir="ltr">${fmtSignedPrint(_closing)}</bdi> ج.م</td>
                             </tr>
                             <tr style="font-size:12px; font-weight:bold;">
-                                <td colspan="6" style="padding:8px; text-align:left;">${(activeLedgerParty && activeLedgerParty.partyType === 'SUPPLIER') ? ('الرصيد الختامي — ' + (Math.round(_closing) > 0 ? 'دائن' : (Math.round(_closing) < 0 ? 'مدين' : 'متصفّي'))) : ('الرصيد الختامي المستحق ' + (_closing >= 0 ? 'على الطرف' : 'للطرف'))}:</td>
+                                <td colspan="6" style="padding:8px; text-align:left;">${(activeLedgerParty && activeLedgerParty.partyType === 'SUPPLIER') ? ('الرصيد الختامي — ' + (Math.round(_closing) > 0 ? 'المستحق له' : (Math.round(_closing) < 0 ? 'المستحق عليه' : 'متصفّي'))) : ('الرصيد الختامي المستحق ' + (_closing >= 0 ? 'على الطرف' : 'للطرف'))}:</td>
                                 <td style="padding:8px; text-align:right;">${Math.abs(Math.round(_closing)).toLocaleString()} ج.م</td>
                             </tr>
                         </tfoot>
@@ -13392,14 +13404,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.26';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.27';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.26';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.27';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
