@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.31</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.32</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.31</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.32</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4675,7 +4675,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.31</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.32</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -10133,14 +10133,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     else _kpiOther += _amt;
                 });
             }
+            const _fmtKpi = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
             const dEl = document.getElementById('ledgerTotalDebit');
-            if (dEl) dEl.innerText = `${(isSup ? Math.round(_kpiPaid) : totalDebit).toLocaleString()} ج.م`;
+            if (dEl) dEl.innerText = isSup ? _fmtKpi(_kpiPaid) : `${totalDebit.toLocaleString()} ج.م`;
             const cEl = document.getElementById('ledgerTotalCredit');
-            if (cEl) cEl.innerText = `${(isSup ? Math.round(_kpiCost) : totalCredit).toLocaleString()} ج.م`;
+            if (cEl) cEl.innerText = isSup ? _fmtKpi(_kpiCost) : `${totalCredit.toLocaleString()} ج.م`;
             const adjWrap = document.getElementById('ledgerKpiAdjWrap');
             if (adjWrap) adjWrap.classList.toggle('hidden', !isSup);
             const adjEl = document.getElementById('ledgerTotalAdj');
-            if (adjEl) adjEl.innerText = `${Math.round(_kpiAdj).toLocaleString()} ج.م` + (_kpiOther > 0 ? ` (+${Math.round(_kpiOther).toLocaleString()} حركات أخرى)` : '');
+            if (adjEl) adjEl.innerText = _fmtKpi(_kpiAdj) + (_kpiOther > 0 ? ` (+${_fmtKpi(_kpiOther)} حركات أخرى)` : '');
             const bEl = document.getElementById('ledgerRunningBalance');
             if (bEl) {
                 if (isSup && supObj) {
@@ -13437,14 +13438,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.31';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.32';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.31';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.32';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
