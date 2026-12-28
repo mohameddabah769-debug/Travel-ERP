@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.29</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.30</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.29</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.30</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4281,7 +4281,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             </div>
 
             <!-- Ledger Summary Badges Strip -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
                     <div class="text-[10px] font-bold text-slate-500 mb-0.5">الرصيد الحالي (صافي المديونية)</div>
                     <div class="text-base font-black" id="ledgerRunningBalance">0 ج.م</div>
@@ -4297,6 +4297,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800">
                     <div class="text-[10px] font-bold text-slate-500 mb-0.5" id="ledgerKpiCreditLabel">إجمالي المسدد (دائن)</div>
                     <div class="text-base font-black text-emerald-600" id="ledgerTotalCredit">0 ج.م</div>
+                </div>
+                <div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-800 hidden" id="ledgerKpiAdjWrap">
+                    <div class="text-[10px] font-bold text-slate-500 mb-0.5">قيود التسوية</div>
+                    <div class="text-base font-black text-slate-600 dark:text-slate-300" id="ledgerTotalAdj">0 ج.م</div>
                 </div>
             </div>
 
@@ -4672,7 +4676,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.29</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.30</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -10114,10 +10118,30 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             }
 
             // Update Summary Strip
+            // للمورد: كل كارت بياخد نوع مستنده بس — التكاليف الحقيقية لوحدها، والسداد لوحده، وقيود التسوية في كارت مستقل
+            // (قبل كده كانوا بيتجمعوا مع بعض فالأرقام ماتبقاش ليها معنى)
+            const _kpiCostDocs = ['تكلفة حجز', 'استلام تذكرة', 'تعديل حجز — فرق سعر'];
+            const _kpiPaidDocs = ['سداد مورد', 'سند صرف لمورد', 'تحصيل من مورد'];
+            let _kpiCost = 0, _kpiPaid = 0, _kpiAdj = 0, _kpiOther = 0;
+            if (isSup) {
+                entries.forEach((e, i) => {
+                    const sd = sides[i];
+                    const _amt = Number(sd.debitBase || 0) + Number(sd.creditBase || 0);
+                    const _dt = String(e.docType || '').trim();
+                    if (_dt === 'قيد تسوية') _kpiAdj += _amt;
+                    else if (_kpiCostDocs.indexOf(_dt) >= 0) _kpiCost += _amt;
+                    else if (_kpiPaidDocs.indexOf(_dt) >= 0) _kpiPaid += _amt;
+                    else _kpiOther += _amt;
+                });
+            }
             const dEl = document.getElementById('ledgerTotalDebit');
-            if (dEl) dEl.innerText = `${totalDebit.toLocaleString()} ج.م`;
+            if (dEl) dEl.innerText = `${(isSup ? Math.round(_kpiPaid) : totalDebit).toLocaleString()} ج.م`;
             const cEl = document.getElementById('ledgerTotalCredit');
-            if (cEl) cEl.innerText = `${totalCredit.toLocaleString()} ج.م`;
+            if (cEl) cEl.innerText = `${(isSup ? Math.round(_kpiCost) : totalCredit).toLocaleString()} ج.م`;
+            const adjWrap = document.getElementById('ledgerKpiAdjWrap');
+            if (adjWrap) adjWrap.classList.toggle('hidden', !isSup);
+            const adjEl = document.getElementById('ledgerTotalAdj');
+            if (adjEl) adjEl.innerText = `${Math.round(_kpiAdj).toLocaleString()} ج.م` + (_kpiOther > 0 ? ` (+${Math.round(_kpiOther).toLocaleString()} حركات أخرى)` : '');
             const bEl = document.getElementById('ledgerRunningBalance');
             if (bEl) {
                 if (isSup && supObj) {
@@ -13414,14 +13438,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.29';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.30';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.29';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.30';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
