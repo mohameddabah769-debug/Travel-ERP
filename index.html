@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.25</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.26</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.25</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.26</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -3153,7 +3153,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">اسم الطرف (العميل / المورد)</label>
-                    <input type="text" id="vParty" required oninput="updateVoucherPartyBalance()" placeholder="مثال: مجموعة الأهرام تورز" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    <input type="text" id="vParty" list="vPartyList" autocomplete="off" required oninput="updateVoucherPartyBalance()" placeholder="مثال: مجموعة الأهرام تورز" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                    <datalist id="vPartyList"></datalist>
                     <div id="vPartyBalance" class="mt-2 text-[11px] font-black hidden"></div>
                     <div id="vPartyWarn" class="hidden mt-2 rounded-xl border border-rose-300 bg-rose-50 dark:bg-slate-800 dark:border-rose-700 p-3">
                         <div id="vPartyWarnMsg" class="text-[11px] font-black text-rose-700 dark:text-rose-300 leading-5"></div>
@@ -4665,7 +4666,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.25</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.26</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -6508,7 +6509,20 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 .reduce((a, b) => a + bookingRemaining(b), 0);
         }
 
+        // قايمة اقتراحات أسماء الأطراف (موردين وعملاء) عشان يختار بدل ما يكتب
+        function fillVoucherPartyList() {
+            const dl = document.getElementById('vPartyList');
+            if (!dl) return;
+            const names = [];
+            const push = (n) => { const s = String(n || '').trim(); if (s && names.indexOf(s) < 0) names.push(s); };
+            (state.suppliers || []).forEach(x => push(x.name));
+            (state.companies || []).forEach(x => push(x.name));
+            (state.retailCustomers || []).forEach(x => push(x.name));
+            (state.clients || []).forEach(x => push(x.name));
+            dl.innerHTML = names.map(n => '<option value="' + String(n).replace(/"/g, '&quot;') + '"></option>').join('');
+        }
         function openVoucherModal(type = 'receipt', party = '') {
+            fillVoucherPartyList();
             renderDefinitionsTables();
             document.getElementById('vType').value = type;
             if (party) {
@@ -6616,7 +6630,10 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 const sCur = sup.cur || 'ج.م';
                 const amtSup = Math.round((amountInAccount / (fxRateOf(sCur) || 1)) * 100) / 100;
                 const due = supNum(sup.due);
-                const after = Math.round((due - amtSup) * 100) / 100;
+                // نفس قاعدة التسجيل الفعلي: سند الصرف بيخصم دايماً، وسند التحصيل بيخصم لو إحنا اللي علينا
+                // وبيزيد لو المورد هو اللي مدين لينا (عشان التحصيل يقفل اللي عليه)
+                const _deltaPrev = (type === 'receipt' && due < 0) ? amtSup : -amtSup;
+                const after = Math.round((due + _deltaPrev) * 100) / 100;
                 box.className = 'mt-2 text-[11px] font-black ' + (after < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-amber-700 dark:text-amber-400');
                 box.innerText = 'عليه: ' + fmt(due, sCur) + '   |   ' + (after < 0 ? ('هيفضل له: ' + fmt(Math.abs(after), sCur)) : ('هيفضل عليه: ' + fmt(after, sCur))) + (amt > 0 ? '' : '   (اكتب المبلغ)');
                 return;
@@ -6663,18 +6680,18 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!nm) return null;
             if (type === 'payment') {
                 normalizeSuppliers();
-                const hits = (state.suppliers || []).filter(x => normPartyName(x.name) === normPartyName(nm));
+                const hits = (state.suppliers || []).filter(x => partyNameKey(x.name) === partyNameKey(nm));
                 if (hits.length > 1) return { kind: 'supplier-ambiguous', list: hits };
                 return hits.length ? { kind: 'supplier', rec: hits[0] } : null;
             }
-            const comp = (state.companies || []).find(c => normPartyName(c.name) === normPartyName(nm));
+            const comp = (state.companies || []).find(c => partyNameKey(c.name) === partyNameKey(nm));
             if (comp) return { kind: 'company', rec: comp };
-            const rc = (state.retailCustomers || []).find(r => normPartyName(r.name) === normPartyName(nm));
+            const rc = (state.retailCustomers || []).find(r => partyNameKey(r.name) === partyNameKey(nm));
             if (rc) return { kind: 'retail', rec: rc };
-            const cl = (state.clients || []).find(c => normPartyName(c.name) === normPartyName(nm));
+            const cl = (state.clients || []).find(c => partyNameKey(c.name) === partyNameKey(nm));
             if (cl) return { kind: 'client', rec: cl };
             normalizeSuppliers();
-            const supHits = (state.suppliers || []).filter(x => normPartyName(x.name) === normPartyName(nm));
+            const supHits = (state.suppliers || []).filter(x => partyNameKey(x.name) === partyNameKey(nm));
             if (supHits.length > 1) return { kind: 'supplier-ambiguous', list: supHits };
             if (supHits.length) return { kind: 'supplier', rec: supHits[0] };
             return null;
@@ -7459,6 +7476,16 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // 💸 كلفة الحجز بتتخصم من رصيد المورد (المستحق له) — وبتترد لو الحجز اتحذف أو اتعدل
         // اسم الطرف بيتطابق بعد توحيد المسافات — «وندر   SR» و«وندر SR» يبقوا نفس الاسم
         function normPartyName(v) { return String(v || '').replace(/\s+/g, ' ').trim(); }
+        // مفتاح مطابقة اسم الطرف في شاشة السند: بيتجاهل الهمزات وأشكال الحروف (أ إ آ ٱ → ا، ة → ه، ى → ي) والتشكيل والمسافات الزيادة
+        function partyNameKey(v) {
+            return String(v || '')
+                .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+                .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+                .replace(/\u0629/g, '\u0647')
+                .replace(/\u0649/g, '\u064A')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
         function supplierForBooking(name) {
             const nm = normPartyName(name);
             if (!nm || nm === 'بدون مورد') return null;
@@ -13365,14 +13392,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.25';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.26';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.25';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.26';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
