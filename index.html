@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.32</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.33</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.32</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.33</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4337,15 +4337,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <input type="number" step="0.0001" id="ledFxRate" value="1.0" class="w-full bg-white dark:bg-slate-800 border rounded-xl p-2 font-bold text-center">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold mb-1">المبلغ (مدين/دائن)</label>
-                        <div class="flex gap-1">
-                            <input type="number" step="0.01" id="ledAmount" required placeholder="المبلغ" class="w-full bg-white dark:bg-slate-800 border rounded-xl p-2 font-bold">
-                            <select id="ledDebitCredit" onchange="updateLedgerSideHint()" class="bg-white dark:bg-slate-800 border rounded-xl p-2 font-bold text-xs">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <label class="block text-[10px] font-bold">المبلغ (مدين/دائن)</label>
+                            <select id="ledDebitCredit" onchange="updateLedgerSideHint()" class="shrink-0 bg-white dark:bg-slate-800 border rounded-lg px-1 py-1 font-bold text-[10px]">
                                 <option value="debit">مدين (+)</option>
                                 <option value="credit">دائن (-)</option>
                             </select>
                         </div>
-
+                        <input type="number" step="0.01" inputmode="decimal" id="ledAmount" required placeholder="0.00" style="min-width:0" class="w-full bg-white dark:bg-slate-800 border rounded-xl p-2 font-bold text-sm text-center">
                     </div>
                     <div class="flex items-end">
                         <button type="submit" class="w-full bg-gold-600 hover:bg-gold-700 text-white font-extrabold p-2 rounded-xl transition shadow-xs cursor-pointer flex items-center justify-center gap-1.5">
@@ -4675,7 +4674,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.32</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.33</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -13438,14 +13437,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.32';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.33';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.32';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.33';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
