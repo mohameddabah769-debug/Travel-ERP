@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.35</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.36</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.35</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.36</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4070,6 +4070,24 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
 
                 <div class="grid grid-cols-2 gap-2">
                     <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عرض البنوك والخزائن</label>
+                        <select id="stfBankPerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <option value="🔒 محجوب للموظف">🔒 محجوب للموظف</option>
+                            <option value="✓ متاح كامل">✓ متاح كامل</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تحصيل مبالغ على الخزينة</label>
+                        <select id="stfCollectCashPerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <option value="🔒 محجوب">🔒 محجوب</option>
+                            <option value="✓ متاح">✓ متاح</option>
+                        </select>
+                        <p class="text-[9px] text-slate-400 dark:text-slate-500 mt-1 leading-tight font-bold">السحب من الخزينة للأدمن والمحاسب بس.</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">عرض سجل الحذف</label>
                         <select id="stfDelLogPerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="🔒 محجوب">🔒 محجوب</option>
@@ -4674,7 +4692,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.35</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.36</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -9892,7 +9910,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         function sysLedCash() {
             // الكاش بيتقرأ من الخزائن والبنوك — الأدوار اللي مش مسموح لها تقراها متعرضش صفر مضلل
             try {
-                if (typeof myRoleCan === 'function' && typeof KEY_READ !== 'undefined' && !myRoleCan(KEY_READ, 'bank')) return null;
+                if (typeof canReadBank === 'function' && !canReadBank()) return null;
             } catch (e) {}
             const out = { EGP: 0, USD: 0, SAR: 0 };
             (state.cashDrawers || []).concat(state.bankAccounts || []).forEach(a => {
@@ -10135,9 +10153,17 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     if (_dt === 'قيد تسوية') _kpiAdj += _amt;
                     else if (_kpiCostDocs.indexOf(_dt) >= 0) _kpiCost += _amt;
                     else if (_kpiPaidDocs.indexOf(_dt) >= 0) _kpiPaid += _amt;
-                    else if (_dt === 'رصيد افتتاحي') { /* رصيد افتتاحي مش بيتحسب في أي كارت */ }
+                    // الرصيد الافتتاحي بيتحسب في الكارت اللي على جهته، عشان الجدول والكروت يحكوا نفس الحكاية
+                    else if (_dt === 'رصيد افتتاحي') {
+                        const _oc = Number(sd.creditBase || 0), _od = Number(sd.debitBase || 0);
+                        if (_oc > 0) _kpiCost += _oc; else if (_od > 0) _kpiPaid += _od;
+                    }
                     else _kpiOther += _amt;
                 });
+            }
+            // لو مفيش سطر رصيد افتتاحي مسجل في الكشف، السطر المعروض بيتحسب برضه في كارت جهته
+            if (isSup && openingRow && Number(opening || 0) !== 0) {
+                if (Number(opening) > 0) _kpiCost += Number(opening); else _kpiPaid += Math.abs(Number(opening));
             }
             const _fmtKpi = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
             const dEl = document.getElementById('ledgerTotalDebit');
@@ -10152,7 +10178,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (bEl) {
                 if (isSup && supObj) {
                     // رصيد المورد بيتقري بالكلام وبنفس رقم القايمة: دائن / مدين
-                    bEl.innerHTML = supplierBalanceBadge(supNum(supObj.due), supObj.cur || 'ج.م');
+                    const _cur = supObj.cur || 'ج.م';
+                    let _badge = supplierBalanceBadge(supNum(supObj.due), _cur);
+                    // عملة أجنبية: لازم يبان معاها المقابل بالجنيه، عشان الدينار والجنيه مايتخلطوش في نفس الشاشة
+                    if (_cur !== 'ج.م') {
+                        const _egp = Number(supplierDueEgp(supObj)) || 0;
+                        _badge += '<div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 mt-0.5">ما يعادلها '
+                            + _egp.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م</div>';
+                    }
+                    bEl.innerHTML = _badge;
                     bEl.className = 'text-base';
                 } else {
                     bEl.innerText = `${runningBal.toLocaleString()} ج.م`;
@@ -13444,14 +13478,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.35';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.36';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.35';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.36';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -14476,13 +14510,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // الصلاحيات الحقيقية لكل دور — نفس خريطة KEY_READ / KEY_WRITE اللي السيرفر (RLS + RPC) بينفذها
         // صلاحيات كل دور: صاحب الحساب (admin) هو اللي بيحددها من شاشة صلاحيات فريق العمل،
         // والسيرفر بينفذها كمان (my_perm) فمش بتتغير من المتصفح.
+        // الصلاحيات الافتراضية — صاحب الحساب هو اللي يعدّلها من شاشة الصلاحيات، والسيرفر بينفذ نفس القيم
+        // profit: رؤية الأرباح والتكاليف · bank: رؤية البنوك والخزائن · collectCash: إضافة تحصيل على خزينة
         const ROLE_PERM_DEFAULTS = {
-            admin:      { booking: 'full',  profit: true,  voucher: 'full',    collect: true,  del: true,  dellog: true },
-            accountant: { booking: 'full',  profit: false, voucher: 'full',    collect: true,  del: false, dellog: false },
-            ticketing:  { booking: 'air',   profit: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
-            umrah:      { booking: 'hotel', profit: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
-            sales:      { booking: 'full',  profit: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
-            viewer:     { booking: 'view',  profit: true,  voucher: 'none',    collect: false, del: false, dellog: false }
+            admin:      { booking: 'full',  profit: true,  bank: true,  collectCash: true,  voucher: 'full',    collect: true,  del: true,  dellog: true },
+            accountant: { booking: 'full',  profit: false, bank: false, collectCash: true,  voucher: 'full',    collect: true,  del: false, dellog: false },
+            ticketing:  { booking: 'air',   profit: false, bank: false, collectCash: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            umrah:      { booking: 'hotel', profit: false, bank: false, collectCash: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            sales:      { booking: 'full',  profit: false, bank: false, collectCash: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            viewer:     { booking: 'view',  profit: false, bank: false, collectCash: false, voucher: 'none',    collect: false, del: false, dellog: false }
         };
         function rolePerms(role) {
             const d = ROLE_PERM_DEFAULTS[role] || ROLE_PERM_DEFAULTS.ticketing;
@@ -14528,6 +14564,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 dellogText: p.dellog === true ? '✓ متاح' : '🔒 محجوب',
                 bookingText: bookingText,
                 profitText: p.profit ? '✓ متاح كامل' : '🔒 محجوب للموظف',
+                bankText: p.bank ? '✓ متاح كامل' : '🔒 محجوب للموظف',
+                collectCashText: p.collectCash ? '✓ متاح' : '🔒 محجوب',
                 voucherText: voucherText
             };
         }
@@ -14559,7 +14597,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         function syncStaffPermsFromRole() {
             const roleEl = document.getElementById('stfRoleKey');
             const p = staffPermsForRole((roleEl && roleEl.value) || 'ticketing');
-            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfVoucherPerm: p.voucherText, stfDeletePerm: p.delText, stfDelLogPerm: p.dellogText };
+            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfBankPerm: p.bankText, stfCollectCashPerm: p.collectCashText, stfVoucherPerm: p.voucherText, stfDeletePerm: p.delText, stfDelLogPerm: p.dellogText };
             const canEdit = isPermsOwner();
             Object.keys(map).forEach(id => {
                 const el = document.getElementById(id);
@@ -14678,6 +14716,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 document.getElementById('stfBookingPerm').value = s.bookingPerm;
                 document.getElementById('stfProfitPerm').value = s.profitPerm;
                 document.getElementById('stfVoucherPerm').value = s.voucherPerm;
+                const _bpEl = document.getElementById('stfBankPerm'); if (_bpEl) _bpEl.value = staffPermsForRole(s.role).bankText;
+                const _ccEl = document.getElementById('stfCollectCashPerm'); if (_ccEl) _ccEl.value = staffPermsForRole(s.role).collectCashText;
                 const _dp = document.getElementById('stfDeletePerm');
                 if (_dp) _dp.value = staffPermsForRole(s.role).delText;
                 const _dlp = document.getElementById('stfDelLogPerm');
@@ -14706,6 +14746,15 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         async function handleSaveStaff(e) {
             e.preventDefault();
             const idx = document.getElementById('stfIndex').value;
+            // حساب مالك النظام محمي: مينفعش يتغير دوره أو يتوقف من أي حد (والسيرفر بيرفض كمان)
+            if (idx !== '' && state.staff[parseInt(idx)] && isOwnerStaff(state.staff[parseInt(idx)])) {
+                const _newRole = document.getElementById('stfRoleKey').value;
+                const _newStatus = document.getElementById('stfStatus').value;
+                if (_newRole !== 'admin' || _newStatus !== 'نشط') {
+                    alert('حساب مالك النظام محمي: مينفعش يتغير دوره أو يتوقف.');
+                    return;
+                }
+            }
             const uname = (document.getElementById('stfUsername').value || '').trim().toLowerCase();
             const pw = document.getElementById('stfPassword').value || '';
             const role = document.getElementById('stfRoleKey').value;
@@ -14742,6 +14791,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const voucherPerm = document.getElementById('stfVoucherPerm').value;
             const deletePerm = (document.getElementById('stfDeletePerm') || {}).value || '🔒 محجوب';
             const delLogPerm = (document.getElementById('stfDelLogPerm') || {}).value || '🔒 محجوب';
+            const bankPerm = (document.getElementById('stfBankPerm') || {}).value || '🔒 محجوب للموظف';
+            const collectCashPerm = (document.getElementById('stfCollectCashPerm') || {}).value || '🔒 محجوب';
             const status = document.getElementById('stfStatus').value;
 
             const staffObj = {
@@ -14762,6 +14813,8 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 saveRolePerms(role, {
                     booking: BOOKING_PERM_CODES[bookingPerm] || 'full',
                     profit: profitPerm === '✓ متاح كامل',
+                    bank: bankPerm === '✓ متاح كامل',
+                    collectCash: collectCashPerm === '✓ متاح',
                     voucher: VOUCHER_PERM_CODES[voucherPerm] || 'deposit',
                     del: deletePerm === '✓ متاح (حذف)',
                     dellog: delLogPerm === '✓ متاح'
@@ -16318,8 +16371,21 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // الأرباح بتتفتح بالصلاحية اللي صاحب الحساب ظبطها للدور، مش بمجرد إنه admin
         function canReadProfit() {
             if (!myProfile) return false;
-            if (myProfile.role === 'admin') return true;
+            if (myProfile.is_owner || myProfile.role === 'admin') return true;
             try { return !!staffPermsForRole(myProfile.role).profit; } catch (e) { return false; }
+        }
+        // رؤية البنوك والخزائن بقت صلاحية بيدها لصاحب الحساب (role_perms.bank) — مش مربوطة بدور معين
+        function canReadBank() {
+            if (!myProfile) return false;
+            if (myProfile.is_owner || myProfile.role === 'admin') return true;
+            try { return !!staffPermsForRole(myProfile.role).bank; } catch (e) { return false; }
+        }
+        // أي مفتاح بيتقرأ: profit و bank بالصلاحية، والباقي بخرائط KEY_READ
+        function keyReadAllowed(k) {
+            if (!myProfile) return false;
+            if (k === 'profit') return canReadProfit();
+            if (k === 'bank') return canReadBank();
+            return !!(KEY_READ[k] && KEY_READ[k].indexOf(myProfile.role) !== -1);
         }
         function canSeeProfit() { return canReadProfit(); }
 
@@ -16564,9 +16630,9 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             } catch (e) { console.warn('voucher seq load:', e && e.message); }
             // الأقسام اللي مش من صلاحية الدور ما تظهرش أي بيانات
             Object.keys(KEY_FIELDS).forEach(k => {
-                if (!myRoleCan(KEY_READ, k)) (KEY_FIELDS[k] || []).forEach(f => { state[f] = Array.isArray(state[f]) ? [] : {}; });
+                if (!keyReadAllowed(k)) (KEY_FIELDS[k] || []).forEach(f => { state[f] = Array.isArray(state[f]) ? [] : {}; });
             });
-            if (!myRoleCan(KEY_READ, 'bank')) {
+            if (!canReadBank()) {
                 try {
                     const r = await sb.rpc('list_cash_accounts');
                     if (!r.error && r.data) {
@@ -16622,7 +16688,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     // نفس الجلسة بس هي اللي بتتجاهل — جهاز تاني بنفس الحساب تغييراته لازم توصل
                     if (!row || !row.payload) return;
                     if (row.payload && row.payload.__sess && row.payload.__sess === clientSessionId) return;
-                    if (!myRoleCan(KEY_READ, row.key)) return;
+                    if (!keyReadAllowed(row.key)) return;
                     if (row.key === 'profit') { lastProfitMap = row.payload; applyKeyPayload('profit', row.payload); }
                     else { applyKeyPayload(row.key, row.payload); lastSynced[row.key] = JSON.stringify(buildKeyPayload(row.key)); }
                     refreshAfterRemote();
