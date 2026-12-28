@@ -976,7 +976,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     </div>
                     <div>
                         <h1 class="sidebar-brand-title text-base font-black leading-tight tracking-tight" id="sidebarBrandTitle">اسم الشركة</h1>
-                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.38</p>
+                        <p class="sidebar-brand-sub text-[10px] font-bold uppercase tracking-wider" id="sidebarBrandSub">ERP v3.39</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeMobileSidebar()" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
@@ -1402,7 +1402,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         <div class="flex items-center gap-2">
                             <span class="welcome-tag text-[10px] font-black px-2.5 py-0.5 rounded-full" data-i18n="bookings_banner_tag">سجل الحجوزات والعمليات</span>
                             <span class="text-xs text-slate-400">|</span>
-                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.38</span>
+                            <span class="text-xs font-bold text-slate-300" id="bookingsSystemTag">نظام ERP v3.39</span>
                         </div>
                         <h2 class="text-xl font-black text-white mt-2 flex items-center gap-2">
                             <i class="fa-solid fa-ticket-simple text-gold-400"></i>
@@ -4077,6 +4077,13 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                         </select>
                     </div>
                     <div>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">إلغاء واسترداد الحجز</label>
+                        <select id="stfCancelPerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
+                            <option value="🔒 محجوب">🔒 محجوب</option>
+                            <option value="✓ متاح">✓ متاح</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">تحصيل مبالغ على الخزينة</label>
                         <select id="stfCollectCashPerm" class="w-full bg-slate-50 border rounded-xl p-2.5 font-bold dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-slate-100">
                             <option value="🔒 محجوب">🔒 محجوب</option>
@@ -4695,7 +4702,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     <div>
                         <h3 class="font-black text-lg text-white flex items-center gap-2">
                             <span>سند حجز وفاتورة إلكترونية معتمدة</span>
-                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.38</span>
+                            <span class="text-[10px] bg-gold-500 text-navy-950 font-black px-2 py-0.5 rounded-full">ERP v3.39</span>
                         </h3>
                         <p class="text-xs text-slate-300" id="vouchModalSub">اسم الشركة | تفاصيل وبيانات الحجز الـ 11 كاملة</p>
                     </div>
@@ -5751,7 +5758,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                             <button onclick="openBookingAction('reschedule', ${b.id})" class="text-indigo-600 hover:text-indigo-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Reschedule' : 'تغيير الموعد'}">
                                 <i class="fa-solid fa-calendar-day"></i><span class="text-[9px] mt-0.5 font-bold">موعد</span>
                             </button>
-                            ${(canSeeProfit() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i><span class="text-[9px] mt-0.5 font-bold">إلغاء</span></button>` : ''}
+                            ${(canCancelBooking() && (b.tripStatus || '') !== 'ملغي') ? `<button onclick="openBookingAction('cancel', ${b.id})" class="text-orange-600 hover:text-orange-800 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Cancel & Refund' : 'إلغاء واسترداد'}"><i class="fa-solid fa-rotate-left"></i><span class="text-[9px] mt-0.5 font-bold">إلغاء</span></button>` : ''}
                             <button onclick="deleteBooking(${b.id})" class="text-red-500 hover:text-red-700 px-1.5 py-1 text-sm cursor-pointer flex flex-col items-center leading-none" title="${isEn ? 'Delete Booking' : 'حذف الحجز'}">
                                 <i class="fa-solid fa-trash-can"></i><span class="text-[9px] mt-0.5 font-bold">حذف</span>
                             </button>
@@ -8257,7 +8264,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 b.rescheduleHistory = (b.rescheduleHistory || []).concat([{ from: b.travelDate, to: nd, at: new Date().toISOString(), by: who, reason }]);
                 b.travelDate = nd;
             } else {
-                if (!canSeeProfit()) { alert('الإلغاء والاسترداد من صلاحية المدير.'); return; }
+                if (!canCancelBooking()) { alert('الإلغاء والاسترداد مش من صلاحية دورك. صاحب الحساب يقدر يفتحها لك من شاشة صلاحيات فريق العمل.'); return; }
                 const paid = Number(b.paid || 0);
                 const refund = Math.min(Math.max(parseFloat(document.getElementById('bkaRefund').value) || 0, 0), paid);
                 const supRefund = Math.max(parseFloat(document.getElementById('bkaSupRefund').value) || 0, 0);
@@ -13500,14 +13507,14 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const sbTitle = document.getElementById('sidebarBrandTitle');
             if (sbTitle) sbTitle.textContent = brandText;
             const sbSub = document.getElementById('sidebarBrandSub');
-            if (sbSub) sbSub.textContent = brandText + ' ERP v3.38';
+            if (sbSub) sbSub.textContent = brandText + ' ERP v3.39';
 
             // 2. TopBar & Dashboard Welcome Banner & View Tags
             const tbWelcome = document.getElementById('topbarCompanyWelcome');
             if (tbWelcome) tbWelcome.textContent = nameText;
 
             const bkSysTag = document.getElementById('bookingsSystemTag');
-            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.38';
+            if (bkSysTag) bkSysTag.textContent = (isEn ? 'System ' : 'نظام ') + brandText + ' ERP v3.39';
 
             const peakTitle = document.getElementById('peakMatrixTitle');
             if (peakTitle) peakTitle.textContent = (isEn ? 'Operational Peak Matrix - ' + brandText : 'مصفوفة مؤشرات الذروة التشغيلية لـ ' + brandText + ' (Operational Peak Matrix)');
@@ -14535,12 +14542,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         // الصلاحيات الافتراضية — صاحب الحساب هو اللي يعدّلها من شاشة الصلاحيات، والسيرفر بينفذ نفس القيم
         // profit: رؤية الأرباح والتكاليف · bank: رؤية البنوك والخزائن · collectCash: إضافة تحصيل على خزينة
         const ROLE_PERM_DEFAULTS = {
-            admin:      { booking: 'full',  profit: true,  bank: true,  collectCash: true,  voucher: 'full',    collect: true,  del: true,  dellog: true },
-            accountant: { booking: 'full',  profit: false, bank: false, collectCash: true,  voucher: 'full',    collect: true,  del: false, dellog: false },
-            ticketing:  { booking: 'air',   profit: false, bank: false, collectCash: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
-            umrah:      { booking: 'hotel', profit: false, bank: false, collectCash: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
-            sales:      { booking: 'full',  profit: false, bank: false, collectCash: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
-            viewer:     { booking: 'view',  profit: false, bank: false, collectCash: false, voucher: 'none',    collect: false, del: false, dellog: false }
+            admin:      { booking: 'full',  profit: true,  bank: true,  collectCash: true,  cancel: true,  voucher: 'full',    collect: true,  del: true,  dellog: true },
+            accountant: { booking: 'full',  profit: false, bank: false, collectCash: true,  cancel: true,  voucher: 'full',    collect: true,  del: false, dellog: false },
+            ticketing:  { booking: 'air',   profit: false, bank: false, collectCash: false, cancel: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            umrah:      { booking: 'hotel', profit: false, bank: false, collectCash: false, cancel: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            sales:      { booking: 'full',  profit: false, bank: false, collectCash: false, cancel: false, voucher: 'deposit', collect: true,  del: false, dellog: false },
+            viewer:     { booking: 'view',  profit: false, bank: false, collectCash: false, cancel: false, voucher: 'none',    collect: false, del: false, dellog: false }
         };
         function rolePerms(role) {
             const d = ROLE_PERM_DEFAULTS[role] || ROLE_PERM_DEFAULTS.ticketing;
@@ -14587,6 +14594,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 bookingText: bookingText,
                 profitText: p.profit ? '✓ متاح كامل' : '🔒 محجوب للموظف',
                 bankText: p.bank ? '✓ متاح كامل' : '🔒 محجوب للموظف',
+                cancelText: p.cancel ? '✓ متاح' : '🔒 محجوب',
                 collectCashText: p.collectCash ? '✓ متاح' : '🔒 محجوب',
                 voucherText: voucherText
             };
@@ -14619,7 +14627,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
         function syncStaffPermsFromRole() {
             const roleEl = document.getElementById('stfRoleKey');
             const p = staffPermsForRole((roleEl && roleEl.value) || 'ticketing');
-            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfBankPerm: p.bankText, stfCollectCashPerm: p.collectCashText, stfVoucherPerm: p.voucherText, stfDeletePerm: p.delText, stfDelLogPerm: p.dellogText };
+            const map = { stfBookingPerm: p.bookingText, stfProfitPerm: p.profitText, stfBankPerm: p.bankText, stfCancelPerm: p.cancelText, stfCollectCashPerm: p.collectCashText, stfVoucherPerm: p.voucherText, stfDeletePerm: p.delText, stfDelLogPerm: p.dellogText };
             const canEdit = isPermsOwner();
             Object.keys(map).forEach(id => {
                 const el = document.getElementById(id);
@@ -14739,6 +14747,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                 document.getElementById('stfProfitPerm').value = s.profitPerm;
                 document.getElementById('stfVoucherPerm').value = s.voucherPerm;
                 const _bpEl = document.getElementById('stfBankPerm'); if (_bpEl) _bpEl.value = staffPermsForRole(s.role).bankText;
+                const _cxEl = document.getElementById('stfCancelPerm'); if (_cxEl) _cxEl.value = staffPermsForRole(s.role).cancelText;
                 const _ccEl = document.getElementById('stfCollectCashPerm'); if (_ccEl) _ccEl.value = staffPermsForRole(s.role).collectCashText;
                 const _dp = document.getElementById('stfDeletePerm');
                 if (_dp) _dp.value = staffPermsForRole(s.role).delText;
@@ -14814,6 +14823,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             const deletePerm = (document.getElementById('stfDeletePerm') || {}).value || '🔒 محجوب';
             const delLogPerm = (document.getElementById('stfDelLogPerm') || {}).value || '🔒 محجوب';
             const bankPerm = (document.getElementById('stfBankPerm') || {}).value || '🔒 محجوب للموظف';
+            const cancelPerm = (document.getElementById('stfCancelPerm') || {}).value || '🔒 محجوب';
             const collectCashPerm = (document.getElementById('stfCollectCashPerm') || {}).value || '🔒 محجوب';
             const status = document.getElementById('stfStatus').value;
 
@@ -14836,6 +14846,7 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
                     booking: BOOKING_PERM_CODES[bookingPerm] || 'full',
                     profit: profitPerm === '✓ متاح كامل',
                     bank: bankPerm === '✓ متاح كامل',
+                    cancel: cancelPerm === '✓ متاح',
                     collectCash: collectCashPerm === '✓ متاح',
                     voucher: VOUCHER_PERM_CODES[voucherPerm] || 'deposit',
                     del: deletePerm === '✓ متاح (حذف)',
@@ -16401,6 +16412,12 @@ body.printing-voucher #vouchPrintFooter{display:block !important;page-break-insi
             if (!myProfile) return false;
             if (myProfile.is_owner || myProfile.role === 'admin') return true;
             try { return !!staffPermsForRole(myProfile.role).bank; } catch (e) { return false; }
+        }
+        // إلغاء واسترداد الحجز: صلاحية مستقلة عن رؤية الأرباح
+        function canCancelBooking() {
+            if (!myProfile) return false;
+            if (myProfile.is_owner || myProfile.role === 'admin') return true;
+            try { return !!rolePerms(myProfile.role).cancel; } catch (e) { return false; }
         }
         // أي مفتاح بيتقرأ: profit و bank بالصلاحية، والباقي بخرائط KEY_READ
         function keyReadAllowed(k) {
